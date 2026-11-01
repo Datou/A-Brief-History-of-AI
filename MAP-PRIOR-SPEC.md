@@ -1,5 +1,8 @@
 # 地图先验规范（Map Prior Spec）—— 地图给 BEV / 感知侧提供什么
 
+> **2026-11-01 更新**：Kenney 信号灯的静态几何由 `_audit/jev/src/road-kit-specs.js` 提供，
+> 场景渲染、ROI 投影与采集页共用；该接口仍不返回灯色。新环岛及资源验收见 `_audit/jev/docs/kenney-road-kit.md`。
+
 > **2026-09-30 更新**：按无作弊 BEV 要求，运行时的 BEV 道路/雾区和道路查询已改为读取模型输出，
 > 不再读取完整地图路网。完整道路地图仍在 NAVI；静态信号灯 ROI 仍按本规范保留来源声明。
 > 下文“现状盘查”是此前的审计快照，最新实现、限频与模型限制见 `capstone/12-single-gpu-rendering.md`。
