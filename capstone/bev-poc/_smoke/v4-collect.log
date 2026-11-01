@@ -1,0 +1,33 @@
+=== v4 采集开始 19:38:10 共 31 个分片 ===
+[1/31] SKIP data/v4/tr-9001-city 已存在
+[2/31] data/v4/tr-9001-town  written=51 gpu=51 box=0 total=51 19:38:34 
+[3/31] data/v4/tr-9002-city  written=52 gpu=52 box=0 total=103 19:39:01 
+[4/31] data/v4/tr-9002-town  written=43 gpu=43 box=0 total=146 19:39:20 
+[5/31] data/v4/tr-9003-city  written=0 gpu=0 box=0 total=146 19:39:33 
+[6/31] data/v4/tr-9003-town  written=0 gpu=0 box=0 total=146 19:39:43 
+[7/31] data/v4/tr-9004-city  written=0 gpu=0 box=0 total=146 19:39:53 
+[8/31] data/v4/tr-9004-town  written=53 gpu=53 box=0 total=199 19:40:12 
+[9/31] data/v4/tr-9005-city  written=54 gpu=54 box=0 total=253 19:40:32 
+[10/31] data/v4/tr-9005-town  written=48 gpu=48 box=0 total=301 19:40:49 
+[11/31] data/v4/tr-9006-city  written=30 gpu=30 box=0 total=331 19:41:04 
+[12/31] data/v4/tr-9006-town  written=24 gpu=24 box=0 total=355 19:41:17 
+[13/31] data/v4/tr-9007-city  written=48 gpu=48 box=0 total=403 19:41:36 
+[14/31] data/v4/tr-9007-town  written=40 gpu=40 box=0 total=443 19:41:52 
+[15/31] data/v4/tr-9008-city  written=29 gpu=29 box=0 total=472 19:42:08 
+[16/31] data/v4/tr-9008-town  written=19 gpu=19 box=0 total=491 19:42:21 
+[17/31] data/v4/pd-9101-city  written=23 gpu=23 box=0 total=514 19:42:35 
+[18/31] data/v4/pd-9101-town  written=20 gpu=20 box=0 total=534 19:42:48 
+[19/31] data/v4/pd-9102-city  written=29 gpu=29 box=0 total=563 19:43:03 
+[20/31] data/v4/pd-9102-town  written=20 gpu=20 box=0 total=583 19:43:18 
+[21/31] data/v4/pd-9103-city  written=21 gpu=21 box=0 total=604 19:43:38 
+[22/31] data/v4/pd-9103-town  written=7 gpu=7 box=0 total=611 19:43:47 
+[23/31] data/v4/pd-9104-city  written=22 gpu=22 box=0 total=633 19:44:07 
+[24/31] data/v4/pd-9104-town  written=19 gpu=19 box=0 total=652 19:44:23 
+[25/31] data/v4/va-9301-city  written=40 gpu=40 box=0 total=692 19:44:48 
+[26/31] data/v4/te-9401-city  written=29 gpu=29 box=0 total=721 19:45:08 
+[27/31] data/v4/tt-9501-city  written=40 gpu=40 box=0 total=761 19:45:32 
+[28/31] data/v4/va-9301-town  written=35 gpu=35 box=0 total=796 19:45:53 
+[29/31] data/v4/te-9401-town  written=0 gpu=0 box=0 total=796 19:46:04 
+[30/31] data/v4/tt-9501-town  written=40 gpu=40 box=0 total=836 19:46:27 
+[31/31] data/v4/hw-9601-highway  written=90 gpu=90 box=0 total=926 19:46:57 
+=== 结束 19:46:57 总计 926 帧，耗时 526s ===

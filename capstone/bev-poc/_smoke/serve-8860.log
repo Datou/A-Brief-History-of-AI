@@ -1,0 +1,9 @@
+模型 D:\brilliant\capstone\bev-poc\model\bev10.pt 已载入 cuda | 参数 0.773M | 输入 128x1024 距离图像 | 类别 10 | 相机分支 无
+监听 127.0.0.1:8860 | 协议 /bev2 = 语义65536+占据65536，/bev = 语义65536
+推理开关：inference_mode=on | fp16=off | az=1024/1024 | threads=8 | profile=off
+效率开关：occ_fast=on（门控只算证据，默认开、零精度代价） | pillar_pts=32 | pillar_minpts=1 | decode_f32=on | cudnn_bench=off
+流式循环已就绪：POST /push 提交最新帧，GET /latest?since=<seq> 取结果
+  /bev2 327680B(cam 0B) -> 131072B  447 ms
+  /bev 327680B(cam 0B) -> 65536B  67 ms
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  /bev2 349271B(cam 21591B) -> 131072B  85 ms

@@ -1,0 +1,738 @@
+模型 D:\brilliant\capstone\bev-poc\model\bev10.pt 已载入 cuda | 参数 0.773M | 输入 128x1024 距离图像 | 类别 10 | 相机分支 无
+监听 127.0.0.1:8903 | 协议 /bev2 = 语义65536+占据65536，/bev = 语义65536
+passage：客户端可只发 range（?pas=0，或 body 里不带 passage 段）——服务端自己算，与 sensors.js 的 encodePassage 逐格相同（check-passage.py：393216 格差异 0，8.4 ms/帧）
+预处理：gpu_prep=on（gpu_prep=on 时每帧 H2D 320 KB / D2H 128 KB，中间不下车）
+推理开关：inference_mode=on | fp16=off | az=1024/1024 | threads=8 | profile=on
+效率开关：occ_fast=on（门控只算证据，默认开、零精度代价） | pillar_pts=32 | pillar_minpts=1 | pillar_sort=stable | decode_f32=on | cudnn_bench=off
+流式循环已就绪：POST /push 提交最新帧，GET /latest?since=<seq> 取结果
+D:\brilliant\capstone\bev-poc\bev-serve.py:278: UserWarning: The given buffer is not writable, and PyTorch does not support non-writable tensors. This means you can write to the underlying (supposedly non-writable) buffer using the tensor. You may want to copy the buffer to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_new.cpp:1584.)
+  rng_t = torch.frombuffer(range_bytes, dtype=torch.uint16)
+  PROF gpu_total=483.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  483 ms
+  PROF gpu_total=22.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  23 ms
+  PROF gpu_total=24.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  25 ms
+  PROF gpu_total=17.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=18.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=16.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=18.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=19.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=22.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=41.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  42 ms
+  PROF gpu_total=18.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=20.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=19.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=20.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=21.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=20.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=19.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=21.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=19.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=20.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=19.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=20.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=20.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=19.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=19.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=22.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=19.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=19.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=20.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=20.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=20.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=18.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=18.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=20.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=20.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=17.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=21.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=19.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=20.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=20.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=16.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=18.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=21.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=20.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=18.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=19.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=21.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=20.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=20.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=17.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=20.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=17.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=23.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  23 ms
+  PROF gpu_total=19.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=18.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=25.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  25 ms
+  PROF gpu_total=18.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=18.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=18.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=16.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=18.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=20.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=17.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=21.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=20.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=19.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=17.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=20.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=19.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=19.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=16.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=18.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=19.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=21.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  21 ms
+  PROF gpu_total=17.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=21.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=17.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=22.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=20.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=18.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=15.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  15 ms
+  PROF gpu_total=15.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=15.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=15.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=21.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=19.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=18.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=23.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  24 ms
+  PROF gpu_total=17.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=16.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=16.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=15.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  15 ms
+  PROF gpu_total=17.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=16.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=17.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=22.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  23 ms
+  PROF gpu_total=22.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  22 ms
+  PROF gpu_total=16.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=17.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=19.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  20 ms
+  PROF gpu_total=17.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=17.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  16 ms
+  PROF gpu_total=16.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=18.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  19 ms
+  PROF gpu_total=17.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  18 ms
+  PROF gpu_total=16.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=16.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  PROF gpu_total=55.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=33.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=36.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=37.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=37.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=38.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=38.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=42.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=40.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=39.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=39.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=40.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=39.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=38.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=38.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=39.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=130.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=144.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=143.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=129.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=142.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=134.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=27.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=36.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=37.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=37.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=124.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=123.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=142.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=34.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=36.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=36.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=39.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=42.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=40.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=46.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=42.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=37.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=111.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=143.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=149.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=133.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=190.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=164.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=31.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=40.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=42.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=45.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=41.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=48.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=41.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=46.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=57.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=46.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=55.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=52.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=40.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=52.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=53.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=46.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=52.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=70.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=42.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=41.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=47.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=54.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=47.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=50.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=52.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=46.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=39.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=51.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=51.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=55.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=52.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=53.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=51.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=47.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=51.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=45.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=47.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=47.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=51.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=58.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=47.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=50.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=46.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=51.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=47.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=48.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=65.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=54.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=42.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=47.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=46.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=71.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=60.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=57.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=60.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=52.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=57.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=41.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=43.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=42.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=51.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=44.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=75.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=42.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=45.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=43.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=44.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=48.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=45.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=54.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=44.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=51.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=44.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=49.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=41.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=40.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=43.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=39.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=44.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=48.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=33.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=102.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=119.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=96.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=97.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=114.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=136.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=130.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=128.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=109.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=118.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=138.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=121.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=125.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=121.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=125.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=136.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=140.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=39.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=30.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=34.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=34.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=33.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=36.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=38.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=33.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=35.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=34.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=32.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=160.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=140.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=143.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=142.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=108.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=108.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=95.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=104.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=150.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=94.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=19.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=19.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=46.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=19.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=28.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=29.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=31.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=30.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=18.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=19.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=19.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=19.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=28.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=25.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=29.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=30.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=28.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=27.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=18.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.0 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.3 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=18.4 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=26.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=20.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=22.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=23.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=24.6 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server
+  PROF gpu_total=21.7 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=server

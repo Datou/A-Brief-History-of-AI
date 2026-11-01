@@ -1,0 +1,30 @@
+{
+ "label": "gpu_off+occ_off-tett-r1",
+ "frames": 134,
+ "rtt_p50": 82.43840001523495,
+ "rtt_p95": 94.44230000372045,
+ "server_total_p50": 63.4,
+ "breakdown": {
+  "decode": 3.0,
+  "pillar": 21.1,
+  "prep": 3.1,
+  "forward": 11.7,
+  "post": 0.5,
+  "occ_gate": 23.5,
+  "total": 63.4,
+  "h2d_kb": 13398.2,
+  "d2h_kb": 128.0
+ },
+ "miou": 0.707,
+ "iou": {
+  "free": 0.9865,
+  "vehicle": 0.8536,
+  "motorcycle": 0.6319,
+  "pedestrian": 0.3856,
+  "lane_dashed": 0.754,
+  "lane_solid": 0.8348,
+  "traffic_light": 0.6043,
+  "structure": 0.7401,
+  "vegetation": 0.5724
+ }
+}

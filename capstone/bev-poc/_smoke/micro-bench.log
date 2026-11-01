@@ -1,0 +1,13 @@
+帧来源：4 个分片 ['te-9401-city', 'te-9401-town', 'tt-9501-city', 'tt-9501-town']
+
+=== 进程内微基准（29 帧/次，中位数 7 次；单位 ms/次 = ms/29帧）===
+  decode_range f64                113.0 ms/次  =   3.90 ms/帧
+  decode_range f32                 90.6 ms/次  =   3.12 ms/帧
+  pillarize max_pts=32            724.5 ms/次  =  24.98 ms/帧
+  pillarize max_pts=16            652.3 ms/次  =  22.49 ms/帧
+  pillarize min_pts=2             741.8 ms/次  =  25.58 ms/帧
+  occupancy_from_range(3 态)       698.7 ms/次  =  24.09 ms/帧
+  occupancy_evidence(门控用)         484.6 ms/次  =  16.71 ms/帧
+  -> 门控省 7.38 ms/帧（31%），零精度代价（逐格相同，见 --verify-gate）
+  -> pillar max_pts=16 省 2.49 ms/帧；min_pts=2 省 -0.59 ms/帧（两者都有精度代价，见 A/B 表）
+  -> decode float32 变化 -0.77 ms/帧（负 = 更快）

@@ -1,0 +1,53 @@
+{
+ "dir": "data/v4/te-9401-city",
+ "n": 6,
+ "frames": [
+  {
+   "frame": 0,
+   "off": 0,
+   "jsMs": 131,
+   "sum": 3744774
+  },
+  {
+   "frame": 1,
+   "off": 393216,
+   "jsMs": 188,
+   "sum": 3911337
+  },
+  {
+   "frame": 2,
+   "off": 786432,
+   "jsMs": 188,
+   "sum": 3684141
+  },
+  {
+   "frame": 3,
+   "off": 1179648,
+   "jsMs": 164,
+   "sum": 3579997
+  },
+  {
+   "frame": 4,
+   "off": 1572864,
+   "jsMs": 180,
+   "sum": 3884664
+  },
+  {
+   "frame": 5,
+   "off": 1966080,
+   "jsMs": 178,
+   "sum": 3750189
+  }
+ ],
+ "lidar": {
+  "channels": 128,
+  "core": 96,
+  "wide": 32,
+  "azimuths": 1024,
+  "range": 60,
+  "mountAhead": 0.4,
+  "mountHeight": 1.52
+ },
+ "range": 60,
+ "mountAhead": 0.4
+}

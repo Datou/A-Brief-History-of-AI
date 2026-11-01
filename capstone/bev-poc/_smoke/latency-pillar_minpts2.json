@@ -1,0 +1,27 @@
+{
+ "label": "pillar_minpts2",
+ "frames": 24,
+ "rtt_p50": 75.66669999505393,
+ "rtt_p95": 80.29440001701005,
+ "server_total_p50": 56.6,
+ "breakdown": {
+  "decode": 3.4,
+  "pillar": 19.8,
+  "prep": 3.1,
+  "forward": 10.7,
+  "post": 0.5,
+  "occ_gate": 18.4
+ },
+ "miou": 0.2524,
+ "iou": {
+  "free": 0.9596,
+  "vehicle": 0.0,
+  "motorcycle": 0.0,
+  "pedestrian": 0.0,
+  "lane_dashed": 0.1759,
+  "lane_solid": 0.0715,
+  "traffic_light": 0.3461,
+  "structure": 0.6408,
+  "vegetation": 0.078
+ }
+}

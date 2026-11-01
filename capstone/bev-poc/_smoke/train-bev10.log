@@ -1,0 +1,57 @@
+设备 cuda NVIDIA GeForce RTX 4090
+  [train] D:\brilliant\capstone\bev-poc\data\v4\pd-9101-city: 23 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\pd-9101-town: 20 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\pd-9102-city: 29 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\pd-9102-town: 20 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\pd-9103-city: 21 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\pd-9103-town: 7 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\pd-9104-city: 22 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\pd-9104-town: 19 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9001-city: 43 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9001-town: 51 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9002-city: 52 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9002-town: 43 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9003-city: 45 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9003-town: 47 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9004-city: 46 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9004-town: 53 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9005-city: 54 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9005-town: 48 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9006-city: 30 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9006-town: 24 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9007-city: 48 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9007-town: 40 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9008-city: 29 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v4\tr-9008-town: 19 帧
+训练帧 833 | 每帧 128x1024 距离图像 + 256x256 标签 + 256x256 占据目标
+类别计数: {'masked': 5404821, 'free': 7372109, 'vehicle': 12219, 'motorcycle': 574, 'pedestrian': 1043, 'lane_dashed': 74251, 'lane_solid': 169262, 'traffic_light': 3144, 'structure': 60555, 'vegetation': 9222}
+观测域内占比: {'free': '95.712%', 'vehicle': '0.159%', 'motorcycle': '0.007%', 'pedestrian': '0.014%', 'lane_dashed': '0.964%', 'lane_solid': '2.198%', 'traffic_light': '0.041%', 'structure': '0.786%', 'vegetation': '0.120%'}
+损失权重: {'masked': 0.0, 'free': 0.341, 'vehicle': 8.369, 'motorcycle': 38.613, 'pedestrian': 28.645, 'lane_dashed': 3.395, 'lane_solid': 2.249, 'traffic_light': 16.499, 'structure': 3.759, 'vegetation': 9.633}
+λ_occ 1.0 | 占据目标：occupancy_from_range(step=0.125m, min_height=0.3m) 逐帧算
+占据权重 w[free,occupied]=[1.0, 7.595]（occupied 像素 131073 / free 像素 7561759，auto=sqrt 平衡）
+参数量 0.773 M | 每轮 69 步
+验证 75 | 测试(自然) 54 | 测试(分层) 80
+epoch 1/20 loss 1.5404 (occCE 0.3126) 57s
+epoch 2/20 loss 0.6392 (occCE 0.1273) 131s
+epoch 3/20 loss 0.2905 (occCE 0.0549) 170s
+epoch 4/20 loss 0.2191 (occCE 0.0312) 211s | val mIoU 0.5226 veh 0.5351 occ mIoU 0.9180 pos P/R 0.885/0.941 | {'free': 0.9823, 'vehicle': 0.5351, 'motorcycle': 0.3468, 'pedestrian': 0.1421, 'lane_dashed': 0.7145, 'lane_solid': 0.7966, 'traffic_light': 0.3078, 'structure': 0.6275, 'vegetation': 0.2509}
+epoch 5/20 loss 0.1557 (occCE 0.0155) 251s
+epoch 6/20 loss 0.1520 (occCE 0.0135) 286s
+epoch 7/20 loss 0.1104 (occCE 0.0081) 321s
+epoch 8/20 loss 0.0971 (occCE 0.0070) 356s | val mIoU 0.5533 veh 0.5805 occ mIoU 0.9474 pos P/R 0.904/0.991 | {'free': 0.9864, 'vehicle': 0.5805, 'motorcycle': 0.2048, 'pedestrian': 0.1482, 'lane_dashed': 0.7947, 'lane_solid': 0.8313, 'traffic_light': 0.386, 'structure': 0.7285, 'vegetation': 0.3197}
+epoch 9/20 loss 0.0859 (occCE 0.0060) 394s
+epoch 10/20 loss 0.0789 (occCE 0.0057) 429s
+epoch 11/20 loss 0.0785 (occCE 0.0054) 464s
+epoch 12/20 loss 0.0672 (occCE 0.0048) 499s | val mIoU 0.5952 veh 0.7158 occ mIoU 0.9676 pos P/R 0.945/0.991 | {'free': 0.9842, 'vehicle': 0.7158, 'motorcycle': 0.1915, 'pedestrian': 0.3123, 'lane_dashed': 0.7475, 'lane_solid': 0.7569, 'traffic_light': 0.4366, 'structure': 0.7832, 'vegetation': 0.4286}
+epoch 13/20 loss 0.0627 (occCE 0.0045) 537s
+epoch 14/20 loss 0.0569 (occCE 0.0040) 572s
+epoch 15/20 loss 0.0519 (occCE 0.0040) 607s
+epoch 16/20 loss 0.0487 (occCE 0.0038) 641s | val mIoU 0.6458 veh 0.7277 occ mIoU 0.9525 pos P/R 0.908/0.998 | {'free': 0.9887, 'vehicle': 0.7277, 'motorcycle': 0.3192, 'pedestrian': 0.3544, 'lane_dashed': 0.7812, 'lane_solid': 0.8491, 'traffic_light': 0.5426, 'structure': 0.7893, 'vegetation': 0.4602}
+epoch 17/20 loss 0.0460 (occCE 0.0037) 680s
+epoch 18/20 loss 0.0439 (occCE 0.0036) 714s
+epoch 19/20 loss 0.0423 (occCE 0.0035) 749s
+epoch 20/20 loss 0.0420 (occCE 0.0035) 784s | val mIoU 0.6782 veh 0.8009 occ mIoU 0.9664 pos P/R 0.938/0.996 | {'free': 0.9898, 'vehicle': 0.8009, 'motorcycle': 0.3598, 'pedestrian': 0.4153, 'lane_dashed': 0.7953, 'lane_solid': 0.8597, 'traffic_light': 0.5684, 'structure': 0.7855, 'vegetation': 0.5291}
+模型已存 model/bev10.pt | 训练 787s | 参数 0.773M
+占据目标缓存：命中 16227 / 未命中 908（cap 4000 帧）
+test_natural: {"frames": 54, "miou": 0.6762, "iou": {"free": 0.9872, "vehicle": 0.8292, "motorcycle": 0.5385, "pedestrian": 0.1867, "lane_dashed": 0.7968, "lane_solid": 0.8649, "traffic_light": 0.5821, "structure": 0.7655, "vegetation": 0.5347}, "hallucination_rate": 0.86836, "hallucination_rate_occ": 0.0, "hallucination_rate_any": 0.86836, "masked_px": 1554707, "occupancy": {"confusion": [[1938705, 159], [2808, 40378]], "observed_px": 1982050, "free": {"tp": 1938705, "fp": 159, "fn": 2808, "iou": 0.9985, "precision": 0.9999, "recall": 0.9986, "gt_px": 1941513}, "occupied": {"tp": 40378, "fp": 2808, "fn": 159, "iou": 0.9315, "precision": 0.935, "recall": 0.9961, "gt_px": 40537}, "miou": 0.965}, "objects": {"vehicle": {"tp": 15, "fp": 39, "fn": 1, "precision": 0.2778, "recall": 0.9375, "f1": 0.4286, "gt_objects": 16, "pred_objects": 54}, "motorcycle": {"tp": 14, "fp": 190, "fn": 0, "precision": 0.0686, "recall": 1.0, "f1": 0.1284, "gt_objects": 14, "pred_objects": 204}, "pedestrian": {"tp": 0, "fp": 6, "fn": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 0, "pred_objects": 6}}, "vehicle_object": {"tp": 15, "fp": 39, "fn": 1, "precision": 0.2778, "recall": 0.9375, "f1": 0.4286, "gt_objects": 16, "pred_objects": 54}}
+test_traffic: {"frames": 80, "miou": 0.7178, "iou": {"free": 0.986, "vehicle": 0.8595, "motorcycle": 0.6798, "pedestrian": 0.4502, "lane_dashed": 0.7237, "lane_solid": 0.8132, "traffic_light": 0.6172, "structure": 0.722, "vegetation": 0.6089}, "hallucination_rate": 0.83495, "hallucination_rate_occ": 0.0, "hallucination_rate_any": 0.83495, "masked_px": 2105435, "occupancy": {"confusion": [[3073968, 252], [3748, 55907]], "observed_px": 3133875, "free": {"tp": 3073968, "fp": 252, "fn": 3748, "iou": 0.9987, "precision": 0.9999, "recall": 0.9988, "gt_px": 3077716}, "occupied": {"tp": 55907, "fp": 3748, "fn": 252, "iou": 0.9332, "precision": 0.9372, "recall": 0.9955, "gt_px": 56159}, "miou": 0.966}, "objects": {"vehicle": {"tp": 64, "fp": 76, "fn": 3, "precision": 0.4571, "recall": 0.9552, "f1": 0.6184, "gt_objects": 67, "pred_objects": 140}, "motorcycle": {"tp": 34, "fp": 284, "fn": 2, "precision": 0.1069, "recall": 0.9444, "f1": 0.1921, "gt_objects": 36, "pred_objects": 318}, "pedestrian": {"tp": 0, "fp": 20, "fn": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 0, "pred_objects": 20}}, "vehicle_object": {"tp": 64, "fp": 76, "fn": 3, "precision": 0.4571, "recall": 0.9552, "f1": 0.6184, "gt_objects": 67, "pred_objects": 140}}

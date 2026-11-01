@@ -1,0 +1,25 @@
+{
+ "label": "cudnn_bench+GPU-tett-r1",
+ "frames": 134,
+ "rtt_p50": 28.179299988551065,
+ "rtt_p95": 61.11939999391325,
+ "server_total_p50": 20.2,
+ "breakdown": {
+  "gpu_total": 20.2,
+  "h2d_kb": 192.0,
+  "d2h_kb": 128.0,
+  "transfers": 1.0
+ },
+ "miou": 0.6678,
+ "iou": {
+  "free": 0.9827,
+  "vehicle": 0.8647,
+  "motorcycle": 0.5884,
+  "pedestrian": 0.3171,
+  "lane_dashed": 0.5957,
+  "lane_solid": 0.7732,
+  "traffic_light": 0.579,
+  "structure": 0.7472,
+  "vegetation": 0.5622
+ }
+}

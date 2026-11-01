@@ -1,0 +1,27 @@
+{
+ "label": "combo(推荐)-tett-r0",
+ "frames": 134,
+ "rtt_p50": 75.17339999321848,
+ "rtt_p95": 80.94220000202768,
+ "server_total_p50": 56.1,
+ "breakdown": {
+  "decode": 3.0,
+  "pillar": 20.8,
+  "prep": 3.0,
+  "forward": 11.4,
+  "post": 0.5,
+  "occ_gate": 17.4
+ },
+ "miou": 0.707,
+ "iou": {
+  "free": 0.9865,
+  "vehicle": 0.8536,
+  "motorcycle": 0.6319,
+  "pedestrian": 0.3856,
+  "lane_dashed": 0.754,
+  "lane_solid": 0.8348,
+  "traffic_light": 0.6043,
+  "structure": 0.7401,
+  "vegetation": 0.5724
+ }
+}

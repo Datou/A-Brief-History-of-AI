@@ -1,0 +1,17 @@
+D:\brilliant\capstone\bev-poc\optimize-gpu.py:71: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:209.)
+  rng_t = torch.from_numpy(np.ascontiguousarray(rng)).to(dev)
+设备 cuda | 分片 31 个 | 对拍 24 帧
+
+=== 等价性（24 帧真实数据）===
+  decode_range     逐位相同 24/24          PASS
+  pillarize coords 逐元素相同 24/24      PASS
+  pillarize mask   逐元素相同 24/24       PASS
+  pillar 数 P      相同 24/24                PASS
+  feats max|Δ|     0.000e+00（逐通道: 0.0e+00 0.0e+00 0.0e+00 0.0e+00 0.0e+00 0.0e+00 0.0e+00）
+  occupancy_evidence 逐格相同 24/24       PASS
+PASS
+
+=== 各环节 CPU vs GPU（24 帧，中位数）===
+  decode   CPU    4.08 ms/帧 | GPU    1.78 ms/帧（含回读） | 变化 -2.30 ms
+  pillar   CPU   28.64 ms/帧 | GPU   10.10 ms/帧（含回读） | 变化 -18.54 ms
+  occ      CPU   26.36 ms/帧 | GPU    3.96 ms/帧（含回读） | 变化 -22.39 ms

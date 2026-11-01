@@ -1,0 +1,48 @@
+{
+ "ckpt": "model/bev10.pt",
+ "shard": "te-9401-town",
+ "frames": 200,
+ "baseline": {
+  "rtt_p50": 79.73100000526756,
+  "rtt_p95": 111.24169998220168,
+  "fps": 12.248371297326603
+ },
+ "stream": {
+  "n": 200,
+  "dropped": 0,
+  "drop_rate": 0.0,
+  "fps": 3.0073620749875056,
+  "e2e_p50": 96.41943359375,
+  "e2e_p95": 147.597412109375
+ },
+ "overload": {
+  "n": 300,
+  "dropped": 259,
+  "drop_rate": 0.8633333333333333,
+  "fps": 12.72559176405634,
+  "e2e_p50": 92.225830078125,
+  "e2e_p95": 134.859130859375,
+  "first_half_p50": 92.225830078125,
+  "second_half_p50": 92.614990234375,
+  "rss_before": 1043.3,
+  "rss_after": 1043.4
+ },
+ "breakdown": {
+  "decode": 3.2,
+  "pillar": 24.35,
+  "prep": 4.0,
+  "forward": 13.1,
+  "post": 0.7,
+  "occ_gate": 22.35,
+  "total": 69.9
+ },
+ "infer_p50": 69.9,
+ "infer_p95": 106.3,
+ "protocol": {
+  "push_202": false,
+  "latest_204": true,
+  "latest_len_ok": true,
+  "bev2_ok": true,
+  "bev_ok": true
+ }
+}

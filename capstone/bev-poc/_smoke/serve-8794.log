@@ -1,0 +1,6 @@
+模型 D:\brilliant\capstone\bev-poc\model\smoke-fusion-v2.pt 已载入 cuda | 参数 1.090M | 输入 128x1024 距离图像 | 类别 9 | 相机分支 有
+监听 127.0.0.1:8794 | 协议 /bev2 = 语义65536+占据65536，/bev = 语义65536
+  /bev2 327680B(cam 0B) -> 131072B  624 ms
+  /bev 327680B(cam 0B) -> 65536B  95 ms
+  /bev2 327680B(cam 0B) -> 131072B  71 ms
+  /bev2 350690B(cam 23010B+融合) -> 131072B  146 ms

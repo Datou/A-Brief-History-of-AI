@@ -1,0 +1,6 @@
+
+设备 cuda | 分片 31 个 | 对拍 8 帧
+  !! decode 不一致 hw-9601-highway off=0 shape (107098, 4)/(107098, 4)
+    t0 = time.perf_counter(); eg = occupancy_evidence_torch(rng_t, tab_t, lidar).cpu().numpy(); t["gpu_occ"].append(time.perf_counter() - t0)
+  File "D:\brilliant\capstone\bev-poc\bev_common.py", line 650, in occupancy_evidence_torch
+

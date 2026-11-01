@@ -1,0 +1,3254 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MENACE 火柴盒井字棋强化学习</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172026;
+      --muted: #65717a;
+      --line: #d9e0e4;
+      --paper: #f6f3ec;
+      --panel: #ffffff;
+      --soft: #edf5f2;
+      --green: #17685d;
+      --blue: #2364a2;
+      --red: #a63d2b;
+      --amber: #bd7a12;
+      --violet: #7b5eb8;
+      --shadow: 0 18px 42px rgba(31, 43, 48, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .cell:disabled {
+      cursor: default;
+      opacity: 1;
+    }
+
+    .top {
+      background: #153f4a;
+      color: #fff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .top-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 22px 22px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: end;
+    }
+
+    .top a {
+      color: #d8edf0;
+      text-decoration: none;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      max-width: 900px;
+      margin: 8px 0 0;
+      color: #dbe8e8;
+      line-height: 1.7;
+    }
+
+    .shell {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 22px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(310px, 430px) minmax(420px, 1fr) minmax(300px, 420px);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-head h2,
+    .panel-head h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .panel-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .control-wide {
+      grid-column: 1 / -1;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    select {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 9px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .btn {
+      min-height: 40px;
+      padding: 8px 11px;
+      color: #fff;
+      background: var(--green);
+      font-weight: 700;
+    }
+
+    .btn.secondary {
+      color: var(--ink);
+      background: #edf1f4;
+      border: 1px solid var(--line);
+    }
+
+    .btn.warn {
+      background: var(--red);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      min-height: 70px;
+      padding: 10px;
+      background: #f8fafb;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .game-card {
+      padding: 18px;
+    }
+
+    .board-wrap {
+      display: grid;
+      grid-template-columns: minmax(280px, 420px) 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .board {
+      width: 100%;
+      aspect-ratio: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 8px;
+      background: #2c3439;
+      border-radius: 8px;
+    }
+
+    .cell {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: 1;
+      color: #1d252b;
+      background: #fbfcfc;
+      border: 2px solid #eef1f2;
+      border-radius: 6px;
+      font-size: clamp(44px, 8vw, 76px);
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .cell::after {
+      content: attr(data-index);
+      position: absolute;
+      top: 8px;
+      left: 9px;
+      color: #9aa4aa;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .cell.human {
+      color: #c98646;
+    }
+
+    .cell.menace {
+      color: #1590df;
+    }
+
+    .cell.win {
+      background: #fff2d7;
+      border-color: #d5961d;
+    }
+
+    .cell.selectable:hover {
+      background: #edf7ff;
+      border-color: #8bc3ea;
+    }
+
+    .status {
+      display: grid;
+      gap: 12px;
+    }
+
+    .turn-card {
+      padding: 14px;
+      background: var(--soft);
+      border: 1px solid #c9ddd7;
+      border-radius: 8px;
+    }
+
+    .turn-card b {
+      display: block;
+      font-size: 18px;
+    }
+
+    .turn-card span {
+      display: block;
+      margin-top: 5px;
+      color: #34464d;
+      line-height: 1.55;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 34px);
+      grid-template-rows: repeat(3, 34px);
+      gap: 3px;
+      width: max-content;
+      padding: 5px;
+      background: #2c3439;
+      border-radius: 5px;
+    }
+
+    .mini-cell {
+      display: grid;
+      place-items: center;
+      background: #fff;
+      border-radius: 3px;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .mini-cell.x {
+      color: #c98646;
+    }
+
+    .mini-cell.o {
+      color: #1590df;
+    }
+
+    .mini-cell.pick {
+      outline: 3px solid var(--amber);
+      background: #fff5d8;
+    }
+
+    .matchbox-stage {
+      display: grid;
+      gap: 12px;
+    }
+
+    .box-visual {
+      position: relative;
+      min-height: 174px;
+      padding: 16px;
+      overflow: hidden;
+      background: linear-gradient(145deg, #fff, #ececec);
+      border: 2px solid #a7a7a7;
+      border-radius: 8px;
+    }
+
+    .box-lid {
+      min-height: 74px;
+      padding: 10px;
+      background: #f7f7f7;
+      border: 2px solid #999;
+      transform: skewX(14deg);
+      transform-origin: left bottom;
+    }
+
+    .box-lid .mini-grid {
+      transform: skewX(-14deg);
+    }
+
+    .box-tray {
+      position: absolute;
+      left: 44px;
+      right: 18px;
+      bottom: 15px;
+      min-height: 70px;
+      padding: 12px;
+      background: #fbfbfb;
+      border: 2px solid #989898;
+      border-radius: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-content: flex-start;
+    }
+
+    .bead {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      box-shadow: inset -3px -4px 6px rgba(0, 0, 0, 0.25), inset 2px 2px 5px rgba(255, 255, 255, 0.45);
+    }
+
+    .bead.big {
+      width: 44px;
+      height: 44px;
+      font-size: 22px;
+      animation: beadPop 700ms ease both;
+    }
+
+    .bead.fly-out {
+      position: absolute;
+      left: 56%;
+      bottom: 34px;
+      z-index: 2;
+      animation: flyOut 760ms ease both;
+    }
+
+    .bead.fly-in {
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      z-index: 3;
+      animation: flyIn 760ms ease both;
+    }
+
+    .bead.fly-away {
+      position: absolute;
+      right: 24px;
+      bottom: 28px;
+      z-index: 3;
+      animation: flyAway 760ms ease both;
+    }
+
+    @keyframes beadPop {
+      0% {
+        transform: scale(0.6);
+        opacity: 0;
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes flyOut {
+      0% {
+        transform: translate(0, 0) scale(0.8);
+        opacity: 0;
+      }
+
+      35% {
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(92px, -106px) scale(1.05);
+        opacity: 0;
+      }
+    }
+
+    @keyframes flyIn {
+      0% {
+        transform: translate(-70px, -46px) scale(0.65);
+        opacity: 0;
+      }
+
+      40% {
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(98px, 104px) scale(1);
+        opacity: 0;
+      }
+    }
+
+    @keyframes flyAway {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translate(110px, 34px) scale(0.5);
+        opacity: 0;
+      }
+    }
+
+    .prob-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 42px 1fr 42px;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .bar {
+      height: 12px;
+      overflow: hidden;
+      background: #edf1f4;
+      border-radius: 999px;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+    }
+
+    .history {
+      display: grid;
+      gap: 8px;
+      max-height: 300px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 9px;
+      align-items: center;
+      padding: 8px;
+      background: #f8fafb;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    .history-item.active {
+      background: #fff7e2;
+      border-color: #dfb95d;
+    }
+
+    .box-wall {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+      gap: 8px;
+      max-height: 440px;
+      overflow: auto;
+    }
+
+    .wall-box {
+      min-height: 58px;
+      padding: 6px;
+      background: #f9fbfc;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .wall-box.active {
+      background: #fff4d5;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(189, 122, 18, 0.18);
+    }
+
+    .tiny-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      width: 46px;
+      height: 46px;
+      margin-bottom: 5px;
+      background: #7d878c;
+    }
+
+    .tiny-board span {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      background: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .wall-meta {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .log {
+      min-height: 82px;
+      max-height: 180px;
+      overflow: auto;
+      margin: 0;
+      padding: 10px;
+      color: #30404a;
+      background: #f8fafb;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .explain {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .explain-item {
+      padding: 13px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .explain-item b {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .explain-item span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 1180px) {
+
+      .workspace,
+      .board-wrap {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .top-inner {
+        grid-template-columns: 1fr;
+      }
+
+      .shell {
+        padding: 14px;
+      }
+
+      .controls,
+      .stats,
+      .explain {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+    }
+
+    @media (max-width: 460px) {
+
+      .controls,
+      .stats,
+      .explain {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    body.canvas-mode {
+      height: 100vh;
+      overflow: hidden;
+      background: #d8d0c3;
+    }
+
+    .canvas-page {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(35, 71, 84, 0.18) 0 4px, transparent 4px) 50% 82% / 100% 5px no-repeat,
+        linear-gradient(180deg, #efece3 0%, #d8d0c3 100%);
+      cursor: grab;
+      user-select: none;
+    }
+
+    .canvas-page:active {
+      cursor: grabbing;
+    }
+
+    .canvas-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 4560px;
+      height: 1120px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .table-shadow {
+      position: absolute;
+      left: 120px;
+      right: 110px;
+      bottom: 70px;
+      height: 28px;
+      background: radial-gradient(ellipse at center, rgba(45, 49, 47, 0.18), transparent 68%);
+      pointer-events: none;
+    }
+
+    .canvas-tools {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      z-index: 30;
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .canvas-tools button {
+      min-width: 42px;
+      min-height: 34px;
+      color: var(--ink);
+      background: #edf1f4;
+      border: 1px solid var(--line);
+      font-weight: 800;
+    }
+
+    .hud {
+      position: fixed;
+      left: 50%;
+      top: 18px;
+      z-index: 20;
+      width: min(820px, calc(100vw - 220px));
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .hud .panel {
+      pointer-events: auto;
+      box-shadow: 0 18px 44px rgba(22, 32, 38, 0.18);
+    }
+
+    .floating-game {
+      width: 100%;
+      padding: 14px;
+    }
+
+    .floating-game .board-wrap {
+      grid-template-columns: 330px 1fr;
+      gap: 14px;
+    }
+
+    .floating-game .board {
+      width: 330px;
+      height: 330px;
+      max-width: 100%;
+      gap: 6px;
+      padding: 6px;
+    }
+
+    .floating-game .cell {
+      font-size: 64px;
+    }
+
+    .game-toolbar {
+      display: grid;
+      grid-template-columns: minmax(120px, 160px) repeat(4, minmax(94px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+      pointer-events: auto;
+    }
+
+    .game-toolbar select,
+    .game-toolbar .btn {
+      min-height: 36px;
+      padding: 6px 9px;
+      font-size: 13px;
+    }
+
+    .game-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .game-stats .stat {
+      min-height: 50px;
+      padding: 7px 9px;
+    }
+
+    .game-stats .stat b {
+      font-size: 20px;
+    }
+
+    .floating-game .turn-card {
+      padding: 11px;
+    }
+
+    .floating-game .turn-card b {
+      font-size: 15px;
+    }
+
+    .floating-game .turn-card span {
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .activity-panel {
+      position: fixed;
+      right: 18px;
+      top: 18px;
+      z-index: 28;
+      width: 350px;
+      max-height: calc(100vh - 36px);
+      overflow: auto;
+      pointer-events: auto;
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .activity-panel.is-active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .activity-panel[hidden] {
+      display: block;
+      visibility: hidden;
+    }
+
+    .activity-tether {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 27;
+      width: var(--tether-length, 0px);
+      height: 3px;
+      background: linear-gradient(90deg, rgba(198, 130, 22, 0.95), rgba(198, 130, 22, 0.15));
+      border-radius: 999px;
+      box-shadow: 0 0 0 1px rgba(255, 244, 213, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(var(--tether-x, 0px), var(--tether-y, 0px)) rotate(var(--tether-angle, 0deg));
+      transform-origin: 0 50%;
+      transition: opacity 140ms ease;
+    }
+
+    .activity-tether.is-active {
+      opacity: 1;
+    }
+
+    .activity-panel .panel-body {
+      display: grid;
+      gap: 12px;
+    }
+
+    .activity-panel .box-visual {
+      min-height: 150px;
+      padding: 12px;
+    }
+
+    .activity-panel .box-lid {
+      min-height: 62px;
+      padding: 8px;
+    }
+
+    .activity-panel .mini-grid {
+      grid-template-columns: repeat(3, 26px);
+      grid-template-rows: repeat(3, 26px);
+      gap: 2px;
+      padding: 4px;
+    }
+
+    .activity-panel .mini-cell {
+      font-size: 16px;
+    }
+
+    .activity-panel .box-tray {
+      left: 36px;
+      right: 12px;
+      bottom: 10px;
+      min-height: 56px;
+      padding: 8px;
+      gap: 5px;
+    }
+
+    .activity-panel .bead {
+      width: 15px;
+      height: 15px;
+      font-size: 8px;
+    }
+
+    .activity-panel .bead.big {
+      width: 36px;
+      height: 36px;
+      font-size: 18px;
+    }
+
+    .activity-panel .history {
+      max-height: 170px;
+    }
+
+    .activity-panel .log {
+      max-height: 130px;
+      min-height: 76px;
+      font-size: 11px;
+    }
+
+    .activity-panel .prob-list {
+      max-height: 120px;
+      overflow: auto;
+      gap: 5px;
+    }
+
+    .activity-panel .prob-row {
+      grid-template-columns: 38px 1fr 30px;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .canvas-title {
+      position: fixed;
+      left: 18px;
+      top: 16px;
+      z-index: 25;
+      width: 176px;
+      padding: 12px 14px;
+      color: #fff;
+      background: rgba(21, 63, 74, 0.94);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+    }
+
+    .canvas-title a {
+      color: #d8edf0;
+      text-decoration: none;
+      font-size: 12px;
+    }
+
+    .canvas-title h1 {
+      margin-top: 3px;
+      font-size: 16px;
+    }
+
+    .canvas-title p {
+      display: none;
+    }
+
+    .physical-box {
+      position: absolute;
+      width: 104px;
+      height: 48px;
+      transform: translate3d(0, 0, 0);
+      border: 2px solid rgba(132, 121, 104, 0.7);
+      border-radius: 5px;
+      background: linear-gradient(180deg, #fff 0%, #ece8de 100%);
+      box-shadow: 0 5px 9px rgba(47, 43, 34, 0.14);
+      overflow: hidden;
+    }
+
+    .canvas-world .box-wall {
+      position: absolute;
+      inset: 0;
+      display: block;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .physical-box::before {
+      content: "";
+      position: absolute;
+      inset: 6px 7px 6px auto;
+      width: 58px;
+      border-radius: 3px;
+      background: var(--label, #d8edf0);
+      border: 1px solid rgba(88, 80, 68, 0.24);
+    }
+
+    .physical-box.active {
+      outline: 5px solid rgba(202, 141, 33, 0.75);
+      z-index: 6;
+      box-shadow: 0 12px 22px rgba(126, 80, 16, 0.32);
+    }
+
+    .physical-box.active::before {
+      transform: translateY(-5px) rotate(-2deg);
+      box-shadow: 0 6px 12px rgba(126, 80, 16, 0.18);
+    }
+
+    .physical-box::after {
+      content: attr(data-id);
+      position: absolute;
+      left: 9px;
+      top: 12px;
+      color: #21313a;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .physical-grid {
+      position: absolute;
+      right: 14px;
+      top: 10px;
+      width: 42px;
+      height: 28px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      border-left: 1px solid rgba(54, 64, 69, 0.45);
+      border-top: 1px solid rgba(54, 64, 69, 0.45);
+    }
+
+    .physical-grid span {
+      display: grid;
+      place-items: center;
+      border-right: 1px solid rgba(54, 64, 69, 0.45);
+      border-bottom: 1px solid rgba(54, 64, 69, 0.45);
+      color: #172026;
+      font-size: 8px;
+      font-weight: 800;
+      line-height: 1;
+      overflow: hidden;
+    }
+
+    .box-group-label {
+      position: absolute;
+      color: rgba(23, 32, 38, 0.72);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .canvas-empty {
+      position: absolute;
+      left: 460px;
+      top: 500px;
+      width: 420px;
+      padding: 16px;
+      color: #33444b;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(160, 153, 140, 0.45);
+      border-radius: 8px;
+      line-height: 1.65;
+    }
+
+    body.canvas-mode {
+      background: #f2f2f2;
+    }
+
+    .canvas-page {
+      background: #efeeea;
+    }
+
+    .table-shadow,
+    .canvas-title,
+    .canvas-tools {
+      display: none;
+    }
+
+    .hud {
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      bottom: 18px;
+      z-index: 25;
+      width: 340px;
+      transform: none;
+      pointer-events: none;
+    }
+
+    .hud .panel,
+    .activity-panel {
+      background: #fff;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+    }
+
+    .floating-game {
+      height: 100%;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .floating-game .panel-head {
+      padding: 16px 16px 10px;
+      border-bottom: 0;
+    }
+
+    .floating-game .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .floating-game .panel-head h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .floating-game .panel-body {
+      padding: 12px 14px 16px;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 10px;
+      overflow: auto;
+    }
+
+    .floating-game .board-wrap {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .floating-game .board {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      gap: 5px;
+      padding: 0;
+      background: transparent;
+    }
+
+    .floating-game .cell {
+      color: var(--ink);
+      background: #f6f8f9;
+      border: 0;
+      border-radius: 5px;
+      font-size: 58px;
+    }
+
+    .floating-game .cell::after {
+      color: #74818a;
+    }
+
+    .floating-game .cell.selectable:hover {
+      background: #edf7f5;
+      box-shadow: inset 0 0 0 2px rgba(23, 104, 93, 0.42);
+    }
+
+    .floating-game .cell.win {
+      background: #fff7e6;
+      box-shadow: inset 0 0 0 2px rgba(189, 122, 18, 0.62);
+    }
+
+    .floating-game .cell.human {
+      color: #bd7a12;
+    }
+
+    .floating-game .cell.menace {
+      color: #2364a2;
+    }
+
+    .floating-game .status {
+      gap: 10px;
+    }
+
+    .floating-game .turn-card {
+      padding: 10px 0 0;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .floating-game .turn-card b {
+      font-size: 15px;
+    }
+
+    .floating-game .turn-card span {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .game-toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .game-toolbar select,
+    .game-toolbar .btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: none;
+    }
+
+    .game-toolbar select {
+      color: var(--ink);
+      background: #eef2f4;
+    }
+
+    .game-toolbar .btn {
+      color: #fff;
+      background: var(--green);
+    }
+
+    .game-toolbar .btn.secondary {
+      color: var(--ink);
+      background: #eef2f4;
+      border: 0;
+    }
+
+    .game-toolbar .control-wide {
+      grid-column: 1 / -1;
+    }
+
+    .game-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 0;
+    }
+
+    .game-stats .stat {
+      min-height: 48px;
+      padding: 7px;
+      background: #f6f8f9;
+      border: 0;
+      border-radius: 5px;
+    }
+
+    .game-stats .stat b {
+      font-size: 19px;
+    }
+
+    .game-stats .stat span {
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .activity-panel {
+      right: 18px;
+      top: 18px;
+      width: 330px;
+    }
+
+    .activity-panel .panel-head {
+      padding: 14px 14px 8px;
+      border-bottom: 0;
+    }
+
+    .activity-panel .panel-body {
+      padding: 12px 14px 14px;
+      gap: 10px;
+    }
+
+    .activity-panel .box-visual,
+    .activity-panel .history-item,
+    .activity-panel .log {
+      border: 0;
+      border-radius: 5px;
+      background: #f6f8f9;
+      box-shadow: none;
+    }
+
+    .activity-panel .box-lid,
+    .activity-panel .box-tray {
+      border-width: 1px;
+    }
+
+    .activity-tether {
+      background: linear-gradient(90deg, rgba(23, 104, 93, 0.72), rgba(23, 104, 93, 0.08));
+      box-shadow: none;
+    }
+
+    .physical-box {
+      border: 0;
+      border-radius: 5px;
+      background: #fff;
+      box-shadow: 0 4px 10px rgba(35, 48, 55, 0.08);
+    }
+
+    .physical-box::before {
+      border: 0;
+      background: var(--label, #d8edf0);
+    }
+
+    .physical-box.active {
+      outline: 3px solid rgba(23, 104, 93, 0.72);
+      box-shadow: 0 8px 18px rgba(35, 48, 55, 0.16);
+    }
+
+    .physical-box.active::before {
+      transform: none;
+      box-shadow: none;
+    }
+
+    @media (max-width: 760px) {
+      .hud {
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        bottom: auto;
+        width: auto;
+        max-height: 48vh;
+      }
+
+      .floating-game .panel-body {
+        overflow: auto;
+      }
+
+      .activity-panel {
+        left: 12px;
+        right: 12px;
+        top: auto;
+        bottom: 12px;
+        width: auto;
+        max-height: 40vh;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="interactive-theme.css">
+  <style>
+    body.canvas-mode.menace-assignment {
+      background: #f2f2f2;
+    }
+
+    .menace-assignment .canvas-page {
+      background: #efeeea;
+    }
+
+    .menace-assignment .table-shadow,
+    .menace-assignment .canvas-title,
+    .menace-assignment .canvas-tools {
+      display: none !important;
+    }
+
+    .menace-assignment main.hud {
+      position: fixed !important;
+      inset: 18px auto 18px 18px !important;
+      z-index: 25 !important;
+      width: 340px !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      transform: none !important;
+      pointer-events: none;
+    }
+
+    .menace-assignment .hud .panel,
+    .menace-assignment .activity-panel {
+      background: #fff;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      backdrop-filter: none;
+    }
+
+    .menace-assignment .floating-game {
+      height: 100%;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+
+    .menace-assignment .floating-game .panel-head {
+      padding: 16px 16px 10px;
+      border: 0;
+    }
+
+    .menace-assignment .floating-game .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .menace-assignment .floating-game .panel-head h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .menace-assignment .floating-game .panel-body {
+      padding: 12px 14px 16px;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 10px;
+      overflow: auto;
+    }
+
+    .menace-assignment .floating-game .board-wrap {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .menace-assignment .floating-game .board {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      gap: 5px;
+      padding: 0;
+      background: transparent;
+    }
+
+    .menace-assignment .floating-game .cell {
+      color: var(--ink);
+      background: #f6f8f9;
+      border: 0;
+      border-radius: 5px;
+      font-size: 58px;
+    }
+
+    .menace-assignment .floating-game .turn-card {
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .menace-assignment .floating-game .turn-card b {
+      font-size: 15px;
+    }
+
+    .menace-assignment .floating-game .turn-card span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .menace-assignment .game-toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .menace-assignment .game-toolbar select,
+    .menace-assignment .game-toolbar .btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: none;
+    }
+
+    .menace-assignment .game-toolbar select,
+    .menace-assignment .game-toolbar .btn.secondary {
+      color: var(--ink);
+      background: #eef2f4;
+    }
+
+    .menace-assignment .game-toolbar .btn {
+      color: #fff;
+      background: var(--green);
+    }
+
+    .menace-assignment .game-toolbar .control-wide {
+      grid-column: 1 / -1;
+    }
+
+    .menace-assignment .game-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 0;
+    }
+
+    .menace-assignment .game-stats .stat {
+      min-height: 48px;
+      padding: 7px;
+      background: #f6f8f9;
+      border: 0;
+      border-radius: 5px;
+    }
+
+    .menace-assignment .game-stats .stat b {
+      font-size: 19px;
+    }
+
+    .menace-assignment .game-stats .stat span {
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .menace-assignment .activity-panel .panel-head {
+      border: 0;
+    }
+
+    .menace-assignment .activity-panel .panel-body {
+      padding: 12px 14px 14px;
+      gap: 10px;
+    }
+
+    .menace-assignment .activity-panel .prob-list,
+    .menace-assignment .activity-panel .history,
+    .menace-assignment .activity-panel .log {
+      display: none;
+    }
+
+    .menace-assignment .activity-panel .box-visual {
+      min-height: 248px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 12px;
+      align-items: start;
+      overflow: visible;
+      background: #f6f8f9;
+      border: 0;
+      border-radius: 5px;
+      box-shadow: none;
+    }
+
+    .menace-assignment .activity-panel .box-lid {
+      min-height: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      transform: none;
+    }
+
+    .menace-assignment .activity-panel .box-lid .mini-grid {
+      transform: none;
+    }
+
+    .menace-assignment .activity-panel .mini-grid {
+      grid-template-columns: repeat(3, 28px);
+      grid-template-rows: repeat(3, 28px);
+      gap: 2px;
+      padding: 0;
+      background: transparent;
+    }
+
+    .menace-assignment .activity-panel .mini-cell {
+      background: #fff;
+      border-radius: 3px;
+      font-size: 16px;
+    }
+
+    .menace-assignment .activity-panel .box-tray {
+      position: static;
+      min-height: 210px;
+      max-height: 244px;
+      padding: 0;
+      display: flex;
+      gap: 6px;
+      align-content: flex-start;
+      overflow: auto;
+      background: transparent;
+      border: 0;
+    }
+
+    .menace-assignment .activity-panel .bead {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      flex: 0 0 auto;
+      box-shadow: none;
+      font-size: 12px;
+    }
+
+    .menace-assignment .activity-panel .bead.is-rolling,
+    .menace-assignment .activity-panel .bead.is-selected {
+      outline: 4px solid var(--green);
+      outline-offset: 3px;
+      transform: scale(1.08);
+      box-shadow: 0 0 12px var(--green), 0 4px 8px rgba(0, 0, 0, 0.15);
+      z-index: 5;
+    }
+
+    .menace-assignment .activity-panel .bead.is-removing {
+      transform: scale(0.5) rotate(15deg);
+      opacity: 0;
+      background: #ff4444 !important;
+      transition: transform 300ms ease, opacity 300ms ease, background 150ms ease;
+    }
+
+    .menace-assignment .activity-panel .bead.is-added {
+      animation: beadPop 260ms ease both;
+      outline: 4px solid var(--green);
+      outline-offset: 3px;
+      background: #44ff88 !important;
+      box-shadow: 0 0 16px var(--green);
+      animation: beadPop 350ms ease both, flashAdd 600ms ease-out 200ms;
+    }
+
+    @keyframes flashAdd {
+      0% {
+        filter: brightness(1);
+      }
+
+      50% {
+        filter: brightness(1.8);
+      }
+
+      100% {
+        filter: brightness(1);
+      }
+    }
+
+    .menace-assignment .physical-box {
+      border: 0;
+      border-radius: 5px;
+      background: #fff;
+      box-shadow: 0 4px 10px rgba(35, 48, 55, 0.08);
+      height: 64px;
+      overflow: visible;
+      /* 允许珠子及阴影渲染到盒外 */
+    }
+
+    .menace-assignment .physical-box::before {
+      border: 0;
+      width: 48px;
+      height: 48px;
+      inset: 8px 8px 8px auto;
+    }
+
+    .menace-assignment .physical-grid {
+      right: 12px;
+      top: 12px;
+      width: 40px;
+      height: 40px;
+      transform: none;
+    }
+
+    /* 火柴盒打开动画 */
+    .menace-assignment .physical-box.opening .box-drawer {
+      animation: drawerOpen 400ms ease forwards;
+    }
+
+    @keyframes drawerOpen {
+      0% {
+        transform: translateY(0);
+      }
+
+      100% {
+        transform: translateY(28px);
+      }
+    }
+
+    /* 火柴盒里的珠子 */
+    .menace-assignment .box-beads {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      bottom: 4px;
+      /* 底部锚定：内容向上伸展，1行或多行均在盒内 */
+      height: auto;
+      /* 自适应高度，支持多行 */
+      display: none;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-content: flex-start;
+      overflow: visible;
+      /* 不裁剪阴影和超出部分 */
+    }
+
+    .menace-assignment .physical-box.opening .box-beads {
+      display: flex;
+    }
+
+    .menace-assignment .box-bead {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 7px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 150ms ease;
+    }
+
+    .menace-assignment .box-bead:hover {
+      transform: scale(1.15);
+    }
+
+    .menace-assignment .box-bead.rolling {
+      transform: scale(1.1);
+      box-shadow: 0 0 8px rgba(23, 104, 93, 0.6);
+    }
+
+    .menace-assignment .box-bead.picked {
+      outline: 2px solid var(--green);
+      outline-offset: 1px;
+      transform: scale(1.1);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    /* 选中的珠子 - 放在火柴盒标号下面 */
+    .menace-assignment .bead-display {
+      position: absolute;
+      left: 9px;
+      top: 32px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(23, 104, 93, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .menace-assignment .bead-display.show {
+      opacity: 1;
+      animation: beadDisplayShow 350ms ease;
+    }
+
+    .menace-assignment .bead-display.put-back {
+      animation: beadDisplayPutBack 400ms ease forwards;
+    }
+
+    .menace-assignment .bead-display.remove {
+      animation: beadDisplayRemove 350ms ease forwards;
+    }
+
+    .menace-assignment .bead-display.add-more {
+      animation: beadDisplayAdd 500ms ease;
+    }
+
+    @keyframes beadDisplayShow {
+      0% {
+        transform: translateY(-50%) scale(0) translateX(-20px);
+        opacity: 0;
+      }
+
+      60% {
+        transform: translateY(-50%) scale(1.1) translateX(0);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateY(-50%) scale(1) translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes beadDisplayPutBack {
+      0% {
+        transform: translateY(-50%) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateY(-50%) scale(0.3) translateX(-60px);
+        opacity: 0;
+      }
+    }
+
+    @keyframes beadDisplayRemove {
+      0% {
+        transform: translateY(-50%) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateY(-50%) scale(0.4) rotate(20deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes beadDisplayAdd {
+      0% {
+        transform: translateY(-50%) scale(1);
+        opacity: 1;
+      }
+
+      30% {
+        transform: translateY(-50%) scale(1.4);
+      }
+
+      60% {
+        transform: translateY(-50%) scale(0.9);
+      }
+
+      100% {
+        transform: translateY(-50%) scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* 珠子增加动画 */
+    .menace-assignment .box-bead.new {
+      animation: beadInBox 400ms ease;
+    }
+
+    @keyframes beadInBox {
+      0% {
+        transform: scale(0);
+        opacity: 0;
+      }
+
+      60% {
+        transform: scale(1.2);
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* 火柴盒高亮 */
+    .menace-assignment .physical-box.bead-selected {
+      outline: 4px solid var(--green);
+      box-shadow: 0 0 20px var(--green), 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .menace-assignment .physical-box.action-add {
+      animation: boxActionAdd 500ms ease;
+    }
+
+    @keyframes boxActionAdd {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.05);
+      }
+    }
+
+    /* 复盘数字变化动画 - 增加 */
+    .menace-assignment .change-number {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 20px;
+      font-weight: 800;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    .menace-assignment .change-number.add {
+      color: #17685d;
+      animation: changeAdd 800ms ease forwards;
+    }
+
+    @keyframes changeAdd {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+      }
+
+      30% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.3);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -80%) scale(1);
+      }
+    }
+
+    /* 复盘数字变化动画 - 减少 */
+    .menace-assignment .change-number.remove {
+      color: #a63d2b;
+      animation: changeRemove 600ms ease forwards;
+    }
+
+    @keyframes changeRemove {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+      }
+
+      40% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.2);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -20%) scale(0.8);
+      }
+    }
+
+    .menace-assignment .physical-box.action-remove {
+      animation: boxActionRemove 400ms ease;
+    }
+
+    @keyframes boxActionRemove {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      30% {
+        transform: scale(0.95);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .menace-assignment main.hud {
+        inset: 12px 12px auto 12px !important;
+        width: auto !important;
+        max-height: 48vh;
+      }
+    }
+  </style>
+</head>
+
+<body class="canvas-mode canvas-assignment menace-assignment">
+  <div class="canvas-page" id="canvasPage" aria-label="可缩放火柴盒画布">
+    <div class="canvas-world" id="canvasWorld">
+      <div class="table-shadow"></div>
+      <div class="box-wall" id="boxWall"></div>
+    </div>
+  </div>
+
+  <main class="hud">
+    <section class="panel game-card floating-game">
+      <div class="panel-head">
+        <a href="../index.html#unit1">返回课程页</a>
+        <h1>MENACE 火柴盒井字棋强化学习</h1>
+      </div>
+      <div class="panel-body">
+        <div class="game-toolbar" aria-label="对战控制">
+          <select id="speed" aria-label="动画速度">
+            <option value="820">正常速度</option>
+            <option value="430">较快</option>
+            <option value="1200">慢速讲解</option>
+          </select>
+          <button class="btn" id="newGameBtn">开始新对局</button>
+          <button class="btn secondary" id="autoTrainBtn">高手训练 50 局</button>
+          <button class="btn secondary" id="replayBtn" disabled>重播复盘</button>
+          <button class="btn secondary control-wide" id="resetLearningBtn">重置火柴盒</button>
+        </div>
+        <div class="board-wrap">
+          <div class="board" id="board" aria-label="井字棋棋盘"></div>
+          <div class="status">
+            <div class="turn-card">
+              <b id="statusTitle">点击“开始新对局”</b>
+              <span id="statusText">观察 MENACE 如何从火柴盒中抽珠、落子，并在终局复盘时改变每个盒子的珠子数量。</span>
+            </div>
+
+            <div class="game-stats" aria-label="训练统计">
+              <div class="stat"><b id="games">0</b><span>总对局</span></div>
+              <div class="stat"><b id="wins">0</b><span>MENACE 胜</span></div>
+              <div class="stat"><b id="draws">0</b><span>平局</span></div>
+              <div class="stat"><b id="losses">0</b><span>MENACE 负</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="activity-tether" id="activityTether" hidden></div>
+  <aside class="panel activity-panel" id="activityPanel" hidden aria-live="polite">
+    <div class="panel-head">
+      <h2 id="activityTitle">火柴盒操作</h2>
+      <p id="activityText">MENACE 使用火柴盒时，这里会显示抽珠、概率和复盘更新。</p>
+    </div>
+    <div class="panel-body">
+      <div class="matchbox-stage">
+        <div class="box-visual" id="boxVisual">
+          <div class="box-lid">
+            <div class="mini-grid" id="currentMini"></div>
+          </div>
+          <div class="box-tray" id="boxTray"></div>
+        </div>
+        <div class="prob-list" id="probList"></div>
+      </div>
+      <div class="history" id="history"></div>
+      <pre class="log" id="log"></pre>
+    </div>
+  </aside>
+
+  <script>
+    const WIN_LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+    const TRANSFORMS = [
+      [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      [6, 3, 0, 7, 4, 1, 8, 5, 2],
+      [8, 7, 6, 5, 4, 3, 2, 1, 0],
+      [2, 5, 8, 1, 4, 7, 0, 3, 6],
+      [2, 1, 0, 5, 4, 3, 8, 7, 6],
+      [6, 7, 8, 3, 4, 5, 0, 1, 2],
+      [0, 3, 6, 1, 4, 7, 2, 5, 8],
+      [8, 5, 2, 7, 4, 1, 6, 3, 0]
+    ];
+    const BEAD_COLORS = [
+      "#d8d8d8", "#666666", "#0c0c0c", "#9c9800", "#009a7a",
+      "#cc7a00", "#d71515", "#bb6ac3", "#2364c8"
+    ];
+    const MAX_DRAW_BEADS = 42;
+    let wallSlots = null;
+    let originalSlotKeys = null;
+
+    const state = {
+      board: Array(9).fill(""),
+      boxes: new Map(),
+      trace: [],
+      lastTrace: [],
+      gameOver: true,
+      current: "human",
+      busy: false,
+      stats: { games: 0, wins: 0, draws: 0, losses: 0 },
+      activeKey: "",
+      activatedKeys: new Map(),
+      canvas: { x: 110, y: 130, scale: 0.72, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 }
+    };
+
+    const els = {
+      canvasPage: document.getElementById("canvasPage"),
+      canvasWorld: document.getElementById("canvasWorld"),
+      board: document.getElementById("board"),
+      statusTitle: document.getElementById("statusTitle"),
+      statusText: document.getElementById("statusText"),
+      currentMini: document.getElementById("currentMini"),
+      boxTray: document.getElementById("boxTray"),
+      probList: document.getElementById("probList"),
+      activityPanel: document.getElementById("activityPanel"),
+      activityTitle: document.getElementById("activityTitle"),
+      activityText: document.getElementById("activityText"),
+      activityTether: document.getElementById("activityTether"),
+      history: document.getElementById("history"),
+      boxWall: document.getElementById("boxWall"),
+      log: document.getElementById("log"),
+      speed: document.getElementById("speed"),
+      newGameBtn: document.getElementById("newGameBtn"),
+      autoTrainBtn: document.getElementById("autoTrainBtn"),
+      replayBtn: document.getElementById("replayBtn"),
+      resetLearningBtn: document.getElementById("resetLearningBtn"),
+      games: document.getElementById("games"),
+      wins: document.getElementById("wins"),
+      draws: document.getElementById("draws"),
+      losses: document.getElementById("losses")
+    };
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function speed() {
+      return Number(els.speed.value);
+    }
+
+    function boardToKey(board) {
+      return board.map(v => v || "-").join("");
+    }
+
+    function keyToBoard(key) {
+      return key.split("").map(v => v === "-" ? "" : v);
+    }
+
+    function transformBoard(board, transform) {
+      return transform.map(index => board[index]);
+    }
+
+    function canonicalize(board) {
+      let best = null;
+      let bestMap = null;
+      for (const transform of TRANSFORMS) {
+        const transformed = transformBoard(board, transform);
+        const key = boardToKey(transformed);
+        if (best === null || key < best) {
+          best = key;
+          bestMap = transform;
+        }
+      }
+      return { key: best, map: bestMap, board: keyToBoard(best) };
+    }
+
+    function ensureBox(board) {
+      const canonical = canonicalize(board);
+      if (!originalSlotKeys) originalSlotKeys = new Set(generateWallSlots().map(slot => slot.key));
+      if (!originalSlotKeys.has(canonical.key)) return { box: null, canonical };
+      return { box: state.boxes.get(canonical.key), canonical };
+    }
+
+    function legalMoves(board) {
+      return board.map((value, index) => value ? null : index).filter(value => value !== null);
+    }
+
+    function checkWinner(board) {
+      for (const line of WIN_LINES) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { winner: board[a], line };
+        }
+      }
+      if (board.every(Boolean)) return { winner: "draw", line: [] };
+      return { winner: "", line: [] };
+    }
+
+    function weightedChoice(box) {
+      let legal = box.counts
+        .map((count, index) => ({ count, index }))
+        .filter(item => !box.board[item.index] && item.count > 0);
+      if (!legal.length) {
+        box.board.forEach((value, index) => {
+          if (!value) box.counts[index] = 1;
+        });
+        legal = box.counts
+          .map((count, index) => ({ count, index }))
+          .filter(item => !box.board[item.index] && item.count > 0);
+        addLog("这个盒子的可用珠子已空，按课堂规则给每个合法动作补 1 颗。");
+      }
+      const total = legal.reduce((sum, item) => sum + item.count, 0);
+      let pick = Math.random() * total;
+      for (const item of legal) {
+        pick -= item.count;
+        if (pick <= 0) return item.index;
+      }
+      return legal[legal.length - 1].index;
+    }
+
+    function renderBoard(winLine = []) {
+      els.board.innerHTML = "";
+      state.board.forEach((value, index) => {
+        const cell = document.createElement("button");
+        cell.className = "cell";
+        if (value === "X") cell.classList.add("human");
+        if (value === "O") cell.classList.add("menace");
+        if (winLine.includes(index)) cell.classList.add("win");
+        if (!value && !state.gameOver && state.current === "human" && !state.busy) {
+          cell.classList.add("selectable");
+        }
+        cell.type = "button";
+        cell.dataset.index = String(index + 1);
+        cell.textContent = value;
+        cell.disabled = Boolean(value) || state.gameOver || state.current !== "human" || state.busy;
+        cell.addEventListener("click", () => humanMove(index));
+        els.board.appendChild(cell);
+      });
+    }
+
+    function renderMini(container, board, pick = -1) {
+      container.innerHTML = "";
+      board.forEach((value, index) => {
+        const cell = document.createElement("span");
+        cell.className = "mini-cell";
+        if (value === "X") cell.classList.add("x");
+        if (value === "O") cell.classList.add("o");
+        if (index === pick) cell.classList.add("pick");
+        cell.textContent = value || "";
+        container.appendChild(cell);
+      });
+    }
+
+    function makeBead(index, className = "") {
+      const bead = document.createElement("span");
+      bead.className = `bead ${className}`.trim();
+      bead.style.background = BEAD_COLORS[index];
+      bead.textContent = String(index + 1);
+      bead.dataset.action = String(index);
+      return bead;
+    }
+
+    function beadListForBox(box) {
+      const beads = [];
+      box.counts.forEach((count, index) => {
+        for (let i = 0; i < count; i += 1) beads.push(index);
+      });
+      return beads;
+    }
+
+    function selectedBeadSlot(beads, action) {
+      return beads.findIndex(index => index === action);
+    }
+
+    // 简化版renderBox - 不再操作浮层，所有操作直接在画布火柴盒上进行
+    function renderBox(box, pick = -1, options = {}) {
+      // 浮层已禁用，所有珠子操作直接在画布火柴盒上进行
+      // 保留此函数以兼容某些调用，但不再更新浮层
+    }
+
+    async function animateBeadSelection(box, action) {
+      // 清除所有火柴盒的滚动动画状态，避免重复播放
+      const allBeads = els.boxWall.querySelectorAll(".box-bead");
+      allBeads.forEach(bead => {
+        bead.classList.remove("rolling", "picked");
+      });
+
+      // 找到当前火柴盒元素
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${box.key}"]`);
+
+      // 检查火柴盒是否已经有珠子显示（恢复状态后不再播放动画）
+      const hasDisplay = boxEl && boxEl.querySelector(".bead-display");
+
+      // 如果已经有珠子显示，跳过动画
+      if (hasDisplay) {
+        focusBoxOnCanvas(box.key);
+        await sleep(200);
+        return;
+      }
+
+      // 1. 非线性镜头动画定位到火柴盒
+      await animateFocusBox(box.key);
+
+      // 2. 打开火柴盒抽屉并渲染珠子
+      const { beadsContainer } = openBoxDrawer(box.key);
+      const allBeadsList = beadListForBox(box);
+      renderBoxBeads(beadsContainer, allBeadsList, -1);
+      await sleep(400);
+
+      // 3. 随机滚动动画
+      const boxBeads = [...beadsContainer.querySelectorAll(".box-bead")];
+      if (!boxBeads.length) return;
+
+      const countsByAction = {};
+      allBeadsList.forEach(a => { countsByAction[a] = (countsByAction[a] || 0) + 1; });
+      const sortedActions = Object.keys(countsByAction).map(Number).sort((a, b) => a - b);
+      let targetIndex = sortedActions.indexOf(action);
+      if (targetIndex === -1) targetIndex = selectedBeadSlot(allBeadsList, action);
+
+      const steps = 16;
+      const stepTime = 45;
+      for (let step = 0; step < steps; step += 1) {
+        boxBeads.forEach(bead => bead.classList.remove("rolling"));
+        const bead = boxBeads[step % boxBeads.length];
+        bead.classList.add("rolling");
+        await sleep(stepTime);
+      }
+      boxBeads.forEach(bead => bead.classList.remove("rolling"));
+
+      // 4. 选中珠子并展示在火柴盒旁边
+      const targetBead = boxBeads[Math.max(0, Math.min(targetIndex, boxBeads.length - 1))];
+      if (targetBead) targetBead.classList.remove("rolling");
+
+      showSelectedBeadOnBox(box.key, action, box);
+      await sleep(400);
+    }
+
+    function renderProbabilities(box) {
+      const total = box.counts.reduce((sum, count, index) => sum + (box.board[index] ? 0 : count), 0);
+      els.probList.innerHTML = "";
+      box.counts.forEach((count, index) => {
+        if (box.board[index]) return;
+        const row = document.createElement("div");
+        row.className = "prob-row";
+        const pct = total ? Math.round(count / total * 100) : 0;
+        row.innerHTML = `<span>${index + 1} 号</span><span class="bar"><i style="width:${pct}%;background:${BEAD_COLORS[index]}"></i></span><span>${count}</span>`;
+        els.probList.appendChild(row);
+      });
+    }
+
+    function renderHistory(activeIndex = -1) {
+      els.history.innerHTML = "";
+    }
+
+    function isReachableTurnState(board) {
+      const xCount = board.filter(value => value === "X").length;
+      const oCount = board.filter(value => value === "O").length;
+      if (xCount !== oCount) return false;
+      if (checkWinner(board).winner) return false;
+      if (board.filter(value => !value).length <= 1) return false;
+      return board.some(value => !value);
+    }
+
+    function initialBeadsForBoard(board) {
+      const filled = board.filter(Boolean).length;
+      // 增加初始珠子数量，让 MENACE 有更多机会学习到获胜策略
+      if (filled === 0) return 6;
+      if (filled === 2) return 5;
+      if (filled === 4) return 3;
+      if (filled === 6) return 2;
+      return 1;
+    }
+
+    function equivalentMoveRepresentatives(board) {
+      const legal = legalMoves(board);
+      const remaining = new Set(legal);
+      const representatives = [];
+      const key = boardToKey(board);
+      while (remaining.size) {
+        const representative = Math.min(...remaining);
+        representatives.push(representative);
+        for (const transform of TRANSFORMS) {
+          if (boardToKey(transformBoard(board, transform)) !== key) continue;
+          const equivalent = transform.indexOf(representative);
+          if (remaining.has(equivalent)) remaining.delete(equivalent);
+        }
+        remaining.delete(representative);
+      }
+      return representatives;
+    }
+
+    function generateWallSlots() {
+      const seen = new Set();
+      const slots = [];
+      const values = ["", "X", "O"];
+      const board = Array(9).fill("");
+      function walk(index) {
+        if (index === 9) {
+          if (!isReachableTurnState(board)) return;
+          const canonical = canonicalize(board);
+          if (seen.has(canonical.key)) return;
+          seen.add(canonical.key);
+          const filled = canonical.board.filter(Boolean).length;
+          const group = filled <= 1 ? 0 : filled <= 3 ? 1 : filled <= 5 ? 2 : 3;
+          slots.push({ key: canonical.key, board: canonical.board, filled, group });
+          return;
+        }
+        for (const value of values) {
+          board[index] = value;
+          walk(index + 1);
+        }
+        board[index] = "";
+      }
+      walk(0);
+      return slots
+        .sort((a, b) => a.group - b.group || a.filled - b.filled || a.key.localeCompare(b.key))
+        .map((slot, index) => ({ ...slot, id: index + 1 }));
+    }
+
+    function resetOriginalBoxes() {
+      if (!wallSlots) wallSlots = generateWallSlots();
+      originalSlotKeys = new Set(wallSlots.map(slot => slot.key));
+      state.boxes.clear();
+      wallSlots.forEach(slot => {
+        const beadCount = initialBeadsForBoard(slot.board);
+        const counts = Array(9).fill(0);
+        equivalentMoveRepresentatives(slot.board).forEach(index => {
+          counts[index] = beadCount;
+        });
+        state.boxes.set(slot.key, { id: slot.id, key: slot.key, board: [...slot.board], counts, visits: 0 });
+      });
+    }
+
+    function slotPosition(slot, indexInGroup) {
+      const configs = [
+        { x: 90, y: 900, cols: 1, rows: 1, dx: 116, dy: 74, label: "开局", color: "#f0d45a" },
+        { x: 314, y: 900, cols: 6, rows: 2, dx: 116, dy: 74, label: "早期局面", color: "#cfe8ce" },
+        { x: 1118, y: 900, cols: 12, rows: 9, dx: 116, dy: 74, label: "中期局面", color: "#cfe1ec" },
+        { x: 2618, y: 900, cols: 16, rows: 12, dx: 116, dy: 74, label: "后期局面", color: "#ef9db4" }
+      ];
+      const cfg = configs[slot.group];
+      const col = indexInGroup % cfg.cols;
+      const row = Math.floor(indexInGroup / cfg.cols);
+      return {
+        x: cfg.x + col * cfg.dx,
+        y: cfg.y - row * cfg.dy,
+        color: cfg.color,
+        label: cfg.label,
+        groupX: cfg.x,
+        groupY: cfg.y - (cfg.rows - 1) * cfg.dy
+      };
+    }
+
+    function makePhysicalGrid(board) {
+      const grid = document.createElement("div");
+      grid.className = "physical-grid";
+      board.forEach(value => {
+        const cell = document.createElement("span");
+        cell.textContent = value.toLowerCase();
+        grid.appendChild(cell);
+      });
+      return grid;
+    }
+
+    function clearActivatedBoxes() {
+      state.activatedKeys.clear();
+    }
+
+    function activateBoxKey(key) {
+      state.activatedKeys.set(key, (state.activatedKeys.get(key) || 0) + 1);
+    }
+
+    function deactivateBoxKey(key) {
+      const count = state.activatedKeys.get(key) || 0;
+      if (count <= 1) state.activatedKeys.delete(key);
+      else state.activatedKeys.set(key, count - 1);
+    }
+
+    function isBoxHighlighted(key) {
+      return state.activatedKeys.has(key);
+    }
+
+    function activePhysicalBox() {
+      const boxes = [...els.boxWall.querySelectorAll(".physical-box.active")];
+      return boxes.find(item => item.dataset.key === state.activeKey) || boxes[0] || null;
+    }
+
+    function renderWall() {
+      if (!wallSlots) wallSlots = generateWallSlots();
+
+      // 保存当前已打开的火柴盒状态
+      const openBoxStates = new Map();
+      const openBoxes = els.boxWall.querySelectorAll(".physical-box.opening");
+      openBoxes.forEach(boxEl => {
+        const key = boxEl.dataset.key;
+        // 克隆珠子容器内容，清除所有动画类
+        const beadsContainer = boxEl.querySelector(".box-beads");
+        let beadsHTML = "";
+        if (beadsContainer) {
+          const clone = beadsContainer.cloneNode(true);
+          clone.querySelectorAll(".box-bead").forEach(bead => {
+            bead.classList.remove("rolling", "picked");
+          });
+          beadsHTML = clone.innerHTML;
+        }
+        const beadDisplay = boxEl.querySelector(".bead-display");
+        const beadDisplayHTML = beadDisplay ? beadDisplay.outerHTML : "";
+        openBoxStates.set(key, { beadsHTML, beadDisplayHTML });
+      });
+
+      els.boxWall.innerHTML = "";
+      const fragment = document.createDocumentFragment();
+      const groupCounts = [0, 0, 0, 0];
+      const labels = new Set();
+      wallSlots.forEach(slot => {
+        const box = state.boxes.get(slot.key);
+        const pos = slotPosition(slot, groupCounts[slot.group]++);
+        const labelKey = `${slot.group}-${pos.label}`;
+        if (!labels.has(labelKey)) {
+          labels.add(labelKey);
+          const label = document.createElement("div");
+          label.className = "box-group-label";
+          label.style.left = `${pos.groupX}px`;
+          label.style.top = `${pos.groupY - 34}px`;
+          label.textContent = pos.label;
+          fragment.appendChild(label);
+        }
+        const item = document.createElement("div");
+        item.className = "physical-box";
+        item.style.left = `${pos.x}px`;
+        item.style.top = `${pos.y}px`;
+        item.style.setProperty("--label", pos.color);
+        item.dataset.id = String(box ? box.id : slot.id);
+        item.dataset.key = slot.key;
+        item.title = box ? `第 ${box.id} 号火柴盒：珠子 ${box.counts.reduce((sum, count) => sum + count, 0)} 颗，访问 ${box.visits} 次` : `第 ${slot.id} 号火柴盒`;
+        if (box) {
+          item.classList.add("visited");
+        }
+        if (isBoxHighlighted(slot.key)) item.classList.add("active");
+
+        // 恢复已打开的火柴盒状态
+        if (openBoxStates.has(slot.key)) {
+          const state = openBoxStates.get(slot.key);
+          item.classList.add("opening", "bead-selected");
+          if (state.beadsHTML) {
+            const beadsContainer = document.createElement("div");
+            beadsContainer.className = "box-beads";
+            beadsContainer.innerHTML = state.beadsHTML;
+            item.appendChild(beadsContainer);
+          }
+          if (state.beadDisplayHTML) {
+            const tempDiv = document.createElement("div");
+            tempDiv.innerHTML = state.beadDisplayHTML;
+            const display = tempDiv.firstChild;
+            // 恢复时直接显示，不需要动画 - 不要添加 show 类
+            display.style.opacity = "1";
+            display.style.animation = "none";
+            item.appendChild(display);
+          }
+        }
+
+        item.appendChild(makePhysicalGrid(slot.board));
+        fragment.appendChild(item);
+      });
+      els.boxWall.appendChild(fragment);
+      requestAnimationFrame(positionActivityPanel);
+    }
+
+    function renderStats() {
+      els.games.textContent = state.stats.games;
+      els.wins.textContent = state.stats.wins;
+      els.draws.textContent = state.stats.draws;
+      els.losses.textContent = state.stats.losses;
+    }
+
+    // 即时定位到火柴盒（无动画，用于恢复状态等场景）
+    function focusBoxOnCanvas(key) {
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${key}"]`);
+      if (!boxEl) return;
+      const boxLeft = parseFloat(boxEl.style.left);
+      const boxTop = parseFloat(boxEl.style.top);
+      const targetScale = 1.7;
+      const view = state.canvas;
+      view.scale = targetScale;
+      view.x = window.innerWidth / 2 - (boxLeft + 52) * targetScale;
+      view.y = window.innerHeight / 2 - (boxTop + 32) * targetScale;
+      updateCanvasTransform();
+    }
+
+    // 缓动函数
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+    function easeOutBack(t) {
+      const c1 = 1.70158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    // 非线性镜头动画：缩小 → 平移 → 放大弹入
+    function animateFocusBox(key, duration = 860) {
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${key}"]`);
+      if (!boxEl) return Promise.resolve();
+
+      const BOX_W = 104, BOX_H = 64;
+      const boxLeft = parseFloat(boxEl.style.left);
+      const boxTop = parseFloat(boxEl.style.top);
+      const boxWorldCX = boxLeft + BOX_W / 2;
+      const boxWorldCY = boxTop + BOX_H / 2;
+
+      const TARGET_SCALE = 1.7;
+      const screenCX = window.innerWidth / 2;
+      const screenCY = window.innerHeight / 2;
+      const targetCanvasX = screenCX - boxWorldCX * TARGET_SCALE;
+      const targetCanvasY = screenCY - boxWorldCY * TARGET_SCALE;
+
+      const startX = state.canvas.x;
+      const startY = state.canvas.y;
+      const startScale = state.canvas.scale;
+
+      // 当前屏幕中心对应的世界坐标
+      const curWorldCX = (screenCX - startX) / startScale;
+      const curWorldCY = (screenCY - startY) / startScale;
+
+      // 缩小阶段：镜头中心移向两盒中点，比例取两端最小值的 52%
+      const midWorldCX = (curWorldCX + boxWorldCX) / 2;
+      const midWorldCY = (curWorldCY + boxWorldCY) / 2;
+      const midScale = Math.min(startScale, TARGET_SCALE) * 0.52;
+      const midCanvasX = screenCX - midWorldCX * midScale;
+      const midCanvasY = screenCY - midWorldCY * midScale;
+
+      const PHASE1 = 0.42; // 前 42% 时间缩小+平移，后 58% 放大弹入
+
+      return new Promise(resolve => {
+        const t0 = performance.now();
+        function tick(now) {
+          const t = Math.min((now - t0) / duration, 1);
+          let x, y, scale;
+          if (t <= PHASE1) {
+            const p = easeInOutCubic(t / PHASE1);
+            scale = startScale + (midScale - startScale) * p;
+            x = startX + (midCanvasX - startX) * p;
+            y = startY + (midCanvasY - startY) * p;
+          } else {
+            const p = easeOutBack((t - PHASE1) / (1 - PHASE1));
+            scale = midScale + (TARGET_SCALE - midScale) * p;
+            x = midCanvasX + (targetCanvasX - midCanvasX) * p;
+            y = midCanvasY + (targetCanvasY - midCanvasY) * p;
+          }
+          state.canvas.x = x;
+          state.canvas.y = y;
+          state.canvas.scale = scale;
+          updateCanvasTransform();
+          if (t < 1) requestAnimationFrame(tick);
+          else resolve();
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    // 打开火柴盒抽屉，显示珠子
+    function openBoxDrawer(key) {
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${key}"]`);
+      if (!boxEl) return;
+
+      // 确保珠子容器存在
+      let beadsContainer = boxEl.querySelector(".box-beads");
+      if (!beadsContainer) {
+        beadsContainer = document.createElement("div");
+        beadsContainer.className = "box-beads";
+        boxEl.appendChild(beadsContainer);
+      }
+
+      boxEl.classList.add("opening");
+      return { boxEl, beadsContainer };
+    }
+
+    // 关闭火柴盒抽屉
+    function closeBoxDrawer(key) {
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${key}"]`);
+      if (!boxEl) return;
+      boxEl.classList.remove("opening", "bead-selected");
+      const display = boxEl.querySelector(".bead-display");
+      if (display) display.remove();
+    }
+
+    // 在火柴盒旁边显示选中的珠子
+    function showSelectedBeadOnBox(key, action, box) {
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${key}"]`);
+      if (!boxEl) return;
+
+      // 移除旧的显示
+      const oldDisplay = boxEl.querySelector(".bead-display");
+      if (oldDisplay) oldDisplay.remove();
+
+      // 创建新珠子显示
+      const display = document.createElement("div");
+      display.className = "bead-display";
+      display.style.background = BEAD_COLORS[action];
+      display.textContent = String(action + 1);
+
+      boxEl.appendChild(display);
+
+      // 触发显示动画
+      requestAnimationFrame(() => {
+        display.classList.add("show");
+      });
+
+      boxEl.classList.add("bead-selected");
+      return display;
+    }
+
+    // 珠子放回火柴盒
+    async function putBeadBack(display, key, action, newCount, delta = 1) {
+      display.classList.remove("show");
+      display.classList.add("put-back");
+      await sleep(400);
+
+      // 添加新珠子到火柴盒
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${key}"]`);
+      if (boxEl) {
+        const beadsContainer = boxEl.querySelector(".box-beads");
+        if (beadsContainer) {
+          for (let i = 0; i < delta; i++) {
+            const newBead = document.createElement("div");
+            newBead.className = "box-bead new";
+            newBead.style.background = BEAD_COLORS[action];
+            newBead.textContent = String(action + 1);
+            newBead.title = `${newCount}颗`;
+            beadsContainer.appendChild(newBead);
+          }
+        }
+        boxEl.classList.add("action-add");
+        setTimeout(() => boxEl.classList.remove("action-add"), 500);
+      }
+
+      display.remove();
+      await sleep(400);
+    }
+
+    // 删除火柴盒旁的珠子
+    async function removeBead(display) {
+      display.classList.remove("show");
+      display.classList.add("remove");
+      await sleep(350);
+      display.remove();
+    }
+
+    // 添加额外珠子并显示动画
+    async function addMoreBeads(display, key, action, addedCount) {
+      display.classList.add("add-more");
+      await sleep(500);
+
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${key}"]`);
+      if (boxEl) {
+        const beadsContainer = boxEl.querySelector(".box-beads");
+        if (beadsContainer) {
+          for (let i = 0; i < addedCount - 1; i++) {
+            const newBead = document.createElement("div");
+            newBead.className = "box-bead new";
+            newBead.style.background = BEAD_COLORS[action];
+            newBead.textContent = String(action + 1);
+            newBead.title = `${addedCount}颗`;
+            beadsContainer.appendChild(newBead);
+            await sleep(150);
+          }
+        }
+        boxEl.classList.add("action-add");
+        setTimeout(() => boxEl.classList.remove("action-add"), 500);
+      }
+
+      display.classList.remove("add-more");
+    }
+
+    // 渲染火柴盒内的珠子（简化显示）
+    function renderBoxBeads(beadsContainer, beads, pickAction) {
+      beadsContainer.innerHTML = "";
+      if (!beads.length) return;
+
+      if (beads.length > 5) {
+        // 简化显示
+        const countsByAction = {};
+        beads.forEach(a => { countsByAction[a] = (countsByAction[a] || 0) + 1; });
+        const sortedActions = Object.keys(countsByAction).map(Number).sort((a, b) => a - b);
+        sortedActions.forEach(action => {
+          const count = countsByAction[action];
+          const bead = document.createElement("div");
+          bead.className = "box-bead";
+          if (action === pickAction) bead.classList.add("picked");
+          bead.style.background = BEAD_COLORS[action];
+          bead.textContent = `${action + 1}-${count}`;
+          bead.style.fontSize = "6px";
+          bead.style.minWidth = "20px";
+          bead.style.padding = "0 2px";
+          beadsContainer.appendChild(bead);
+        });
+      } else {
+        // 正常显示
+        beads.forEach(action => {
+          const bead = document.createElement("div");
+          bead.className = "box-bead";
+          if (action === pickAction) bead.classList.add("picked");
+          bead.style.background = BEAD_COLORS[action];
+          bead.textContent = String(action + 1);
+          beadsContainer.appendChild(bead);
+        });
+      }
+    }
+
+    function addLog(text) {
+      const now = new Date();
+      const time = now.toLocaleTimeString("zh-CN", { hour12: false });
+      els.log.textContent = `[${time}] ${text}\n` + els.log.textContent;
+    }
+
+    function setStatus(title, text) {
+      els.statusTitle.textContent = title;
+      els.statusText.textContent = text;
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    // 关闭所有打开的火柴盒抽屉
+    function closeAllBoxDrawers() {
+      const openBoxes = els.boxWall.querySelectorAll(".physical-box.opening");
+      openBoxes.forEach(boxEl => {
+        const key = boxEl.dataset.key;
+        closeBoxDrawer(key);
+      });
+    }
+
+    function hideActivityTether() {
+      els.activityTether.classList.remove("is-active");
+      els.activityTether.hidden = true;
+    }
+
+    function positionActivityPanel() {
+      if (els.activityPanel.hidden || !els.activityPanel.classList.contains("is-active")) return;
+      const activeBox = activePhysicalBox();
+      if (!activeBox || window.innerWidth < 1180) {
+        els.activityPanel.style.left = "";
+        els.activityPanel.style.top = "";
+        els.activityPanel.style.right = "";
+        hideActivityTether();
+        return;
+      }
+
+      const margin = 18;
+      const gap = 18;
+      const anchor = activeBox.getBoundingClientRect();
+      const anchorX = anchor.left + anchor.width / 2;
+      const anchorY = anchor.top + anchor.height / 2;
+      const panelWidth = els.activityPanel.offsetWidth || 350;
+      const panelHeight = Math.min(els.activityPanel.offsetHeight || els.activityPanel.scrollHeight, window.innerHeight - margin * 2);
+
+      let left = anchor.right + gap;
+      if (left + panelWidth > window.innerWidth - margin) left = anchor.left - panelWidth - gap;
+      left = clamp(left, margin, window.innerWidth - panelWidth - margin);
+
+      let top = anchorY - panelHeight / 2;
+      top = clamp(top, margin, window.innerHeight - panelHeight - margin);
+
+      els.activityPanel.style.right = "auto";
+      els.activityPanel.style.left = `${left}px`;
+      els.activityPanel.style.top = `${top}px`;
+
+      const attachX = left > anchorX ? left : left + panelWidth;
+      const attachY = clamp(anchorY, top + 42, top + panelHeight - 42);
+      const dx = attachX - anchorX;
+      const dy = attachY - anchorY;
+      const length = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      els.activityTether.hidden = false;
+      els.activityTether.style.setProperty("--tether-x", `${anchorX}px`);
+      els.activityTether.style.setProperty("--tether-y", `${anchorY}px`);
+      els.activityTether.style.setProperty("--tether-length", `${length}px`);
+      els.activityTether.style.setProperty("--tether-angle", `${angle}deg`);
+      els.activityTether.classList.add("is-active");
+    }
+
+    function showActivity(title = "火柴盒操作", text = "MENACE 正在使用一个火柴盒。") {
+      els.activityTitle.textContent = title;
+      els.activityText.textContent = text;
+      els.activityPanel.hidden = false;
+      requestAnimationFrame(() => {
+        els.activityPanel.classList.add("is-active");
+        positionActivityPanel();
+      });
+    }
+
+    function hideActivity() {
+      els.activityPanel.classList.remove("is-active");
+      hideActivityTether();
+      window.setTimeout(() => {
+        if (!els.activityPanel.classList.contains("is-active")) els.activityPanel.hidden = true;
+      }, 190);
+    }
+
+    function updateCanvasTransform() {
+      const view = state.canvas;
+      els.canvasWorld.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+      requestAnimationFrame(positionActivityPanel);
+    }
+
+    function setCanvasScale(nextScale, centerX = window.innerWidth / 2, centerY = window.innerHeight / 2) {
+      const view = state.canvas;
+      const oldScale = view.scale;
+      const scale = Math.max(0.26, Math.min(1.7, nextScale));
+      const worldX = (centerX - view.x) / oldScale;
+      const worldY = (centerY - view.y) / oldScale;
+      view.scale = scale;
+      view.x = centerX - worldX * scale;
+      view.y = centerY - worldY * scale;
+      updateCanvasTransform();
+    }
+
+    function resetCanvasView() {
+      const panelSpace = window.innerWidth < 760 ? 24 : 380;
+      state.canvas.x = panelSpace;
+      state.canvas.y = window.innerWidth < 760 ? Math.max(360, window.innerHeight * 0.5) : 58;
+      state.canvas.scale = window.innerWidth < 760 ? 0.28 : 0.34;
+      updateCanvasTransform();
+    }
+
+    function refresh(winLine = []) {
+      renderBoard(winLine);
+      renderHistory();
+      renderWall();
+      renderStats();
+    }
+
+    async function newGame() {
+      if (state.busy) return;
+      // 关闭所有打开的火柴盒抽屉
+      closeAllBoxDrawers();
+      state.board = Array(9).fill("");
+      state.trace = [];
+      state.lastTrace = [];
+      state.gameOver = false;
+      state.current = "menace";
+      state.activeKey = "";
+      clearActivatedBoxes();
+      els.replayBtn.disabled = true;
+      setStatus("MENACE 回合", "原版 MENACE 固定先手。它正在寻找空棋盘对应的第一个火柴盒。");
+      refresh();
+      addLog("开始新对局。");
+      await sleep(360);
+      await menaceMove();
+    }
+
+    async function humanMove(index) {
+      if (state.gameOver || state.busy || state.current !== "human" || state.board[index]) return;
+      state.board[index] = "X";
+      addLog(`学生在 ${index + 1} 格落 X。`);
+      const result = checkWinner(state.board);
+      if (result.winner) {
+        await finishGame(result);
+        return;
+      }
+      state.current = "menace";
+      setStatus("MENACE 回合", "它会找到对应火柴盒，按盒内珠子数量随机抽一颗。");
+      refresh();
+      await sleep(320);
+      await menaceMove();
+    }
+
+    async function menaceMove() {
+      if (state.gameOver || state.busy) return;
+      state.busy = true;
+      refresh();
+      const { box, canonical } = ensureBox(state.board);
+      if (!box) {
+        const onlyMove = legalMoves(state.board)[0];
+        state.board[onlyMove] = "O";
+        state.busy = false;
+        addLog(`只剩 1 个空格，原版 MENACE 不需要火柴盒，直接在 ${onlyMove + 1} 格落 O。`);
+        const result = checkWinner(state.board);
+        if (result.winner) {
+          await finishGame(result);
+          return;
+        }
+        state.current = "human";
+        refresh();
+        return;
+      }
+      box.visits += 1;
+      state.activeKey = box.key;
+      activateBoxKey(box.key);
+      setStatus(`找到第 ${box.id} 号火柴盒`, "盒盖上的小棋盘是当前局面的标准形；抽到的珠子决定 MENACE 落子。");
+      await sleep(speed() * 0.55);
+
+      const canonicalAction = weightedChoice(box);
+      const actualAction = canonical.map[canonicalAction];
+      const entry = {
+        key: box.key,
+        boxId: box.id,
+        canonicalBoard: [...box.board],
+        canonicalAction,
+        actualAction,
+        countsBefore: [...box.counts]
+      };
+      state.trace.push(entry);
+      await animateBeadSelection(box, canonicalAction);
+      addLog(`MENACE 使用第 ${box.id} 号火柴盒，抽到 ${canonicalAction + 1} 号珠，换算到真实棋盘是 ${actualAction + 1} 格。`);
+      await sleep(speed() * 0.35);
+
+      state.board[actualAction] = "O";
+      state.busy = false;
+      // 火柴盒保持打开状态，珠子显示在盒子旁边，高亮保持直到复盘
+      // 不关闭抽屉，不取消高亮
+
+      const result = checkWinner(state.board);
+      if (result.winner) {
+        await finishGame(result);
+        return;
+      }
+      state.current = "human";
+      setStatus("学生回合", "MENACE 已落 O。继续点击空格下 X。");
+      refresh();
+    }
+
+    async function finishGame(result, silent = false) {
+      state.gameOver = true;
+      state.busy = true;
+      const menaceResult = result.winner === "O" ? "win" : result.winner === "draw" ? "draw" : "loss";
+      if (!silent) {
+        state.stats.games += 1;
+        if (menaceResult === "win") state.stats.wins += 1;
+        if (menaceResult === "draw") state.stats.draws += 1;
+        if (menaceResult === "loss") state.stats.losses += 1;
+      }
+      const title = menaceResult === "win" ? "MENACE 获胜" : menaceResult === "draw" ? "平局" : "学生获胜";
+      const changeText = menaceResult === "win" ? "赢了：每个用过的珠子 +3。" : menaceResult === "draw" ? "平局：每个用过的珠子 +1。" : "输了：每个用过的珠子 -1。";
+      setStatus(title, `${changeText} 下面开始逐个更新本局火柴盒。`);
+      renderBoard(result.line);
+      renderStats();
+      addLog(`${title}。${changeText}`);
+      await sleep(speed() * 0.65);
+      await trainTrace(menaceResult);
+      state.lastTrace = state.trace.map(item => ({ ...item, canonicalBoard: [...item.canonicalBoard], countsBefore: [...item.countsBefore] }));
+      state.trace = [];
+      state.activeKey = "";
+      clearActivatedBoxes();
+      state.busy = false;
+      els.replayBtn.disabled = !state.lastTrace.length;
+      setStatus("复盘完成", "可以继续开新局。火柴盒墙已经保留这次学习后的珠子数量。");
+      refresh(result.line);
+    }
+
+    // 显示数字变化动画
+    function showChangeNumber(key, delta) {
+      const boxEl = els.boxWall.querySelector(`.physical-box[data-key="${key}"]`);
+      if (!boxEl) return;
+
+      const changeEl = document.createElement("div");
+      changeEl.className = `change-number ${delta > 0 ? "add" : "remove"}`;
+      changeEl.textContent = delta > 0 ? `+${delta}` : "-1";
+      boxEl.appendChild(changeEl);
+
+      // 动画结束后移除
+      setTimeout(() => {
+        if (changeEl.parentNode) changeEl.remove();
+      }, delta > 0 ? 800 : 600);
+    }
+
+    async function trainTrace(menaceResult) {
+      const delta = menaceResult === "win" ? 3 : menaceResult === "draw" ? 1 : -1;
+      for (let i = state.trace.length - 1; i >= 0; i -= 1) {
+        const entry = state.trace[i];
+        const box = state.boxes.get(entry.key);
+        if (!box) continue;
+
+        state.activeKey = box.key;
+        activateBoxKey(box.key);
+        renderWall();
+
+        // 1. 非线性镜头动画定位到火柴盒
+        await animateFocusBox(box.key);
+        const { boxEl, beadsContainer } = openBoxDrawer(box.key);
+        const allBeads = beadListForBox(box);
+        renderBoxBeads(beadsContainer, allBeads, entry.canonicalAction);
+        await sleep(400);
+
+        // 2. 显示选中的珠子
+        const display = showSelectedBeadOnBox(box.key, entry.canonicalAction, box);
+
+        // 更新状态
+        const resultText = delta > 0 ?
+          `复盘赢：珠子从1变${delta}，放回火柴盒` :
+          `复盘输：删除火柴盒旁的珠子`;
+        setStatus(`倒序复盘第 ${state.trace.length - i} 个火柴盒`, resultText);
+
+        await sleep(speed() * 0.3);
+
+        // 3. 根据结果放回或删除珠子，并显示数字变化动画
+        if (delta > 0) {
+          // 赢了：珠子从1变delta（delta=3表示从1变4，delta=1表示从1变2）
+          box.counts[entry.canonicalAction] += delta;
+          const newCount = box.counts[entry.canonicalAction];
+          // 显示 +3 或 +1 动画
+          showChangeNumber(box.key, delta);
+          await putBeadBack(display, box.key, entry.canonicalAction, newCount, delta);
+          addLog(`第 ${box.id} 号火柴盒的 ${entry.canonicalAction + 1} 号珠 +${delta}，现在有 ${newCount} 颗。`);
+        } else {
+          // 输了：删除珠子
+          box.counts[entry.canonicalAction] = Math.max(0, box.counts[entry.canonicalAction] - 1);
+          // 显示 -1 动画
+          showChangeNumber(box.key, -1);
+          await removeBead(display);
+          addLog(`第 ${box.id} 号火柴盒的 ${entry.canonicalAction + 1} 号珠 -1，现在有 ${box.counts[entry.canonicalAction]} 颗。`);
+        }
+
+        // 更新火柴盒内的珠子显示
+        renderBoxBeads(beadsContainer, beadListForBox(box), -1);
+
+        // 4. 保持火柴盒打开状态，不关闭 - 珠子保留显示
+        // 只有新游戏开始时才关闭所有火柴盒
+        state.activeKey = "";
+        renderWall();
+        await sleep(speed() * 0.4);
+      }
+      renderHistory(-1);
+    }
+
+    function minimaxScore(board, current) {
+      const result = checkWinner(board);
+      if (result.winner === "X") return 1;
+      if (result.winner === "O") return -1;
+      if (result.winner === "draw") return 0;
+      const moves = legalMoves(board);
+      if (current === "X") {
+        let best = -Infinity;
+        moves.forEach(move => {
+          board[move] = "X";
+          best = Math.max(best, minimaxScore(board, "O"));
+          board[move] = "";
+        });
+        return best;
+      }
+      let best = Infinity;
+      moves.forEach(move => {
+        board[move] = "O";
+        best = Math.min(best, minimaxScore(board, "X"));
+        board[move] = "";
+      });
+      return best;
+    }
+
+    function expertHumanMove(board, errorRate = 0.15) {
+      const moves = legalMoves(board);
+      // 训练时人类有一定概率选择非最优走法，让 MENACE 有机会赢
+      if (Math.random() < errorRate) {
+        return moves[Math.floor(Math.random() * moves.length)];
+      }
+      let bestScore = -Infinity;
+      let bestMoves = [];
+      moves.forEach(move => {
+        board[move] = "X";
+        const score = minimaxScore(board, "O");
+        board[move] = "";
+        if (score > bestScore) {
+          bestScore = score;
+          bestMoves = [move];
+        } else if (score === bestScore) {
+          bestMoves.push(move);
+        }
+      });
+      return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+    }
+
+    function menaceMoveFast(board, trace) {
+      const { box, canonical } = ensureBox(board);
+      if (!box) {
+        const onlyMove = legalMoves(board)[0];
+        board[onlyMove] = "O";
+        return;
+      }
+      box.visits += 1;
+      const canonicalAction = weightedChoice(box);
+      const actualAction = canonical.map[canonicalAction];
+      trace.push({
+        key: box.key,
+        boxId: box.id,
+        canonicalBoard: [...box.board],
+        canonicalAction,
+        actualAction,
+        countsBefore: [...box.counts]
+      });
+      board[actualAction] = "O";
+    }
+
+    function applyTrainingFast(trace, menaceResult) {
+      const delta = menaceResult === "win" ? 3 : menaceResult === "draw" ? 1 : -1;
+      trace.forEach(entry => {
+        const box = state.boxes.get(entry.key);
+        if (!box) return;
+        if (delta > 0) box.counts[entry.canonicalAction] += delta;
+        else box.counts[entry.canonicalAction] = Math.max(0, box.counts[entry.canonicalAction] - 1);
+      });
+    }
+
+    async function autoTrain() {
+      if (state.busy) return;
+      state.busy = true;
+      state.activeKey = "";
+      clearActivatedBoxes();
+      const rounds = 50;
+      for (let game = 0; game < rounds; game += 1) {
+        const board = Array(9).fill("");
+        const trace = [];
+        let current = "menace";
+        let result = { winner: "", line: [] };
+        while (!result.winner) {
+          if (current === "menace") {
+            menaceMoveFast(board, trace);
+            current = "human";
+          } else {
+            board[expertHumanMove(board)] = "X";
+            current = "menace";
+          }
+          result = checkWinner(board);
+        }
+        const menaceResult = result.winner === "O" ? "win" : result.winner === "draw" ? "draw" : "loss";
+        applyTrainingFast(trace, menaceResult);
+        state.stats.games += 1;
+        if (menaceResult === "win") state.stats.wins += 1;
+        if (menaceResult === "draw") state.stats.draws += 1;
+        if (menaceResult === "loss") state.stats.losses += 1;
+      }
+      state.busy = false;
+      state.gameOver = true;
+      state.activeKey = "";
+      clearActivatedBoxes();
+      setStatus("高手训练完成", "MENACE 已经按原版演示思路，和最优学生模拟对弈 50 局。");
+      addLog("高手训练 50 局完成。");
+      refresh();
+    }
+
+    async function replayLast() {
+      if (state.busy || !state.lastTrace.length) return;
+      state.busy = true;
+      // 关闭所有打开的火柴盒
+      closeAllBoxDrawers();
+
+      const copy = state.lastTrace.map(item => ({ ...item, canonicalBoard: [...item.canonicalBoard], countsBefore: [...item.countsBefore] }));
+
+      for (let i = copy.length - 1; i >= 0; i -= 1) {
+        const entry = copy[i];
+        const box = state.boxes.get(entry.key);
+        state.activeKey = entry.key;
+        activateBoxKey(box.key);
+        renderWall();
+
+        // 非线性镜头动画定位到火柴盒
+        await animateFocusBox(box.key);
+        const { boxEl, beadsContainer } = openBoxDrawer(box.key);
+        const allBeads = beadListForBox(box);
+        renderBoxBeads(beadsContainer, allBeads, entry.canonicalAction);
+        await sleep(400);
+
+        // 显示选中的珠子
+        showSelectedBeadOnBox(box.key, entry.canonicalAction, box);
+
+        setStatus(`倒序重播第 ${copy.length - i} 个火柴盒`, "这是上局复盘动画的回放，不会再次改变珠子数量。");
+
+        await sleep(speed() * 0.8);
+
+        // 保持火柴盒打开状态，不关闭 - 珠子保留显示
+      }
+
+      state.activeKey = "";
+      state.busy = false;
+      setStatus("重播完成", "火柴盒数量没有重复更新。");
+      refresh();
+    }
+
+    function resetLearning() {
+      if (state.busy) return;
+      // 关闭所有打开的火柴盒
+      closeAllBoxDrawers();
+      resetOriginalBoxes();
+      state.trace = [];
+      state.lastTrace = [];
+      state.board = Array(9).fill("");
+      state.gameOver = true;
+      state.activeKey = "";
+      clearActivatedBoxes();
+      state.stats = { games: 0, wins: 0, draws: 0, losses: 0 };
+      els.replayBtn.disabled = true;
+      setStatus("已重置", "304 个原版火柴盒和珠子都回到未训练状态。");
+      addLog("重置 304 个原版火柴盒。");
+      refresh();
+    }
+
+    els.newGameBtn.addEventListener("click", newGame);
+    els.autoTrainBtn.addEventListener("click", autoTrain);
+    els.replayBtn.addEventListener("click", replayLast);
+    els.resetLearningBtn.addEventListener("click", resetLearning);
+    window.addEventListener("resize", () => {
+      resetCanvasView();
+      positionActivityPanel();
+    });
+    els.canvasPage.addEventListener("wheel", event => {
+      event.preventDefault();
+      const factor = event.deltaY > 0 ? 0.9 : 1.1;
+      setCanvasScale(state.canvas.scale * factor, event.clientX, event.clientY);
+    }, { passive: false });
+    els.canvasPage.addEventListener("pointerdown", event => {
+      state.canvas.dragging = true;
+      state.canvas.startX = event.clientX;
+      state.canvas.startY = event.clientY;
+      state.canvas.originX = state.canvas.x;
+      state.canvas.originY = state.canvas.y;
+      els.canvasPage.setPointerCapture(event.pointerId);
+    });
+    els.canvasPage.addEventListener("pointermove", event => {
+      if (!state.canvas.dragging) return;
+      state.canvas.x = state.canvas.originX + event.clientX - state.canvas.startX;
+      state.canvas.y = state.canvas.originY + event.clientY - state.canvas.startY;
+      updateCanvasTransform();
+    });
+    els.canvasPage.addEventListener("pointerup", event => {
+      state.canvas.dragging = false;
+      els.canvasPage.releasePointerCapture(event.pointerId);
+    });
+    els.canvasPage.addEventListener("pointercancel", () => {
+      state.canvas.dragging = false;
+    });
+
+    resetOriginalBoxes();
+    resetCanvasView();
+    renderBoard();
+    renderMini(els.currentMini, Array(9).fill(""));
+    renderHistory();
+    renderWall();
+    renderStats();
+  </script>
+</body>
+
+</html>

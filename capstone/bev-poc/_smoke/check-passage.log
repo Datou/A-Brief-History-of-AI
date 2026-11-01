@@ -1,0 +1,15 @@
+D:\brilliant\capstone\bev-poc\check-passage.py:50: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:209.)
+  rng_t = torch.from_numpy(np.ascontiguousarray(rng)).to(dev)
+参考 D:\brilliant\capstone\bev-poc\_smoke/passage-ref（6 帧，来自 te-9401-city）| 设备 cuda
+  帧0: **逐格完全相同**（sum=3744774 vs JS 3744774） | GPU 298.3 ms（首次）/ 47.41 ms（稳态，含同步）
+  帧1: **逐格完全相同**（sum=3911337 vs JS 3911337） | GPU 45.1 ms（首次）/ 43.71 ms（稳态，含同步）
+  帧2: **逐格完全相同**（sum=3684141 vs JS 3684141） | GPU 54.0 ms（首次）/ 46.41 ms（稳态，含同步）
+  帧3: **逐格完全相同**（sum=3579997 vs JS 3579997） | GPU 61.8 ms（首次）/ 46.04 ms（稳态，含同步）
+  帧4: **逐格完全相同**（sum=3884664 vs JS 3884664） | GPU 49.0 ms（首次）/ 45.94 ms（稳态，含同步）
+  帧5: **逐格完全相同**（sum=3750189 vs JS 3750189） | GPU 45.5 ms（首次）/ 47.59 ms（稳态，含同步）
+
+=== GPU passage vs JS encodePassage（6 帧）===
+  总格数 393216，差异格 0（0.0000%） | 最大差值 0（帧5）
+  GPU 稳态耗时 中位数 46.23 ms/帧（含 D2H 同步；服务端 GPU 路径里不需要回读）
+  对照：Node 里真 JS encodePassage 单帧 179 ms（浏览器主线程实测 92~114 ms）
+PASS

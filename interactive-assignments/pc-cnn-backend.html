@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>手写数字 CNN 预测编码训练 (Python后端)</title>
+  
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172026;
+      --muted: #66737d;
+      --line: #dce4ea;
+      --paper: #f6f3ec;
+      --panel: #ffffff;
+      --soft: #f4f7f8;
+      --green: #176f63;
+      --blue: #285c9c;
+      --red: #a54232;
+      --amber: #c1841a;
+      --shadow: 0 10px 30px rgba(35, 48, 55, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    body.canvas-mode {
+      height: 100vh;
+      overflow: hidden;
+      background: #f2f2f2;
+    }
+
+    button, input, select { font: inherit; }
+    button { border: 0; border-radius: 4px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .canvas-page {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #efeeea;
+      cursor: grab;
+      user-select: none;
+    }
+    .canvas-page:active { cursor: grabbing; }
+
+    .canvas-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1900px;
+      height: 920px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .table-shadow {
+      position: absolute;
+      left: 120px;
+      right: 110px;
+      bottom: 70px;
+      height: 28px;
+      background: radial-gradient(ellipse at center, rgba(45, 49, 47, 0.18), transparent 68%);
+      pointer-events: none;
+    }
+
+    .training-panel {
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 320px;
+      background: #fff;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+    }
+
+    .panel-head {
+      padding: 16px 16px 8px;
+      flex-shrink: 0;
+    }
+    .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .panel-head h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .label-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+    .label-btn {
+      min-height: 34px;
+      color: var(--ink);
+      background: #edf2f5;
+      border: 1px solid #d4dde4;
+      font-weight: bold;
+    }
+    .label-btn.active {
+      color: #fff;
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .samples {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .digit-bucket {
+      min-width: 0;
+      min-height: 48px;
+      padding: 6px 7px;
+      background: #f6f8f9;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+    }
+    .digit-bucket.active {
+      box-shadow: inset 0 0 0 2px rgba(23, 111, 99, 0.88);
+      background: #f3faf8;
+    }
+    .digit-bucket strong {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+    .mini-list {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .thumb {
+      width: 24px;
+      height: 24px;
+      image-rendering: pixelated;
+      background: #fff;
+      border: 0;
+      border-radius: 2px;
+    }
+    .thumb-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+    }
+    .delete-sample {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      color: #fff;
+      background: var(--red);
+      border-radius: 50%;
+      font-size: 10px;
+      line-height: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dataset-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .dataset-actions .full { grid-column: 1 / -1; }
+
+    .primary,
+    .secondary,
+    .danger {
+      min-height: 38px;
+      padding: 0 14px;
+      font-weight: 800;
+      box-shadow: none;
+    }
+    .primary { color: #fff; background: var(--green); }
+    .secondary { color: var(--ink); background: #eef2f4; }
+    .danger { color: #fff; background: var(--red); }
+    .dataset-actions .primary {
+      min-height: 42px;
+      font-size: 17px;
+    }
+
+    .train-settings {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    label { display: block; color: var(--muted); font-size: 12px; }
+    input[type="range"] {
+      width: 100%;
+      height: 18px;
+      margin-top: 3px;
+      appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -6.5px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+      box-shadow: none;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+    }
+
+    .loss-card {
+      border: 0;
+      border-radius: 5px;
+      padding: 8px 10px;
+      background: #f7f9fa;
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .loss-values {
+      display: grid;
+      gap: 3px;
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .loss-values .train {
+      color: var(--muted);
+    }
+    .chart { width: 100%; height: 48px; display: block; }
+
+    .cnn-scene {
+      position: absolute;
+      left: 74px;
+      top: 112px;
+      width: 1640px;
+      height: 700px;
+    }
+
+    .draw-station {
+      position: absolute;
+      left: 0;
+      top: 122px;
+      width: 320px;
+      z-index: 6;
+    }
+
+    .draw-board {
+      background: #fff;
+      border: 0;
+      border-radius: 5px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(35, 48, 55, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: max-content;
+      position: relative;
+    }
+
+    .draw-board::before {
+      content: "手写输入 28×28";
+      position: absolute;
+      left: 16px;
+      top: -30px;
+      color: rgba(23, 32, 38, 0.76);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    #drawCanvas {
+      width: 280px;
+      height: 280px;
+      background: #e4e8eb;
+      border: 2px solid #172026;
+      image-rendering: pixelated;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .draw-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .draw-status {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .draw-status strong {
+      font-size: 24px;
+      color: var(--ink);
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    #networkSvg {
+      position: absolute;
+      left: 318px;
+      top: 0;
+      width: 1316px;
+      height: 680px;
+      z-index: 4;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    @media (max-width: 760px) {
+      .training-panel {
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        bottom: auto;
+        width: auto;
+        max-height: 42vh;
+      }
+
+      .panel-body {
+        gap: 12px;
+      }
+    }
+
+  </style>
+</head>
+
+<body class="canvas-mode canvas-assignment cnn-assignment">
+  <div class="canvas-page" id="canvasPage" aria-label="可缩放CNN画布">
+    <div class="canvas-world" id="canvasWorld">
+      <div class="cnn-scene">
+        <div class="draw-station">
+          <div class="draw-board">
+            <canvas id="drawCanvas" width="280" height="280" aria-label="手写数字画布"></canvas>
+            <div class="draw-controls">
+              <button class="secondary" id="clearCanvas">清空画布</button>
+              <div class="draw-status">预测结果: <strong id="topGuess">-</strong></div>
+            </div>
+          </div>
+        </div>
+        <svg id="networkSvg" viewBox="0 0 1160 680" role="img" aria-label="CNN 网络结构图"></svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="training-panel">
+    <div class="panel-head">
+      <a href="../index.html">返回课程页</a>
+      <h1>手写数字 CNN 预测编码训练<br><small>Python后端 + 浏览器前端</small></h1>
+    </div>
+    <div class="panel-body">
+      <div id="statusText">正在连接后端服务...</div>
+      <div class="samples" id="sampleBuckets"></div>
+      
+      <div class="dataset-actions">
+        <button class="primary full" id="addSample">加入数据集</button>
+        <button class="secondary" id="addVariants">+5 扰动</button>
+        <button class="danger" id="resetData">重置</button>
+      </div>
+
+      <div class="train-settings">
+        <label>训练轮数 <strong id="epochLabel">18</strong>
+          <input type="range" id="epochs" min="5" max="40" value="18">
+        </label>
+        <label>增强倍数 <strong id="augmentLabel">8</strong>
+          <input type="range" id="augment" min="2" max="16" value="8">
+        </label>
+        <label>测试集 <strong id="testSplitLabel">25%</strong>
+          <input type="range" id="testSplit" min="10" max="40" value="25">
+        </label>
+      </div>
+      
+      <button class="primary full" id="trainBtn" disabled>开始训练</button>
+
+      <div class="loss-card">
+        <div class="loss-values">
+          <div>Test loss <strong id="testLossValue">-</strong></div>
+          <div class="train">Training loss <strong id="trainLossValue">-</strong></div>
+        </div>
+        <canvas class="chart" id="lossChart" width="300" height="100"></canvas>
+      </div>
+      <canvas id="accChart" width="1" height="1" hidden></canvas>
+    </div>
+  </aside>
+
+  <script>
+    // ============ API 配置 ============
+    const API_BASE = 'http://127.0.0.1:5000/api';
+    
+    // ============ Canvas Pan/Zoom Logic ============
+    const canvasPage = document.getElementById("canvasPage");
+    const canvasWorld = document.getElementById("canvasWorld");
+
+    let canvasState = { x: 410, y: 106, scale: 0.72, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 };
+
+    function applyTransform() {
+      canvasWorld.style.transform = `translate(${canvasState.x}px, ${canvasState.y}px) scale(${canvasState.scale})`;
+    }
+
+    function zoom(delta, clientX, clientY) {
+      const rect = canvasPage.getBoundingClientRect();
+      const cx = clientX != null ? clientX : rect.width / 2;
+      const cy = clientY != null ? clientY : rect.height / 2;
+      const oldScale = canvasState.scale;
+      canvasState.scale = Math.max(0.26, Math.min(1.7, canvasState.scale * delta));
+      const ratio = canvasState.scale / oldScale;
+      canvasState.x = cx - (cx - canvasState.x) * ratio;
+      canvasState.y = cy - (cy - canvasState.y) * ratio;
+      applyTransform();
+    }
+
+    function resetCanvasView() {
+      const reservedUi = window.innerWidth < 760 ? 24 : 392;
+      const availableWidth = Math.max(420, window.innerWidth - reservedUi - 36);
+      canvasState.scale = window.innerWidth < 760
+        ? Math.max(0.34, Math.min(0.48, availableWidth / 1640))
+        : Math.max(0.52, Math.min(0.78, availableWidth / 1640));
+      canvasState.x = window.innerWidth < 760 ? 24 : reservedUi + 18;
+      canvasState.y = window.innerWidth < 760 ? Math.max(250, window.innerHeight * 0.42) : 108;
+      applyTransform();
+    }
+
+    canvasPage.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      zoom(event.deltaY > 0 ? 1 / 1.15 : 1.15, event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvasPage.addEventListener("pointerdown", (event) => {
+      const interactiveTarget = event.target.closest?.("#drawCanvas, button, input, select, textarea, a");
+      if (interactiveTarget) return;
+      canvasState.dragging = true;
+      canvasState.startX = event.clientX;
+      canvasState.startY = event.clientY;
+      canvasState.originX = canvasState.x;
+      canvasState.originY = canvasState.y;
+      canvasPage.setPointerCapture(event.pointerId);
+    });
+
+    canvasPage.addEventListener("pointermove", (event) => {
+      if (!canvasState.dragging) return;
+      canvasState.x = canvasState.originX + (event.clientX - canvasState.startX);
+      canvasState.y = canvasState.originY + (event.clientY - canvasState.startY);
+      applyTransform();
+    });
+
+    canvasPage.addEventListener("pointerup", () => canvasState.dragging = false);
+    canvasPage.addEventListener("pointercancel", () => canvasState.dragging = false);
+    
+    resetCanvasView();
+    // ============ End Canvas Logic ============
+
+    const canvas = document.getElementById("drawCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const sampleBuckets = document.getElementById("sampleBuckets");
+    const addSampleBtn = document.getElementById("addSample");
+    const addVariantsBtn = document.getElementById("addVariants");
+    const clearCanvasBtn = document.getElementById("clearCanvas");
+    const resetDataBtn = document.getElementById("resetData");
+    const trainBtn = document.getElementById("trainBtn");
+    const statusText = document.getElementById("statusText");
+    const topGuess = document.getElementById("topGuess");
+    const epochsInput = document.getElementById("epochs");
+    const augmentInput = document.getElementById("augment");
+    const testSplitInput = document.getElementById("testSplit");
+    const epochLabel = document.getElementById("epochLabel");
+    const augmentLabel = document.getElementById("augmentLabel");
+    const testSplitLabel = document.getElementById("testSplitLabel");
+    const trainLossValue = document.getElementById("trainLossValue");
+    const testLossValue = document.getElementById("testLossValue");
+    const lossChart = document.getElementById("lossChart");
+    const accChart = document.getElementById("accChart");
+    const networkSvg = document.getElementById("networkSvg");
+
+    let selectedLabel = 0;
+    let drawing = false;
+    let hasInk = false;
+    let dataset = [];
+    let history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+    let predictTimer = null;
+    let framePending = false;
+    let training = false;
+    let currentProbs = [];
+    
+    let drawPixelsState = new Float32Array(784);
+    const inkCanvas = document.createElement("canvas");
+    inkCanvas.width = 280;
+    inkCanvas.height = 280;
+    const inkCtx = inkCanvas.getContext("2d", { willReadFrequently: true });
+    let lastPointer = null;
+
+    // ============ 后端 API 调用 ============
+    
+    async function apiCall(endpoint, method = 'GET', data = null) {
+      try {
+        const options = {
+          method,
+          headers: { 'Content-Type': 'application/json' }
+        };
+        if (data) options.body = JSON.stringify(data);
+        
+        const response = await fetch(`${API_BASE}${endpoint}`, options);
+        const result = await response.json();
+        
+        if (result.status === 'error') {
+          throw new Error(result.message);
+        }
+        return result;
+      } catch (error) {
+        console.error(`API call failed: ${endpoint}`, error);
+        throw error;
+      }
+    }
+
+    async function checkBackendStatus() {
+      try {
+        const result = await apiCall('/status');
+        if (result.initialized) {
+          statusText.textContent = "后端已连接，模型已就绪。";
+          trainBtn.disabled = !canTrain();
+        } else {
+          statusText.textContent = "后端已连接，请先初始化模型。";
+          await initModel();
+        }
+      } catch (error) {
+        statusText.textContent = "无法连接后端服务，请确保Python后端正在运行（python app.py）";
+        trainBtn.disabled = true;
+      }
+    }
+
+    async function initModel() {
+      try {
+        statusText.textContent = "正在初始化模型...";
+        await apiCall('/init', 'POST');
+        statusText.textContent = "模型初始化完成。";
+        trainBtn.disabled = !canTrain();
+      } catch (error) {
+        statusText.textContent = `模型初始化失败: ${error.message}`;
+      }
+    }
+
+    // ============ Canvas Drawing ============
+
+    function initCanvas() {
+      drawPixelsState = new Float32Array(784);
+      lastPointer = null;
+      inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+      inkCtx.lineCap = "round";
+      inkCtx.lineJoin = "round";
+      inkCtx.lineWidth = 18;
+      inkCtx.strokeStyle = "#000";
+      inkCtx.fillStyle = "#000";
+      renderDrawGrid();
+    }
+
+    function selectLabel(digit) {
+      selectedLabel = digit;
+      [...sampleBuckets.children].forEach((child) => child.classList.toggle("active", Number(child.dataset.digit) === digit));
+      statusText.textContent = `当前标签是 ${digit}。在画布上的手写输入区书写后，加入的数据会进入 ${digit} 的训练集。`;
+      addSampleBtn.textContent = `加入 ${digit} 数据集`;
+    }
+
+    function pointerPos(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - rect.left) * canvas.width / rect.width,
+        y: (event.clientY - rect.top) * canvas.height / rect.height
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      drawing = true;
+      hasInk = true;
+      canvas.setPointerCapture(event.pointerId);
+      const pos = pointerPos(event);
+      lastPointer = pos;
+      paintHighResAt(pos.x, pos.y);
+      schedulePredict(true);
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (!drawing) return;
+      const pos = pointerPos(event);
+      paintHighResLine(lastPointer || pos, pos);
+      lastPointer = pos;
+      schedulePredict(true);
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      drawing = false;
+      lastPointer = null;
+      schedulePredict();
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+      drawing = false;
+      lastPointer = null;
+    });
+
+    function clearDrawing() {
+      initCanvas();
+      hasInk = false;
+      currentProbs = [];
+      topGuess.textContent = "-";
+      drawNetwork();
+    }
+
+    function paintHighResAt(px, py) {
+      inkCtx.beginPath();
+      inkCtx.arc(px, py, inkCtx.lineWidth / 2, 0, Math.PI * 2);
+      inkCtx.fill();
+      rasterizeInk();
+      renderDrawGrid();
+    }
+
+    function paintHighResLine(from, to) {
+      inkCtx.beginPath();
+      inkCtx.moveTo(from.x, from.y);
+      inkCtx.lineTo(to.x, to.y);
+      inkCtx.stroke();
+      rasterizeInk();
+      renderDrawGrid();
+    }
+
+    function rasterizeInk() {
+      const data = inkCtx.getImageData(0, 0, inkCanvas.width, inkCanvas.height).data;
+      const cell = inkCanvas.width / 28;
+      const next = new Float32Array(784);
+      for (let gy = 0; gy < 28; gy += 1) {
+        for (let gx = 0; gx < 28; gx += 1) {
+          let sum = 0;
+          let count = 0;
+          const x0 = Math.floor(gx * cell);
+          const y0 = Math.floor(gy * cell);
+          const x1 = Math.floor((gx + 1) * cell);
+          const y1 = Math.floor((gy + 1) * cell);
+          for (let y = y0; y < y1; y += 1) {
+            for (let x = x0; x < x1; x += 1) {
+              sum += data[(y * inkCanvas.width + x) * 4 + 3] / 255;
+              count += 1;
+            }
+          }
+          next[gy * 28 + gx] = Math.min(1, sum / Math.max(1, count) * 1.7);
+        }
+      }
+      drawPixelsState = next;
+    }
+
+    function renderDrawGrid() {
+      const cell = canvas.width / 28;
+      ctx.fillStyle = "#e3e7ea";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < 28; y += 1) {
+        for (let x = 0; x < 28; x += 1) {
+          const value = drawPixelsState[y * 28 + x];
+          const gray = Math.max(5, Math.min(230, Math.round(230 - value * 225)));
+          ctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+          ctx.fillRect(x * cell, y * cell, cell, cell);
+        }
+      }
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 28; i += 1) {
+        const p = i * cell;
+        ctx.beginPath();
+        ctx.moveTo(p, 0);
+        ctx.lineTo(p, canvas.height);
+        ctx.moveTo(0, p);
+        ctx.lineTo(canvas.width, p);
+        ctx.stroke();
+      }
+    }
+
+    // ============ Dataset Management ===========
+
+    function makeBuckets() {
+      sampleBuckets.innerHTML = "";
+      for (let digit = 0; digit < 10; digit += 1) {
+        const bucket = document.createElement("div");
+        bucket.className = "digit-bucket";
+        bucket.dataset.digit = String(digit);
+        bucket.innerHTML = `<strong><span>${digit}</span><span id="count-${digit}">0</span></strong><div class="mini-list" id="thumbs-${digit}"></div>`;
+        bucket.addEventListener("click", (event) => {
+          if (event.target.closest(".delete-sample")) return;
+          selectLabel(digit);
+        });
+        sampleBuckets.appendChild(bucket);
+      }
+      selectLabel(selectedLabel);
+    }
+
+    function preprocessCanvas() {
+      return new Float32Array(drawPixelsState);
+    }
+
+    function augmentPixels(pixels) {
+      const angle = (Math.random() - 0.5) * 0.32;
+      const shiftX = (Math.random() - 0.5) * 4;
+      const shiftY = (Math.random() - 0.5) * 4;
+      const scale = 0.92 + Math.random() * 0.18;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const out = new Float32Array(784);
+      for (let y = 0; y < 28; y += 1) {
+        for (let x = 0; x < 28; x += 1) {
+          const cx = (x - 14 - shiftX) / scale;
+          const cy = (y - 14 - shiftY) / scale;
+          const sx = Math.round(cos * cx + sin * cy + 14);
+          const sy = Math.round(-sin * cx + cos * cy + 14);
+          if (sx >= 0 && sx < 28 && sy >= 0 && sy < 28) {
+            out[y * 28 + x] = pixels[sy * 28 + sx];
+          }
+        }
+      }
+      return out;
+    }
+
+    function addSample(pixels = preprocessCanvas(), label = selectedLabel, clearAfter = true) {
+      if (!hasInk && pixels.every((v) => v < 0.02)) {
+        statusText.textContent = "画布里还没有笔迹，先写一个数字再加入数据集。";
+        return false;
+      }
+      dataset.push({ pixels, label });
+      renderDataset();
+      statusText.textContent = `已加入标签 ${label} 的样本。继续补充更多写法，模型会更稳定；故意写歪一点也有学习价值。`;
+      if (clearAfter) clearDrawing();
+      return true;
+    }
+
+    function renderDataset() {
+      const counts = Array(10).fill(0);
+      for (const item of dataset) counts[item.label] += 1;
+      for (let digit = 0; digit < 10; digit += 1) {
+        sampleBuckets.children[digit]?.classList.toggle("active", digit === selectedLabel);
+        document.getElementById(`count-${digit}`).textContent = counts[digit];
+        const thumbs = document.getElementById(`thumbs-${digit}`);
+        thumbs.innerHTML = "";
+        dataset.map((item, index) => ({ ...item, index })).filter((item) => item.label === digit).slice(-2).forEach((item) => {
+          const wrap = document.createElement("div");
+          wrap.className = "thumb-wrap";
+          const c = document.createElement("canvas");
+          c.width = 24;
+          c.height = 24;
+          c.className = "thumb";
+          drawPixels(c, item.pixels);
+          const del = document.createElement("button");
+          del.className = "delete-sample";
+          del.type = "button";
+          del.title = `删除`;
+          del.textContent = "×";
+          del.addEventListener("click", () => {
+            dataset.splice(item.index, 1);
+            renderDataset();
+            statusText.textContent = `已删除一个标签 ${digit} 的样本。`;
+          });
+          wrap.appendChild(c);
+          wrap.appendChild(del);
+          thumbs.appendChild(wrap);
+        });
+      }
+      trainBtn.disabled = training || !canTrain();
+    }
+
+    function drawPixels(targetCanvas, pixels, color = true) {
+      const pctx = targetCanvas.getContext("2d");
+      const img = pctx.createImageData(28, 28);
+      for (let i = 0; i < 784; i += 1) {
+        const value = Math.max(0, Math.min(255, Math.round((1 - pixels[i]) * 255)));
+        img.data[i * 4] = color ? value : 255 - value;
+        img.data[i * 4 + 1] = color ? value : 255 - value;
+        img.data[i * 4 + 2] = color ? value : 255 - value;
+        img.data[i * 4 + 3] = 255;
+      }
+      pctx.putImageData(img, 0, 0);
+    }
+
+    function splitDataset() {
+      const ratio = Number(testSplitInput.value) / 100;
+      const trainItems = [];
+      const testItems = [];
+      for (let digit = 0; digit < 10; digit += 1) {
+        const group = dataset.filter((item) => item.label === digit).sort(() => Math.random() - 0.5);
+        if (!group.length) continue;
+        const testCount = group.length >= 3 ? Math.max(1, Math.floor(group.length * ratio)) : 0;
+        testItems.push(...group.slice(0, testCount));
+        trainItems.push(...group.slice(testCount));
+      }
+      return { trainItems, testItems };
+    }
+
+    function canTrain() {
+      const counts = Array(10).fill(0);
+      for (const item of dataset) counts[item.label] += 1;
+      return dataset.length >= 8 && counts.filter(Boolean).length >= 2;
+    }
+
+    // ============ Training (调用后端API) ===========
+
+    async function train() {
+      if (training) return;
+      if (!canTrain()) {
+        statusText.textContent = "至少需要 8 个样本，并覆盖 2 个以上数字后才能训练。";
+        return;
+      }
+      
+      training = true;
+      trainBtn.disabled = true;
+      trainBtn.textContent = "训练中";
+      
+      try {
+        history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+        drawChart(lossChart, []);
+        drawChart(accChart, [], 1);
+        updateLossReadout(null, null);
+        currentProbs = [];
+
+        const nEpochs = Number(epochsInput.value);
+        const copies = Number(augmentInput.value);
+        
+        // 准备训练数据
+        const { trainItems, testItems } = splitDataset();
+        
+        // 增强训练数据
+        const trainImages = [];
+        const trainLabels = [];
+        for (const item of trainItems) {
+          trainImages.push(Array.from(item.pixels));
+          trainLabels.push(item.label);
+          for (let i = 1; i < copies; i += 1) {
+            trainImages.push(Array.from(augmentPixels(item.pixels)));
+            trainLabels.push(item.label);
+          }
+        }
+        
+        // 转换标签为 one-hot
+        const trainLabelsOneHot = trainLabels.map(l => {
+          const oneHot = Array(10).fill(0);
+          oneHot[l] = 1;
+          return oneHot;
+        });
+        
+        statusText.textContent = `准备训练：训练集 ${trainItems.length} 张，增强后 ${trainImages.length} 张...`;
+        
+        // 按轮训练
+        for (let epoch = 0; epoch < nEpochs; epoch++) {
+          let epochLoss = 0;
+          let correct = 0;
+          
+          // 打乱数据
+          const indices = Array.from({ length: trainImages.length }, (_, i) => i)
+            .sort(() => Math.random() - 0.5);
+          
+          // 小批量训练
+          const batchSize = 32;
+          const nBatches = Math.ceil(trainImages.length / batchSize);
+          
+          for (let bi = 0; bi < nBatches; bi++) {
+            const start = bi * batchSize;
+            const end = Math.min(start + batchSize, trainImages.length);
+            const batchIndices = indices.slice(start, end);
+            
+            const batchImages = batchIndices.map(i => trainImages[i]);
+            const batchLabels = batchIndices.map(i => trainLabelsOneHot[i]);
+            
+            // 调用后端训练API
+            const result = await apiCall('/train_step', 'POST', {
+              images: batchImages,
+              labels: batchLabels
+            });
+            
+            epochLoss += result.loss || 0;
+          }
+          
+          const avgLoss = epochLoss / nBatches;
+          history.loss.push(avgLoss);
+          
+          // 简单评估（使用训练集前10个样本）
+          const testBatch = trainImages.slice(0, Math.min(10, trainImages.length));
+          const testLabelsBatch = trainLabels.slice(0, Math.min(10, trainImages.length));
+          
+          try {
+            const evalResult = await apiCall('/evaluate', 'POST', {
+              images: testBatch,
+              labels: testLabelsBatch
+            });
+            history.acc.push(evalResult.accuracy || 0);
+          } catch (e) {
+            history.acc.push(0);
+          }
+          
+          drawChart(lossChart, history.loss, null, history.valLoss);
+          drawChart(accChart, history.acc, 1, history.valAcc);
+          updateLossReadout(avgLoss, null);
+          
+          statusText.textContent = `第 ${epoch + 1}/${nEpochs} 轮：loss ${avgLoss.toFixed(4)}，accuracy ${(history.acc[history.acc.length - 1] * 100).toFixed(1)}%`;
+          
+          await new Promise(resolve => setTimeout(resolve, 100)); // 让UI更新
+        }
+        
+        statusText.textContent = "预测编码训练完成！";
+        trainBtn.textContent = "重新训练";
+        
+      } catch (error) {
+        console.error("训练错误:", error);
+        statusText.textContent = `训练失败: ${error.message}`;
+        trainBtn.textContent = "开始训练";
+      } finally {
+        training = false;
+        trainBtn.disabled = !canTrain();
+        if (!training) schedulePredict();
+      }
+    }
+
+    // ============ Prediction ===========
+
+    async function runPrediction() {
+      if (training || !hasInk) return;
+      
+      const pixels = preprocessCanvas();
+      
+      try {
+        const result = await apiCall('/predict', 'POST', {
+          image: Array.from(pixels)
+        });
+        
+        currentProbs = result.probs || [];
+        updateTopGuess(currentProbs);
+        drawNetwork();
+      } catch (error) {
+        console.error("预测失败:", error);
+      }
+    }
+
+    function updateTopGuess(probs) {
+      const sum = probs.reduce((total, value) => total + value, 0);
+      const best = sum > 0 ? probs.indexOf(Math.max(...probs)) : -1;
+      topGuess.textContent = best >= 0 ? best : "-";
+    }
+
+    function schedulePredict() {
+      clearTimeout(predictTimer);
+      if (framePending) return;
+      framePending = true;
+      requestAnimationFrame(() => {
+        framePending = false;
+        runPrediction();
+      });
+    }
+
+    // ============ Visualization ===========
+
+    function drawNetwork() {
+      const ns = "http://www.w3.org/2000/svg";
+      networkSvg.innerHTML = "";
+      networkSvg.setAttribute("viewBox", "0 0 1160 680");
+      networkSvg.setAttribute("preserveAspectRatio", "xMinYMid meet");
+
+      // 简化：只显示基本结构
+      const layers = [
+        { id: "input", title: "输入 28×28", x: 70, y: 200, w: 56, h: 280 },
+        { id: "conv1", title: "Conv1 8×28×28", x: 270, y: 120, w: 56, h: 200 },
+        { id: "pool1", title: "Pool1 8×14×14", x: 470, y: 180, w: 56, h: 140 },
+        { id: "conv2", title: "Conv2 16×14×14", x: 670, y: 120, w: 56, h: 200 },
+        { id: "dense", title: "Dense 32", x: 870, y: 220, w: 40, h: 100 },
+        { id: "output", title: "输出 10", x: 1070, y: 240, w: 40, h: 80 }
+      ];
+
+      // 画连接线
+      for (let i = 0; i < layers.length - 1; i++) {
+        const from = layers[i];
+        const to = layers[i + 1];
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", from.x + from.w);
+        line.setAttribute("y1", from.y + from.h / 2);
+        line.setAttribute("x2", to.x);
+        line.setAttribute("y2", to.y + to.h / 2);
+        line.setAttribute("stroke", "#17685d");
+        line.setAttribute("stroke-width", "2");
+        line.setAttribute("opacity", "0.3");
+        networkSvg.appendChild(line);
+      }
+
+      // 画层节点
+      layers.forEach(layer => {
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", layer.x);
+        rect.setAttribute("y", layer.y);
+        rect.setAttribute("width", layer.w);
+        rect.setAttribute("height", layer.h);
+        rect.setAttribute("rx", "7");
+        rect.setAttribute("fill", "#f8fafb");
+        rect.setAttribute("stroke", "#172026");
+        rect.setAttribute("stroke-width", "1.4");
+        networkSvg.appendChild(rect);
+
+        // 标题
+        const text = document.createElementNS(ns, "text");
+        text.setAttribute("x", layer.x + layer.w / 2);
+        text.setAttribute("y", layer.y - 10);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("font-size", "12");
+        text.setAttribute("font-weight", "700");
+        text.setAttribute("fill", "#172026");
+        text.textContent = layer.title;
+        networkSvg.appendChild(text);
+
+        // 输出层显示概率
+        if (layer.id === "output" && currentProbs.length > 0) {
+          for (let i = 0; i < 10; i++) {
+            const prob = currentProbs[i] || 0;
+            const bar = document.createElementNS(ns, "rect");
+            bar.setAttribute("x", layer.x + 5);
+            bar.setAttribute("y", layer.y + 5 + i * 7);
+            bar.setAttribute("width", Math.max(2, (layer.w - 10) * prob));
+            bar.setAttribute("height", "5");
+            bar.setAttribute("fill", "#05070a");
+            networkSvg.appendChild(bar);
+
+            const label = document.createElementNS(ns, "text");
+            label.setAttribute("x", layer.x + layer.w + 5);
+            label.setAttribute("y", layer.y + 8 + i * 7);
+            label.setAttribute("font-size", "10");
+            label.setAttribute("fill", "#172026");
+            label.textContent = `${i}: ${(prob * 100).toFixed(0)}%`;
+            networkSvg.appendChild(label);
+          }
+        }
+      });
+    }
+
+    // ============ Chart Drawing ===========
+
+    function drawChart(chart, values, maxOverride = null, secondValues = []) {
+      if (!chart) return;
+      const c = chart.getContext("2d");
+      const w = chart.width;
+      const h = chart.height;
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = "#fff";
+      c.fillRect(0, 0, w, h);
+
+      if (values.length === 0) return;
+
+      const all = [...values, ...secondValues.filter(v => v != null)];
+      const max = maxOverride ?? Math.max(...all, 0.1);
+      const min = maxOverride ? 0 : Math.min(...all, 0);
+
+      c.strokeStyle = "#a54232";
+      c.lineWidth = 3;
+      c.beginPath();
+      let started = false;
+      values.forEach((value, index) => {
+        const x = 12 + index * (w - 24) / Math.max(1, values.length - 1);
+        const normalized = (value - min) / Math.max(0.0001, max - min);
+        const y = h - 12 - normalized * (h - 24);
+        if (!started) {
+          c.moveTo(x, y);
+          started = true;
+        } else {
+          c.lineTo(x, y);
+        }
+      });
+      c.stroke();
+    }
+
+    function updateLossReadout(trainLoss, testLoss) {
+      trainLossValue.textContent = trainLoss == null ? "-" : trainLoss.toFixed(3);
+      testLossValue.textContent = testLoss == null ? "-" : testLoss.toFixed(3);
+    }
+
+    function syncRangeFill(input) {
+      const min = Number(input.min || 0);
+      const max = Number(input.max || 100);
+      const value = Number(input.value || 0);
+      const pct = ((value - min) / Math.max(1, max - min)) * 100;
+      input.style.setProperty("--range-pct", `${pct}%`);
+    }
+
+    // ============ Event Listeners ===========
+
+    addSampleBtn.addEventListener("click", () => addSample());
+    addVariantsBtn.addEventListener("click", () => {
+      const base = preprocessCanvas();
+      if (!hasInk) {
+        statusText.textContent = "先写一个数字，再添加扰动样本。";
+        return;
+      }
+      addSample(base, selectedLabel, false);
+      for (let i = 0; i < 5; i += 1) addSample(augmentPixels(base), selectedLabel, false);
+      clearDrawing();
+      statusText.textContent = `已为标签 ${selectedLabel} 加入 6 个相关写法。`;
+    });
+    clearCanvasBtn.addEventListener("click", clearDrawing);
+    resetDataBtn.addEventListener("click", () => {
+      if (!window.confirm("确定要重置整个数据集吗？这会删除当前页面里的所有采样和训练结果。")) return;
+      dataset = [];
+      renderDataset();
+      history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+      drawChart(lossChart, []);
+      drawChart(accChart, [], 1);
+      updateLossReadout(null, null);
+      training = false;
+      currentProbs = [];
+      drawNetwork();
+      statusText.textContent = "数据集已重置。重新采样后再训练。";
+    });
+    
+    trainBtn.addEventListener("click", train);
+    
+    epochsInput.addEventListener("input", () => {
+      epochLabel.textContent = epochsInput.value;
+      syncRangeFill(epochsInput);
+    });
+    augmentInput.addEventListener("input", () => {
+      augmentLabel.textContent = augmentInput.value;
+      syncRangeFill(augmentInput);
+    });
+    testSplitInput.addEventListener("input", () => {
+      testSplitLabel.textContent = `${testSplitInput.value}%`;
+      syncRangeFill(testSplitInput);
+    });
+    window.addEventListener("resize", resetCanvasView);
+
+    // ============ Initialization ===========
+    initCanvas();
+    makeBuckets();
+    drawChart(lossChart, []);
+    drawChart(accChart, [], 1);
+    updateLossReadout(null, null);
+    [epochsInput, augmentInput, testSplitInput].forEach(syncRangeFill);
+    drawNetwork();
+    renderDataset();
+    
+    // 检查后端连接
+    checkBackendStatus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+ "label": "v-az512-fp16",
+ "frames": 200,
+ "rtt_p50": 61.07589999737684,
+ "rtt_p95": 69.43669999600388,
+ "server_total_p50": 36.5,
+ "breakdown": {
+  "decode": 1.6,
+  "pillar": 10.3,
+  "prep": 3.0,
+  "forward": 11.3,
+  "post": 0.5,
+  "occ_gate": 10.3
+ },
+ "miou": 0.504,
+ "iou": {
+  "free": 0.9744,
+  "vehicle": 0.7313,
+  "motorcycle": 0.2022,
+  "pedestrian": 0.3111,
+  "lane_dashed": 0.3248,
+  "lane_solid": 0.3758,
+  "traffic_light": 0.5266,
+  "structure": 0.6093,
+  "vegetation": 0.4803
+ }
+}

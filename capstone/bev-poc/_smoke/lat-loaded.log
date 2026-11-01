@@ -1,0 +1,25 @@
+[loaded-train] {"ok": true, "ckpt": "D:\\brilliant\\capstone\\bev-poc\\model\\bev9.pt", "classes": ["masked", "free", "vehicle", "motorcycle", "pedestrian", "lane_line", "traffic_light", "structure", "vegetation"], "params": 772907, "dev": "cuda", "has_camera": false, "stream": {"seq": 0, "dropped": 0, "lastInferMs": 0.0, "clients": 0, "lastTMs": 0, "lastErr": null, "queued": 0}}
+帧池 200 帧（来自 27 个分片），压测 200 次
+
+=== loaded-train | 27 个分片 / 200 独立帧 / 压测 200 次 ===
+端到端往返 ms: p50 120 | p95 363 | p99 1293 | min 65 | max 4599 | mean 179
+串行吞吐 5.53 帧/s（200 帧共 36.2s，同步协议：请求-响应逐帧串行）
+逐类 IoU 跳过：分片类别表与代码的 10 类不一致（用 BEV_ANY_CLASSES=1 只量延迟时必然如此）
+
+服务端耗时拆分（中位数，205 次；服务端 total 中位 115 ms，p95 360）
+  decode        4.1 ms    3.6%
+  pillar       22.7 ms   19.8%
+  prep          4.1 ms    3.6%
+  forward      19.5 ms   17.0%
+Traceback (most recent call last):
+  File "D:\brilliant\capstone\bev-poc\check-latency.py", line 193, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "D:\brilliant\capstone\bev-poc\check-latency.py", line 185, in main
+    miou=round(miou, 4), iou=ious)
+         ^^^^^^^^^^^^^^
+TypeError: type NoneType doesn't define __round__ method
+  post         12.8 ms   11.2%
+  occ_gate     25.7 ms   22.4%
+  total       114.6 ms  100.0%
+  （端到端 - 服务端 = HTTP/本地回环开销 65 ms/次）

@@ -1,0 +1,30 @@
+{
+ "label": "pillar_quick+CPU-tett-r0",
+ "frames": 134,
+ "rtt_p50": 78.58910001232289,
+ "rtt_p95": 105.83369998494163,
+ "server_total_p50": 62.5,
+ "breakdown": {
+  "decode": 3.2,
+  "pillar": 21.2,
+  "prep": 3.5,
+  "forward": 11.9,
+  "post": 0.5,
+  "occ_gate": 19.9,
+  "total": 62.5,
+  "h2d_kb": 13398.2,
+  "d2h_kb": 128.0
+ },
+ "miou": 0.7063,
+ "iou": {
+  "free": 0.9867,
+  "vehicle": 0.8539,
+  "motorcycle": 0.6382,
+  "pedestrian": 0.3874,
+  "lane_dashed": 0.754,
+  "lane_solid": 0.836,
+  "traffic_light": 0.6202,
+  "structure": 0.7245,
+  "vegetation": 0.5555
+ }
+}

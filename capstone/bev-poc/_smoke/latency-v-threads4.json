@@ -1,0 +1,27 @@
+{
+ "label": "v-threads4",
+ "frames": 200,
+ "rtt_p50": 79.16560000739992,
+ "rtt_p95": 124.25619999703486,
+ "server_total_p50": 61.7,
+ "breakdown": {
+  "decode": 3.4,
+  "pillar": 20.2,
+  "prep": 3.6,
+  "forward": 12.1,
+  "post": 0.5,
+  "occ_gate": 22.4
+ },
+ "miou": 0.5226,
+ "iou": {
+  "free": 0.9746,
+  "vehicle": 0.7299,
+  "motorcycle": 0.1531,
+  "pedestrian": 0.3227,
+  "lane_dashed": 0.3609,
+  "lane_solid": 0.4377,
+  "traffic_light": 0.5661,
+  "structure": 0.5957,
+  "vegetation": 0.5631
+ }
+}

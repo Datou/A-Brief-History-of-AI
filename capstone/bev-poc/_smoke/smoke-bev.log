@@ -1,0 +1,27 @@
+设备 cuda NVIDIA GeForce RTX 4090
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9101-city: 23 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9101-town: 20 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9102-town: 20 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9103-city: 21 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9103-town: 7 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9104-city: 27 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9104-town: 25 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9107-city: 27 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9107-town: 19 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9108-town: 39 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9109-city: 41 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9109-town: 9 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9110-city: 24 帧
+  [train] D:\brilliant\capstone\bev-poc\data\v3\pd-9110-town: 14 帧
+训练帧 8 | 每帧 128x1024 距离图像 + 256x256 标签 + 256x256 占据目标
+类别计数: {'masked': 226232, 'free': 288964, 'vehicle': 0, 'motorcycle': 0, 'pedestrian': 32, 'lane_line': 5816, 'traffic_light': 123, 'structure': 2706, 'vegetation': 415}
+观测域内占比: {'free': '96.950%', 'vehicle': '0.000%', 'motorcycle': '0.000%', 'pedestrian': '0.011%', 'lane_line': '1.951%', 'traffic_light': '0.041%', 'structure': '0.908%', 'vegetation': '0.139%'}
+损失权重: {'masked': 0.0, 'free': 0.359, 'vehicle': 50.0, 'motorcycle': 50.0, 'pedestrian': 34.122, 'lane_line': 2.531, 'traffic_light': 17.404, 'structure': 3.711, 'vegetation': 9.475}
+λ_occ 1.0 | 占据目标：occupancy_from_range(step=0.125m) 逐帧算
+参数量 0.773 M | 每轮 2 步
+验证 8 | 测试(自然) 8 | 测试(分层) 8
+epoch 1/1 loss 2.5354 (occCE 0.6267) 1s | val mIoU 0.1131 veh 0.0000 occ mIoU 0.2444 pos P/R 0.462/0.999 | {'free': 0.9009, 'vehicle': 0.0, 'motorcycle': 0.0, 'pedestrian': 0.0, 'lane_line': 0.0041, 'traffic_light': 0.0, 'structure': 0.0, 'vegetation': 0.0}
+模型已存 model/smoke-v2.pt | 训练 2s | 参数 0.773M
+占据目标缓存：命中 0 / 未命中 16（cap 4000 帧）
+test_natural: {"frames": 8, "miou": 0.1131, "iou": {"free": 0.9009, "vehicle": 0.0, "motorcycle": 0.0, "pedestrian": 0.0, "lane_line": 0.0041, "traffic_light": 0.0, "structure": 0.0, "vegetation": 0.0}, "hallucination_rate": 0.90048, "hallucination_rate_occ": 0.0001, "hallucination_rate_any": 0.90058, "masked_px": 336444, "occupancy": {"confusion": [[2745, 58], [99488, 85443]], "observed_px": 187734, "free": {"tp": 2745, "fp": 58, "fn": 99488, "iou": 0.0268, "precision": 0.9793, "recall": 0.0269, "gt_px": 102233}, "occupied": {"tp": 85443, "fp": 99488, "fn": 58, "iou": 0.4619, "precision": 0.462, "recall": 0.9993, "gt_px": 85501}, "miou": 0.2444}, "objects": {"vehicle": {"tp": 0, "fp": 0, "fn": 3, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 3, "pred_objects": 0}, "motorcycle": {"tp": 0, "fp": 0, "fn": 3, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 3, "pred_objects": 0}, "pedestrian": {"tp": 0, "fp": 0, "fn": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 0, "pred_objects": 0}}, "vehicle_object": {"tp": 0, "fp": 0, "fn": 3, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 3, "pred_objects": 0}}
+test_traffic: {"frames": 8, "miou": 0.1113, "iou": {"free": 0.8862, "vehicle": 0.0, "motorcycle": 0.0, "pedestrian": 0.0, "lane_line": 0.0038, "traffic_light": 0.0, "structure": 0.0, "vegetation": 0.0}, "hallucination_rate": 0.88091, "hallucination_rate_occ": 0.00018, "hallucination_rate_any": 0.88108, "masked_px": 218545, "occupancy": {"confusion": [[17305, 11], [171788, 116406]], "observed_px": 305510, "free": {"tp": 17305, "fp": 11, "fn": 171788, "iou": 0.0915, "precision": 0.9994, "recall": 0.0915, "gt_px": 189093}, "occupied": {"tp": 116406, "fp": 171788, "fn": 11, "iou": 0.4039, "precision": 0.4039, "recall": 0.9999, "gt_px": 116417}, "miou": 0.2477}, "objects": {"vehicle": {"tp": 0, "fp": 0, "fn": 8, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 8, "pred_objects": 0}, "motorcycle": {"tp": 0, "fp": 0, "fn": 4, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 4, "pred_objects": 0}, "pedestrian": {"tp": 0, "fp": 0, "fn": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 0, "pred_objects": 0}}, "vehicle_object": {"tp": 0, "fp": 0, "fn": 8, "precision": 0.0, "recall": 0.0, "f1": 0.0, "gt_objects": 8, "pred_objects": 0}}

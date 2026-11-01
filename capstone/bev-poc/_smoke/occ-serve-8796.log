@@ -1,0 +1,14 @@
+模型 D:\brilliant\capstone\bev-poc\model\smoke-v2b.pt 已载入 cuda | 参数 0.773M | 输入 128x1024 距离图像 | 类别 9 | 相机分支 无
+监听 127.0.0.1:8796 | 协议 /bev2 = 语义65536+占据65536，/bev = 语义65536
+  /bev2 327680B(cam 0B) -> 131072B  608 ms
+  /bev2 327680B(cam 0B) -> 131072B  83 ms
+  /bev2 327680B(cam 0B) -> 131072B  104 ms
+  /bev2 327680B(cam 0B) -> 131072B  91 ms
+  /bev2 327680B(cam 0B) -> 131072B  102 ms
+  /bev2 327680B(cam 0B) -> 131072B  78 ms
+  /bev2 327680B(cam 0B) -> 131072B  95 ms
+  /bev2 327680B(cam 0B) -> 131072B  91 ms
+  /bev2 327680B(cam 0B) -> 131072B  92 ms
+  /bev2 327680B(cam 0B) -> 131072B  91 ms
+  /bev2 327680B(cam 0B) -> 131072B  101 ms
+  /bev2 327680B(cam 0B) -> 131072B  83 ms

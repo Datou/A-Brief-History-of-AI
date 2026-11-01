@@ -1,0 +1,92 @@
+
+端到端往返 ms: p50 80 | p95 123 | p99 190 | min 60 | max 206 | mean 86
+串行吞吐 11.35 帧/s（200 帧共 17.6s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9746 vehicle 0.7299 motorcycle 0.1531 pedestrian 0.3227 lane_dashed 0.3609 lane_solid 0.43
+77 traffic_light 0.5661 structure 0.5957 vegetation 0.5631
+mIoU(9 类) 0.5226 | 两个车道线类 {'lane_dashed': np.float64(0.3609), 'lane_solid': np.float64(0.4377)} | masked 输出格
+数/帧 15077
+服务端耗时拆分（中位数，205 次；服务端 total 中位 62 ms，p95 103）
+  decode        3.4 ms    5.4%
+  pillar       20.4 ms   32.7%
+  prep          3.6 ms    5.8%
+  forward      12.0 ms   19.2%
+  post          0.5 ms    0.8%
+  occ_gate     22.4 ms   35.9%
+  total        62.4 ms  100.0%
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-v-base.json
+端到端往返 ms: p50 79 | p95 122 | p99 133 | min 61 | max 186 | mean 86
+串行吞吐 11.46 帧/s（200 帧共 17.5s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9746 vehicle 0.7299 motorcycle 0.1531 pedestrian 0.3227 lane_dashed 0.3609 lane_solid 0.43
+77 traffic_light 0.5661 structure 0.5957 vegetation 0.5631
+mIoU(9 类) 0.5226 | 两个车道线类 {'lane_dashed': np.float64(0.3609), 'lane_solid': np.float64(0.4377)} | masked 输出格
+数/帧 15077
+服务端耗时拆分（中位数，205 次；服务端 total 中位 63 ms，p95 103）
+  decode        3.4 ms    5.4%
+  pillar       20.3 ms   32.4%
+  prep          3.5 ms    5.6%
+  forward      12.1 ms   19.3%
+  post          0.5 ms    0.8%
+  occ_gate     22.3 ms   35.6%
+  total        62.6 ms  100.0%
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-v-fp16-auto.json
+端到端往返 ms: p50 94 | p95 125 | p99 138 | min 70 | max 143 | mean 95
+串行吞吐 10.32 帧/s（200 帧共 19.4s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9746 vehicle 0.7298 motorcycle 0.1526 pedestrian 0.3218 lane_dashed 0.3609 lane_solid 0.43
+77 traffic_light 0.5662 structure 0.5960 vegetation 0.5628
+mIoU(9 类) 0.5225 | 两个车道线类 {'lane_dashed': np.float64(0.3609), 'lane_solid': np.float64(0.4377)} | masked 输出格
+数/帧 15077
+服务端耗时拆分（中位数，205 次；服务端 total 中位 72 ms，p95 104）
+  decode        3.4 ms    4.7%
+  pillar       20.4 ms   28.1%
+  prep          4.2 ms    5.8%
+  forward      20.7 ms   28.6%
+  post          0.6 ms    0.8%
+  occ_gate     22.4 ms   30.9%
+  total        72.5 ms  100.0%
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-v-fp16-half.json
+端到端往返 ms: p50 61 | p95 69 | p99 77 | min 37 | max 78 | mean 58
+串行吞吐 16.81 帧/s（200 帧共 11.9s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9744 vehicle 0.7313 motorcycle 0.2022 pedestrian 0.3111 lane_dashed 0.3248 lane_solid 0.37
+58 traffic_light 0.5266 structure 0.6093 vegetation 0.4803
+mIoU(9 类) 0.5040 | 两个车道线类 {'lane_dashed': np.float64(0.3248), 'lane_solid': np.float64(0.3758)} | masked 输出格
+数/帧 15077
+服务端耗时拆分（中位数，205 次；服务端 total 中位 37 ms，p95 44）
+  decode        1.6 ms    4.4%
+  pillar       10.2 ms   27.8%
+  prep          3.0 ms    8.2%
+  forward      11.5 ms   31.3%
+  post          0.5 ms    1.4%
+  occ_gate     10.2 ms   27.8%
+  total        36.7 ms  100.0%
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-v-az512.json
+端到端往返 ms: p50 79 | p95 124 | p99 138 | min 61 | max 166 | mean 86
+串行吞吐 11.44 帧/s（200 帧共 17.5s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9746 vehicle 0.7299 motorcycle 0.1531 pedestrian 0.3227 lane_dashed 0.3609 lane_solid 0.43
+77 traffic_light 0.5661 structure 0.5957 vegetation 0.5631
+mIoU(9 类) 0.5226 | 两个车道线类 {'lane_dashed': np.float64(0.3609), 'lane_solid': np.float64(0.4377)} | masked 输出格
+数/帧 15077
+服务端耗时拆分（中位数，205 次；服务端 total 中位 62 ms，p95 102）
+  decode        3.4 ms    5.5%
+  pillar       20.2 ms   32.7%
+  prep          3.6 ms    5.8%
+  forward      12.1 ms   19.6%
+  post          0.5 ms    0.8%
+  occ_gate     22.4 ms   36.3%
+  total        61.7 ms  100.0%
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-v-threads4.json
+端到端往返 ms: p50 61 | p95 69 | p99 74 | min 37 | max 77 | mean 58
+串行吞吐 16.76 帧/s（200 帧共 11.9s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9744 vehicle 0.7313 motorcycle 0.2022 pedestrian 0.3111 lane_dashed 0.3248 lane_solid 0.37
+58 traffic_light 0.5266 structure 0.6093 vegetation 0.4803
+mIoU(9 类) 0.5040 | 两个车道线类 {'lane_dashed': np.float64(0.3248), 'lane_solid': np.float64(0.3758)} | masked 输出格
+数/帧 15077
+服务端耗时拆分（中位数，205 次；服务端 total 中位 36 ms，p95 45）
+  decode        1.6 ms    4.4%
+  pillar       10.3 ms   28.2%
+  prep          3.0 ms    8.2%
+  forward      11.3 ms   31.0%
+  post          0.5 ms    1.4%
+  occ_gate     10.3 ms   28.2%
+  total        36.5 ms  100.0%
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-v-az512-fp16.json
+

@@ -1,0 +1,2157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>唤醒词 CNN 训练</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172026;
+      --muted: #66737d;
+      --line: #dce4ea;
+      --paper: #f6f3ec;
+      --panel: #ffffff;
+      --soft: #f4f7f8;
+      --green: #176f63;
+      --blue: #285c9c;
+      --red: #a54232;
+      --amber: #c1841a;
+      --shadow: 0 10px 30px rgba(35, 48, 55, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    body.canvas-mode {
+      height: 100vh;
+      overflow: hidden;
+      background: #f2f2f2;
+    }
+
+    button, input, select { font: inherit; }
+    button { border: 0; border-radius: 4px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .canvas-page {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #efeeea;
+      cursor: grab;
+      user-select: none;
+    }
+    .canvas-page:active { cursor: grabbing; }
+
+    .canvas-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1900px;
+      height: 920px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .table-shadow {
+      position: absolute;
+      left: 120px;
+      right: 110px;
+      bottom: 70px;
+      height: 28px;
+      background: radial-gradient(ellipse at center, rgba(45, 49, 47, 0.18), transparent 68%);
+      pointer-events: none;
+    }
+
+    .training-panel {
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 320px;
+      background: #fff;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+    }
+
+    .panel-head {
+      padding: 16px 16px 8px;
+      flex-shrink: 0;
+    }
+    .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .panel-head h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .samples-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .sample-bucket {
+      min-width: 0;
+      min-height: 56px;
+      padding: 6px 7px;
+      background: #f6f8f9;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+    .sample-bucket.active {
+      box-shadow: inset 0 0 0 2px rgba(23, 111, 99, 0.88);
+      background: #f3faf8;
+    }
+    .sample-bucket strong {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+    .sample-bucket .count {
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .mini-list {
+      display: flex;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .mini-spec {
+      width: 48px;
+      height: 40px;
+      image-rendering: pixelated;
+      background: #000;
+      border: 0;
+      border-radius: 2px;
+    }
+
+    .dataset-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .dataset-actions .full { grid-column: 1 / -1; }
+
+    .primary, .secondary, .danger {
+      min-height: 38px;
+      padding: 0 14px;
+      font-weight: 800;
+      box-shadow: none;
+    }
+    .primary { color: #fff; background: var(--green); }
+    .secondary { color: var(--ink); background: #eef2f4; }
+    .danger { color: #fff; background: var(--red); }
+    .dataset-actions .primary {
+      min-height: 42px;
+      font-size: 17px;
+    }
+
+    .record-btn {
+      font-size: 13px;
+      padding: 0 10px;
+    }
+    .record-btn.recording {
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .train-settings {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    label { display: block; color: var(--muted); font-size: 12px; }
+    input[type="range"] {
+      width: 100%;
+      height: 18px;
+      margin-top: 3px;
+      appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -6.5px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+    }
+
+    .loss-card {
+      border: 0;
+      border-radius: 5px;
+      padding: 8px 10px;
+      background: #f7f9fa;
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .loss-values {
+      display: grid;
+      gap: 3px;
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .loss-values .train { color: var(--muted); }
+    .chart { width: 100%; height: 48px; display: block; }
+
+    .cnn-scene {
+      position: absolute;
+      left: 74px;
+      top: 112px;
+      width: 1640px;
+      height: 700px;
+    }
+
+    .draw-station {
+      position: absolute;
+      left: 0;
+      top: 122px;
+      width: 320px;
+      z-index: 6;
+    }
+
+    .draw-board {
+      background: #fff;
+      border: 0;
+      border-radius: 5px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(35, 48, 55, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: max-content;
+      position: relative;
+    }
+
+    .draw-board::before {
+      content: "音频输入 32×64 频谱";
+      position: absolute;
+      left: 16px;
+      top: -30px;
+      color: rgba(23, 32, 38, 0.76);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    #drawCanvas {
+      width: 280px;
+      height: 280px;
+      background: #000;
+      border: 2px solid #172026;
+      image-rendering: pixelated;
+    }
+
+    .draw-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .draw-status {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .draw-status strong {
+      font-size: 20px;
+      color: var(--green);
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    .listen-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #f7f9fa;
+      border-radius: 5px;
+    }
+    .listen-toggle label {
+      flex: 1;
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .listen-toggle input {
+      width: 36px;
+      height: 18px;
+      appearance: none;
+      background: #ccc;
+      border-radius: 9px;
+      position: relative;
+      cursor: pointer;
+    }
+    .listen-toggle input::before {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #fff;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: left 0.2s;
+    }
+    .listen-toggle input:checked {
+      background: var(--green);
+    }
+    .listen-toggle input:checked::before {
+      left: 20px;
+    }
+
+    #networkSvg {
+      position: absolute;
+      left: 318px;
+      top: 0;
+      width: 1316px;
+      height: 680px;
+      z-index: 4;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    @media (max-width: 760px) {
+      .training-panel {
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        bottom: auto;
+        width: auto;
+        max-height: 42vh;
+      }
+      .panel-body { gap: 12px; }
+    }
+
+    .formula {
+      padding: 10px 12px;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .formula code {
+      color: var(--blue);
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 700;
+    }
+
+    .status-text {
+      padding: 6px 8px;
+      background: #f7f9fa;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+  </style>
+
+  <link rel="stylesheet" href="interactive-theme.css">
+</head>
+
+<body class="canvas-mode canvas-assignment cnn-assignment">
+  <div class="canvas-page" id="canvasPage" aria-label="可缩放CNN画布">
+    <div class="canvas-world" id="canvasWorld">
+      <div class="cnn-scene">
+        <div class="draw-station">
+          <div class="draw-board">
+            <canvas id="drawCanvas" width="280" height="280" aria-label="频谱图画布"></canvas>
+            <div class="draw-controls">
+              <button class="secondary" id="clearCanvas">清空</button>
+              <div class="draw-status">置信度: <strong id="topGuess">-</strong></div>
+            </div>
+          </div>
+        </div>
+        <svg id="networkSvg" viewBox="0 0 1160 680" role="img" aria-label="CNN 网络结构图"></svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="training-panel">
+    <div class="panel-head">
+      <a href="../index.html">返回课程页</a>
+      <h1>唤醒词 CNN 训练</h1>
+    </div>
+    <div class="panel-body">
+      <div class="status-text" id="statusText">请先录制唤醒词和负样本，然后训练模型。</div>
+
+      <div class="samples-grid" id="sampleBuckets">
+        <div class="sample-bucket active" data-type="wake">
+          <strong><span>唤醒词</span><span class="count" id="count-wake">0</span></strong>
+          <div class="mini-list" id="thumbs-wake"></div>
+        </div>
+        <div class="sample-bucket" data-type="negative">
+          <strong><span>非唤醒词</span><span class="count" id="count-neg">0</span></strong>
+          <div class="mini-list" id="thumbs-neg"></div>
+        </div>
+      </div>
+      
+      <div class="dataset-actions">
+        <button class="record-btn primary" id="recordWakeBtn">录音 唤醒词</button>
+        <button class="record-btn secondary" id="recordNegBtn">录音 非唤醒词</button>
+        <button class="danger full" id="resetData">重置数据集</button>
+      </div>
+
+      <div class="train-settings">
+        <label>训练轮数 <strong id="epochLabel">50</strong>
+          <input type="range" id="epochs" min="10" max="100" value="50">
+        </label>
+        <label>增强倍数 <strong id="augmentLabel">4</strong>
+          <input type="range" id="augment" min="1" max="8" value="4">
+        </label>
+        <label>测试集 <strong id="testSplitLabel">20%</strong>
+          <input type="range" id="testSplit" min="10" max="30" value="20">
+        </label>
+      </div>
+      
+      <button class="primary full" id="trainBtn" disabled>开始训练</button>
+
+      <div class="loss-card">
+        <div class="loss-values">
+          <div>Test loss <strong id="testLossValue">-</strong></div>
+          <div class="train">Training loss <strong id="trainLossValue">-</strong></div>
+        </div>
+        <canvas class="chart" id="lossChart" width="300" height="100"></canvas>
+      </div>
+
+      <div class="listen-toggle">
+        <label for="listenMode">持续监听模式</label>
+        <input type="checkbox" id="listenMode" disabled>
+      </div>
+
+      <div class="formula">
+        <div><code>input = 32×64×1</code> 梅尔频谱图</div>
+        <div><code>Conv1: 8 filters, 3×3, ReLU</code></div>
+        <div><code>Pool1: 2×2</code></div>
+        <div><code>Conv2: 16 filters, 3×3, ReLU</code></div>
+        <div><code>Pool2: 2×2 → Flatten</code></div>
+        <div><code>Dense: 48 → 1, Sigmoid</code></div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    // ========== Canvas Pan/Zoom Logic ==========
+    const canvasPage = document.getElementById("canvasPage");
+    const canvasWorld = document.getElementById("canvasWorld");
+
+    let canvasState = { x: 410, y: 106, scale: 0.72, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 };
+
+    function applyTransform() {
+      canvasWorld.style.transform = `translate(${canvasState.x}px, ${canvasState.y}px) scale(${canvasState.scale})`;
+    }
+
+    function zoom(delta, clientX, clientY) {
+      const rect = canvasPage.getBoundingClientRect();
+      const cx = clientX != null ? clientX : rect.width / 2;
+      const cy = clientY != null ? clientY : rect.height / 2;
+      const oldScale = canvasState.scale;
+      canvasState.scale = Math.max(0.26, Math.min(1.7, canvasState.scale * delta));
+      const ratio = canvasState.scale / oldScale;
+      canvasState.x = cx - (cx - canvasState.x) * ratio;
+      canvasState.y = cy - (cy - canvasState.y) * ratio;
+      applyTransform();
+    }
+
+    function resetCanvasView() {
+      const reservedUi = window.innerWidth < 760 ? 24 : 392;
+      const availableWidth = Math.max(420, window.innerWidth - reservedUi - 36);
+      canvasState.scale = window.innerWidth < 760
+        ? Math.max(0.34, Math.min(0.48, availableWidth / 1640))
+        : Math.max(0.52, Math.min(0.78, availableWidth / 1640));
+      canvasState.x = window.innerWidth < 760 ? 24 : reservedUi + 18;
+      canvasState.y = window.innerWidth < 760 ? Math.max(250, window.innerHeight * 0.42) : 108;
+      applyTransform();
+    }
+
+    canvasPage.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      zoom(event.deltaY > 0 ? 1 / 1.15 : 1.15, event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvasPage.addEventListener("pointerdown", (event) => {
+      const interactiveTarget = event.target.closest?.("#drawCanvas, button, input, select, textarea, a");
+      if (interactiveTarget) return;
+      canvasState.dragging = true;
+      canvasState.startX = event.clientX;
+      canvasState.startY = event.clientY;
+      canvasState.originX = canvasState.x;
+      canvasState.originY = canvasState.y;
+      canvasPage.setPointerCapture(event.pointerId);
+    });
+
+    canvasPage.addEventListener("pointermove", (event) => {
+      if (!canvasState.dragging) return;
+      canvasState.x = canvasState.originX + (event.clientX - canvasState.startX);
+      canvasState.y = canvasState.originY + (event.clientY - canvasState.startY);
+      applyTransform();
+    });
+
+    canvasPage.addEventListener("pointerup", () => canvasState.dragging = false);
+    canvasPage.addEventListener("pointercancel", () => canvasState.dragging = false);
+    
+    resetCanvasView();
+
+    // ========== Audio & Model Variables ==========
+    const canvas = document.getElementById("drawCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    
+    const MEL_BANDS = 32;
+    const TIME_FRAMES = 64;
+    const SAMPLE_RATE = 16000;
+    const RECORD_DURATION = 2200;
+    const RECORD_SECONDS = RECORD_DURATION / 1000;
+    const DEFAULT_WAKE_THRESHOLD = 0.45;
+
+    let audioContext = null;
+    let analyser = null;
+    let microphone = null;
+    let captureProcessor = null;
+    let recording = false;
+    let currentRecordType = 'wake';
+    let dataset = []; // 只存储唤醒词样本
+    let model = null;
+    let inferenceModel = null;
+    let activationModel = null;
+    let isListening = false;
+    let animationId = null;
+    let frameHistory = []; // 用于存储历史帧
+    let training = false;
+    let history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+    let predictTimer = null;
+    let framePending = false;
+    
+    let currentInputPixels = null;
+    let currentConv1Maps = null;
+    let currentPool1Maps = null;
+    let currentConv2Maps = null;
+    let currentDense = [];
+    let currentProbs = [];
+    let audioStream = null; // 保存音频流以便录制
+    let livePcmBuffer = new Float32Array(0);
+    let activeRecordingChunks = null;
+    let selectedSampleLocked = false;
+    let lastVisualDraw = 0;
+    let dftTableCache = null;
+    let wakeThreshold = DEFAULT_WAKE_THRESHOLD;
+    let wakeStreak = 0;
+    let negativeDataset = []; // 负样本（非唤醒词）
+
+    const networkSvg = document.getElementById("networkSvg");
+    const NETWORK_INPUT_EDGE_X = 70;
+    const NETWORK_COLUMN_GAP = 200;
+    const NETWORK_LAYER_X = {
+      conv1: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP,
+      pool1: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP * 2,
+      conv2: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP * 3,
+      dense: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP * 4,
+      output: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP * 5
+    };
+
+    // ========== Init ==========
+    initCanvas();
+    renderDataset();
+    drawNetwork();
+
+    function initCanvas() {
+      drawEmptySpectrogram();
+    }
+
+    function drawEmptySpectrogram() {
+      // 白底
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // 网格线
+      ctx.strokeStyle = "#eee";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < MEL_BANDS; i++) {
+        const y = i * canvas.height / MEL_BANDS;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+      for (let i = 1; i < TIME_FRAMES; i++) {
+        const x = i * canvas.width / TIME_FRAMES;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+    }
+
+    // 绘制实时波形（白底黑波）
+    function drawWaveform(timeData) {
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const sliceWidth = canvas.width / timeData.length;
+      let x = 0;
+      for (let i = 0; i < timeData.length; i++) {
+        const v = timeData[i] / 128.0;
+        const y = (v * canvas.height) / 2;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+        x += sliceWidth;
+      }
+      ctx.stroke();
+    }
+
+    // 绘制频谱图到主画布（白底，深色频谱）
+    function drawSpectrogramOnCanvas(spectrogram) {
+      const cellW = canvas.width / TIME_FRAMES;
+      const cellH = canvas.height / MEL_BANDS;
+      // 白底
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      if (!spectrogram) return;
+      // 画网格
+      ctx.strokeStyle = "#e0e0e0";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < MEL_BANDS; i++) {
+        const y = i * canvas.height / MEL_BANDS;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+      for (let i = 1; i < TIME_FRAMES; i++) {
+        const x = i * canvas.width / TIME_FRAMES;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      // 画频谱（值越大越黑）
+      for (let t = 0; t < TIME_FRAMES; t++) {
+        for (let m = 0; m < MEL_BANDS; m++) {
+          const value = spectrogram[t * MEL_BANDS + m];
+          const gray = Math.floor((1 - value) * 255);
+          ctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+          ctx.fillRect(t * cellW, m * cellH, cellW, cellH);
+        }
+      }
+    }
+
+    // ========== Audio System ==========
+    async function initAudio() {
+      if (audioContext && analyser && microphone) {
+        if (audioContext.state === "suspended") await audioContext.resume();
+        return;
+      }
+      try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        await audioContext.resume();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 1024;
+        audioStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            sampleRate: { ideal: SAMPLE_RATE },
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        microphone = audioContext.createMediaStreamSource(audioStream);
+        microphone.connect(analyser);
+        setupPcmCapture();
+        startVisualization();
+        document.getElementById("statusText").textContent = "音频系统已就绪，请录制样本。";
+      } catch (err) {
+        audioContext = null;
+        analyser = null;
+        microphone = null;
+        document.getElementById("statusText").textContent = "无法访问麦克风: " + err.message;
+      }
+    }
+
+    function setupPcmCapture() {
+      if (!audioContext || !microphone || captureProcessor) return;
+      captureProcessor = audioContext.createScriptProcessor(2048, 1, 1);
+      captureProcessor.onaudioprocess = (event) => {
+        const input = event.inputBuffer.getChannelData(0);
+        const copy = new Float32Array(input);
+        appendLivePcm(copy);
+        if (recording && activeRecordingChunks) activeRecordingChunks.push(copy);
+
+        const output = event.outputBuffer.getChannelData(0);
+        output.fill(0);
+      };
+      microphone.connect(captureProcessor);
+      captureProcessor.connect(audioContext.destination);
+    }
+
+    function appendLivePcm(chunk) {
+      const sampleRate = audioContext?.sampleRate || SAMPLE_RATE;
+      const maxSamples = Math.ceil(sampleRate * RECORD_SECONDS);
+      const merged = new Float32Array(Math.min(maxSamples, livePcmBuffer.length + chunk.length));
+      const keepFromOld = Math.max(0, Math.min(livePcmBuffer.length, merged.length - chunk.length));
+      if (keepFromOld > 0) {
+        merged.set(livePcmBuffer.subarray(livePcmBuffer.length - keepFromOld), 0);
+      }
+      merged.set(chunk.subarray(Math.max(0, chunk.length - (merged.length - keepFromOld))), keepFromOld);
+      livePcmBuffer = merged;
+    }
+
+    function startVisualization() {
+      if (animationId) return;
+      const tick = () => {
+        animationId = requestAnimationFrame(tick);
+        if (!audioContext || !analyser) return;
+        if (!recording && !isListening && selectedSampleLocked) return;
+        const now = performance.now();
+        if (now - lastVisualDraw < 180) return;
+        lastVisualDraw = now;
+
+        if (recording || isListening) {
+          const liveSpec = processPcmToSpectrogram(livePcmBuffer, audioContext.sampleRate, { trim: false });
+          drawSpectrogramOnCanvas(liveSpec);
+        }
+      };
+      tick();
+    }
+
+    // ========== Recording ==========
+    async function startRecording(type = 'wake') {
+      await initAudio();
+      if (!audioContext || !microphone) return;
+      if (audioContext.state === "suspended") await audioContext.resume();
+      if (recording) return;
+      recording = true;
+      selectedSampleLocked = false;
+      activeRecordingChunks = [];
+      
+      const btn = type === 'wake' ? document.getElementById('recordWakeBtn') : document.getElementById('recordNegBtn');
+      btn.classList.add('recording');
+      btn.textContent = '录音中...';
+      
+      document.getElementById("statusText").textContent = type === 'wake'
+        ? `正在录制唤醒词... 请在 ${RECORD_SECONDS.toFixed(1)} 秒内说完整`
+        : `正在录制非唤醒词... 请在 ${RECORD_SECONDS.toFixed(1)} 秒内说完整`;
+      
+      setTimeout(() => {
+        recording = false;
+        btn.classList.remove('recording');
+        btn.textContent = type === 'wake' ? '录音 唤醒词' : '录音 非唤醒词';
+
+        const recordedPcm = concatFloat32(activeRecordingChunks || []);
+        activeRecordingChunks = null;
+        if (!recordedPcm.length) {
+          document.getElementById("statusText").textContent = "没有捕获到音频，请检查麦克风权限。";
+          return;
+        }
+
+        const sampleRate = audioContext.sampleRate || SAMPLE_RATE;
+        const trimInfo = trimPcm(recordedPcm, sampleRate);
+        const spectrogram = processPcmToSpectrogram(trimInfo.pcm, sampleRate, { trim: false });
+        const audioBlob = encodeWavBlob(trimInfo.pcm, sampleRate);
+        const sample = { spectrogram, audioBlob, trimInfo };
+
+        if (type === 'wake') {
+          dataset.push(sample);
+        } else {
+          negativeDataset.push(sample);
+        }
+
+        currentInputPixels = spectrogram;
+        selectedSampleLocked = true;
+        drawSpectrogramOnCanvas(spectrogram);
+        renderDataset();
+
+        const label = type === 'wake' ? '唤醒词' : '非唤醒词';
+        const count = type === 'wake' ? dataset.length : negativeDataset.length;
+        const keptMs = Math.round(trimInfo.pcm.length / sampleRate * 1000);
+        const rawMs = Math.round(recordedPcm.length / sampleRate * 1000);
+        document.getElementById("statusText").textContent = `已添加${label}样本 (共 ${count} 个)，trim: ${rawMs}ms → ${keptMs}ms`;
+      }, RECORD_DURATION);
+    }
+
+    // ========== Dataset Management ==========
+    function renderDataset() {
+      document.getElementById('count-wake').textContent = dataset.length;
+      document.getElementById('count-neg').textContent = negativeDataset.length;
+      
+      updateThumbnails('thumbs-wake', dataset, 'wake');
+      updateThumbnails('thumbs-neg', negativeDataset, 'negative');
+      
+      document.getElementById('trainBtn').disabled = training || !canTrain();
+    }
+
+    function updateThumbnails(containerId, samples, type) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      if (!samples || samples.length === 0) return;
+      const showCount = Math.min(3, samples.length);
+      const startIdx = samples.length - showCount;
+      for (let i = startIdx; i < samples.length; i++) {
+        const wrap = document.createElement('div');
+        wrap.style.position = 'relative';
+        wrap.style.display = 'inline-block';
+        wrap.style.margin = '2px';
+        
+        const thumb = document.createElement('canvas');
+        thumb.className = 'mini-spec';
+        thumb.width = 48;  // 增大缩略图尺寸
+        thumb.height = 40;
+        thumb.style.cursor = 'pointer';
+        thumb.title = '点击查看大图';
+        
+        // 获取频谱图数据
+        const sample = samples[i];
+        const spectrogram = sample.spectrogram || sample;
+        drawSpectrogramOnThumb(thumb.getContext('2d'), spectrogram);
+        
+        // 点击查看大图
+        thumb.onclick = () => {
+          drawSpectrogramOnCanvas(spectrogram);
+          currentInputPixels = spectrogram;
+          selectedSampleLocked = true;
+          if (model && inferenceModel) updatePredictionFromSpectrogram(spectrogram);
+          // 如果有音频，显示播放按钮
+          if (sample.audioBlob) {
+            playSampleAudio(sample.audioBlob);
+          }
+        };
+        
+        const del = document.createElement('button');
+        del.innerHTML = '×';
+        del.title = '删除';
+        del.style.cssText = 'position:absolute;top:-5px;right:-5px;width:14px;height:14px;padding:0;background:#a54232;color:#fff;border:none;border-radius:50%;font-size:10px;cursor:pointer;line-height:12px;';
+        del.onclick = (e) => {
+          e.stopPropagation();
+          deleteSample(i, type);
+        };
+        
+        wrap.appendChild(thumb);
+        wrap.appendChild(del);
+        
+        // 始终显示播放按钮，没有音频则禁用
+        const playBtn = document.createElement('button');
+        playBtn.innerHTML = '▶';
+        playBtn.title = sample.audioBlob ? '播放' : '无音频';
+        playBtn.style.cssText = `position:absolute;bottom:0;right:-5px;width:16px;height:16px;padding:0;${sample.audioBlob ? 'background:#176f63;cursor:pointer' : 'background:#ccc;cursor:not-allowed'};color:#fff;border:none;border-radius:50%;font-size:8px;line-height:14px;`;
+        if (sample.audioBlob) {
+          playBtn.onclick = (e) => {
+            e.stopPropagation();
+            playSampleAudio(sample.audioBlob);
+          };
+        }
+        wrap.appendChild(playBtn);
+        
+        // 添加音频状态文字提示
+        const audioLabel = document.createElement('div');
+        audioLabel.style.cssText = 'font-size:9px;color:' + (sample.audioBlob ? '#176f63' : '#999') + ';margin-top:2px;text-align:center;';
+        audioLabel.textContent = sample.audioBlob ? '有音频 ▶' : '无音频';
+        wrap.appendChild(audioLabel);
+        
+        container.appendChild(wrap);
+      }
+    }
+
+    function playSampleAudio(audioBlob) {
+      if (!audioBlob) return;
+      const url = URL.createObjectURL(audioBlob);
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onerror = () => URL.revokeObjectURL(url);
+      audio.play().catch(e => console.error('播放失败:', e));
+    }
+
+    function deleteSample(index, type = 'wake') {
+      if (!confirm('删除这个样本？')) return;
+      if (type === 'wake') {
+        dataset.splice(index, 1);
+      } else {
+        negativeDataset.splice(index, 1);
+      }
+      renderDataset();
+      const label = type === 'wake' ? '唤醒词' : '非唤醒词';
+      const count = type === 'wake' ? dataset.length : negativeDataset.length;
+      document.getElementById("statusText").textContent = `已删除${label}样本，剩余 ${count} 个`;
+    }
+
+    function drawSpectrogramOnThumb(c, spectrogram) {
+      const w = c.canvas.width;
+      const h = c.canvas.height;
+      // 白底
+      c.fillStyle = "#fff";
+      c.fillRect(0, 0, w, h);
+      if (!spectrogram) return;
+      // 画频谱（反转：1=黑，0=白）
+      const cellW = w / TIME_FRAMES;
+      const cellH = h / MEL_BANDS;
+      for (let t = 0; t < TIME_FRAMES; t++) {
+        for (let m = 0; m < MEL_BANDS; m++) {
+          const value = spectrogram[t * MEL_BANDS + m];
+          const gray = Math.floor((1 - value) * 255);
+          c.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+          c.fillRect(Math.floor(t * cellW), Math.floor(m * cellH), Math.ceil(cellW), Math.ceil(cellH));
+        }
+      }
+    }
+
+    function canTrain() {
+      return dataset.length >= 3 && negativeDataset.length >= 3;
+    }
+
+    function resetDataset() {
+      if (!confirm('确定要重置数据集吗？')) return;
+      dataset = [];
+      negativeDataset = []; // 清理负样本
+      selectedSampleLocked = false;
+      history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+      drawChart(document.getElementById('lossChart'), []);
+      updateLossReadout(null, null);
+      if (model) { model.dispose(); model = null; inferenceModel = null; activationModel = null; }
+      wakeThreshold = DEFAULT_WAKE_THRESHOLD;
+      document.getElementById('listenMode').checked = false;
+      document.getElementById('listenMode').disabled = true;
+      isListening = false;
+      wakeStreak = 0;
+      document.getElementById('statusText').textContent = '数据集已重置';
+      renderDataset();
+      drawNetwork();
+    }
+
+    // ========== Model ==========
+    function createModel() {
+      const net = tf.sequential();
+      const l2 = tf.regularizers.l2({ l2: 0.00025 });
+      net.add(tf.layers.conv2d({
+        inputShape: [MEL_BANDS, TIME_FRAMES, 1],
+        filters: 8,
+        kernelSize: 3,
+        activation: "relu",
+        padding: "same",
+        kernelRegularizer: l2,
+        name: "conv_first"
+      }));
+      net.add(tf.layers.maxPooling2d({ poolSize: 2, strides: 2, name: "pool_first" }));
+      net.add(tf.layers.conv2d({ filters: 16, kernelSize: 3, activation: "relu", padding: "same", kernelRegularizer: l2, name: "conv_second" }));
+      net.add(tf.layers.maxPooling2d({ poolSize: 2, strides: 2, name: "pool_second" }));
+      net.add(tf.layers.flatten({ name: "flatten_features" }));
+      net.add(tf.layers.dropout({ rate: 0.12, name: "dropout_features" }));
+      net.add(tf.layers.dense({ units: 48, activation: "relu", kernelRegularizer: l2, name: "dense_features" }));
+      net.add(tf.layers.dropout({ rate: 0.1, name: "dropout_dense" }));
+      net.add(tf.layers.dense({ units: 1, activation: "sigmoid", kernelRegularizer: l2, name: "output" }));
+      net.compile({
+        optimizer: tf.train.adam(0.0015),
+        loss: "binaryCrossentropy",
+        metrics: ["accuracy"]
+      });
+      return net;
+    }
+
+    function augmentSpectrogram(spectrogram) {
+      const aug = new Float32Array(spectrogram.length);
+      const timeShift = Math.floor((Math.random() - 0.5) * 4);
+      const freqMaskStart = Math.floor(Math.random() * (MEL_BANDS - 3));
+      const freqMaskLen = Math.floor(Math.random() * 3) + 1;
+      for (let t = 0; t < TIME_FRAMES; t++) {
+        for (let m = 0; m < MEL_BANDS; m++) {
+          const srcT = Math.max(0, Math.min(TIME_FRAMES - 1, t - timeShift));
+          const srcM = (m >= freqMaskStart && m < freqMaskStart + freqMaskLen) ? Math.max(0, m - freqMaskLen) : m;
+          aug[t * MEL_BANDS + m] = spectrogram[srcT * MEL_BANDS + srcM] * (0.8 + Math.random() * 0.4);
+        }
+      }
+      return aug;
+    }
+
+    function splitDataset() {
+      const ratio = Number(document.getElementById("testSplit").value) / 100;
+      
+      // 唤醒词样本 - 兼容新旧数据结构
+      const wakeItems = dataset.map(s => ({ 
+        spectrogram: s.spectrogram || s,  // 支持对象或旧数组格式
+        label: 1 
+      }));
+      
+      // 负样本（非唤醒词）- 兼容新旧数据结构
+      const negItems = negativeDataset.map(s => ({
+        spectrogram: s.spectrogram || s,
+        label: 0
+      }));
+      
+      shuffleItems(wakeItems);
+      shuffleItems(negItems);
+
+      const wakeTestCount = wakeItems.length >= 5 ? Math.max(1, Math.floor(wakeItems.length * ratio)) : 0;
+      const negTestCount = negItems.length >= 5 ? Math.max(1, Math.floor(negItems.length * ratio)) : 0;
+      const testItems = wakeItems.slice(0, wakeTestCount).concat(negItems.slice(0, negTestCount));
+      const trainItems = wakeItems.slice(wakeTestCount).concat(negItems.slice(negTestCount));
+      shuffleItems(trainItems);
+      shuffleItems(testItems);
+      
+      return { trainItems, testItems };
+
+      function shuffleItems(items) {
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+      }
+    }
+
+    // 生成更真实的背景噪声作为负样本
+    function generateNoiseSpectrogram() {
+      const spec = new Float32Array(MEL_BANDS * TIME_FRAMES);
+      
+      // 分频段生成不同的噪声模式，模拟真实环境
+      const noiseType = Math.random();
+      
+      if (noiseType < 0.4) {
+        // 低频环境噪声（HVAC、风扇等）
+        for (let t = 0; t < TIME_FRAMES; t++) {
+          for (let m = 0; m < MEL_BANDS; m++) {
+            // 低频更强，高频逐渐减弱
+            const freqDecay = Math.max(0.1, 1 - m / MEL_BANDS);
+            const baseNoise = Math.random() * 0.15;
+            const smoothing = Math.sin(t * Math.PI / TIME_FRAMES) * 0.1;
+            spec[t * MEL_BANDS + m] = (baseNoise + smoothing) * freqDecay;
+          }
+        }
+      } else if (noiseType < 0.8) {
+        // 泊松分布的脉冲噪声（点击、敲击等）
+        const pulseCount = Math.floor(Math.random() * 4) + 2;
+        for (let p = 0; p < pulseCount; p++) {
+          const pulseTime = Math.floor(Math.random() * TIME_FRAMES);
+          const pulseFreq = Math.floor(Math.random() * MEL_BANDS);
+          const pulseBandwidth = Math.floor(Math.random() * 4) + 2;
+          for (let dt = -3; dt <= 3; dt++) {
+            const t = pulseTime + dt;
+            if (t >= 0 && t < TIME_FRAMES) {
+              for (let dm = -pulseBandwidth; dm <= pulseBandwidth; dm++) {
+                const m = pulseFreq + dm;
+                if (m >= 0 && m < MEL_BANDS) {
+                  const decay = 1 - Math.abs(dt) / 4;
+                  spec[t * MEL_BANDS + m] = Math.max(spec[t * MEL_BANDS + m], Math.random() * 0.25 * decay);
+                }
+              }
+            }
+          }
+        }
+      } else {
+        // 均匀白噪声
+        for (let i = 0; i < spec.length; i++) {
+          spec[i] = Math.random() * 0.2;
+        }
+      }
+      
+        return spec;
+    }
+
+    function concatFloat32(chunks) {
+      const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+      const out = new Float32Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        out.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return out;
+    }
+
+    function trimPcm(pcm, sampleRate) {
+      if (!pcm || !pcm.length) {
+        return { pcm: new Float32Array(0), start: 0, end: 0 };
+      }
+
+      const frameSize = Math.max(1, Math.floor(sampleRate * 0.025));
+      const hop = Math.max(1, Math.floor(sampleRate * 0.01));
+      const energies = [];
+      for (let start = 0; start < pcm.length; start += hop) {
+        let sum = 0;
+        const end = Math.min(pcm.length, start + frameSize);
+        for (let i = start; i < end; i++) sum += pcm[i] * pcm[i];
+        energies.push(Math.sqrt(sum / Math.max(1, end - start)));
+      }
+
+      const sorted = energies.slice().sort((a, b) => a - b);
+      const noise = sorted[Math.floor(sorted.length * 0.2)] || 0;
+      const peak = Math.max(...energies, 0);
+      const threshold = Math.max(0.006, noise * 2.2, peak * 0.08);
+      const active = energies.map(v => v >= threshold);
+
+      let startFrame = -1;
+      let endFrame = -1;
+      let hangover = 0;
+      for (let i = 0; i < active.length; i++) {
+        if (active[i]) hangover = 14;
+        const nearActive = active[i] || active[i - 1] || active[i + 1] || hangover > 0;
+        if (nearActive) {
+          if (startFrame === -1) startFrame = i;
+          endFrame = i;
+        }
+        if (hangover > 0) hangover--;
+      }
+
+      if (startFrame === -1 || endFrame === -1 || peak < 0.01) {
+        return { pcm, start: 0, end: pcm.length, threshold, peak };
+      }
+
+      const prePad = Math.floor(sampleRate * 0.18);
+      const postPad = Math.floor(sampleRate * 0.28);
+      let start = Math.max(0, startFrame * hop - prePad);
+      let end = Math.min(pcm.length, endFrame * hop + frameSize + postPad);
+
+      const minSamples = Math.floor(sampleRate * 0.85);
+      if (end - start < minSamples) {
+        const center = Math.floor((start + end) / 2);
+        start = Math.max(0, center - Math.floor(minSamples / 2));
+        end = Math.min(pcm.length, start + minSamples);
+        start = Math.max(0, end - minSamples);
+      }
+
+      return { pcm: pcm.slice(start, end), start, end, threshold, peak };
+    }
+
+    function normalizePcmLength(pcm, sampleRate) {
+      const targetLength = Math.max(1, Math.floor(sampleRate * RECORD_SECONDS));
+      if (!pcm.length) return new Float32Array(targetLength);
+      if (pcm.length === targetLength) return pcm;
+      if (pcm.length > targetLength) {
+        const start = Math.floor((pcm.length - targetLength) / 2);
+        return pcm.slice(start, start + targetLength);
+      }
+      const out = new Float32Array(targetLength);
+      const offset = Math.floor((targetLength - pcm.length) / 2);
+      out.set(pcm, offset);
+      return out;
+    }
+
+    function getDftTables(fftSize, maxBin) {
+      if (dftTableCache && dftTableCache.fftSize === fftSize && dftTableCache.maxBin === maxBin) {
+        return dftTableCache;
+      }
+      const window = new Float32Array(fftSize);
+      const cos = Array.from({ length: maxBin }, () => new Float32Array(fftSize));
+      const sin = Array.from({ length: maxBin }, () => new Float32Array(fftSize));
+      for (let n = 0; n < fftSize; n++) {
+        window[n] = 0.54 - 0.46 * Math.cos((2 * Math.PI * n) / (fftSize - 1));
+      }
+      for (let bin = 1; bin < maxBin; bin++) {
+        for (let n = 0; n < fftSize; n++) {
+          const angle = (2 * Math.PI * bin * n) / fftSize;
+          cos[bin][n] = Math.cos(angle);
+          sin[bin][n] = Math.sin(angle);
+        }
+      }
+      dftTableCache = { fftSize, maxBin, window, cos, sin };
+      return dftTableCache;
+    }
+
+    function processPcmToSpectrogram(pcm, sampleRate, options = {}) {
+      const shouldTrim = options.trim !== false;
+      const source = shouldTrim ? trimPcm(pcm, sampleRate).pcm : pcm;
+      const normalized = normalizePcmLength(source, sampleRate);
+      const spectrogram = new Float32Array(MEL_BANDS * TIME_FRAMES);
+      let rmsSum = 0;
+      for (let i = 0; i < normalized.length; i++) rmsSum += normalized[i] * normalized[i];
+      const rms = Math.sqrt(rmsSum / Math.max(1, normalized.length));
+      if (rms < 0.0035) return spectrogram;
+      const loudnessScale = Math.min(1, Math.max(0.25, rms / 0.018));
+
+      const fftSize = 512;
+      const maxBin = 160;
+      const tables = getDftTables(fftSize, maxBin);
+      const binMagnitudes = Array.from({ length: TIME_FRAMES }, () => new Float32Array(maxBin));
+      const step = Math.max(1, Math.floor((normalized.length - fftSize) / Math.max(1, TIME_FRAMES - 1)));
+
+      for (let t = 0; t < TIME_FRAMES; t++) {
+        const start = Math.min(Math.max(0, t * step), Math.max(0, normalized.length - fftSize));
+        for (let bin = 1; bin < maxBin; bin++) {
+          let real = 0;
+          let imag = 0;
+          for (let n = 0; n < fftSize; n++) {
+            const windowed = (normalized[start + n] || 0) * tables.window[n];
+            real += windowed * tables.cos[bin][n];
+            imag -= windowed * tables.sin[bin][n];
+          }
+          const magnitude = Math.sqrt(real * real + imag * imag) / fftSize;
+          binMagnitudes[t][bin] = magnitude;
+        }
+      }
+
+      for (let t = 0; t < TIME_FRAMES; t++) {
+        for (let m = 0; m < MEL_BANDS; m++) {
+          const startBin = Math.max(1, Math.floor(Math.pow(m / MEL_BANDS, 1.45) * (maxBin - 1)));
+          const endBin = Math.max(startBin + 1, Math.floor(Math.pow((m + 1) / MEL_BANDS, 1.45) * (maxBin - 1)));
+          let sum = 0;
+          let count = 0;
+          for (let bin = startBin; bin <= endBin && bin < maxBin; bin++) {
+            sum += binMagnitudes[t][bin];
+            count++;
+          }
+          const value = Math.log1p((sum / Math.max(1, count)) * 220) / 2.4;
+          spectrogram[t * MEL_BANDS + m] = value;
+        }
+      }
+
+      const values = Array.from(spectrogram).sort((a, b) => a - b);
+      const floor = values[Math.floor(values.length * 0.18)] || 0;
+      const ceiling = Math.max(values[Math.floor(values.length * 0.985)] || 0, floor + 0.02);
+      for (let i = 0; i < spectrogram.length; i++) {
+        const normalizedValue = (spectrogram[i] - floor) / (ceiling - floor);
+        spectrogram[i] = Math.max(0, Math.min(1, normalizedValue * loudnessScale));
+      }
+      return spectrogram;
+    }
+
+    function processAudioToSpectrogram(audioFrames) {
+      const pseudoPcm = new Float32Array(audioFrames.length * 256);
+      for (let i = 0; i < audioFrames.length; i++) {
+        const frame = audioFrames[i];
+        let energy = 0;
+        for (let j = 0; j < frame.length; j++) energy += frame[j] / 255;
+        energy = energy / Math.max(1, frame.length);
+        pseudoPcm.fill((energy - 0.5) * 0.2, i * 256, (i + 1) * 256);
+      }
+      return processPcmToSpectrogram(pseudoPcm, SAMPLE_RATE);
+    }
+
+    function encodeWavBlob(pcm, sampleRate) {
+      const bytesPerSample = 2;
+      const blockAlign = bytesPerSample;
+      const buffer = new ArrayBuffer(44 + pcm.length * bytesPerSample);
+      const view = new DataView(buffer);
+
+      writeString(view, 0, "RIFF");
+      view.setUint32(4, 36 + pcm.length * bytesPerSample, true);
+      writeString(view, 8, "WAVE");
+      writeString(view, 12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeString(view, 36, "data");
+      view.setUint32(40, pcm.length * bytesPerSample, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm.length; i++, offset += 2) {
+        const sample = Math.max(-1, Math.min(1, pcm[i]));
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      }
+
+      return new Blob([view], { type: "audio/wav" });
+
+      function writeString(dataView, offset, string) {
+        for (let i = 0; i < string.length; i++) {
+          dataView.setUint8(offset + i, string.charCodeAt(i));
+        }
+      }
+    }
+
+    function tensorFromItems(items, isTest = false) {
+      const augmentCopies = isTest ? 1 : Number(document.getElementById("augment").value);
+      
+      // 预先构建所有数据
+      const allData = [];
+      const allLabels = [];
+      
+      for (const item of items) {
+        // 兼容新旧数据格式
+        const spec = item.spectrogram || item;
+        const copiesForItem = item.label === 0 ? augmentCopies * 2 : augmentCopies;
+        
+        // 原始样本
+        allData.push(spec);
+        allLabels.push(item.label);
+        
+        // 正负样本都增强，避免小数据集训练成单一类别偏置。
+        for (let i = 1; i < copiesForItem; i++) {
+          allData.push(augmentSpectrogram(spec));
+          allLabels.push(item.label);
+        }
+      }
+      
+      // 构建 4D tensor: [batch, height, width, channels]
+      // height=MEL_BANDS=32, width=TIME_FRAMES=64
+      const batchSize = allData.length;
+      const tensorShape = [batchSize, MEL_BANDS, TIME_FRAMES, 1];
+      
+      // 创建扁平数组
+      const flatData = new Float32Array(batchSize * MEL_BANDS * TIME_FRAMES);
+      
+      for (let b = 0; b < batchSize; b++) {
+        const spec = allData[b];
+        for (let m = 0; m < MEL_BANDS; m++) {
+          for (let t = 0; t < TIME_FRAMES; t++) {
+            // 将 [t, m] 转换为 [m, t]
+            const value = spec[t * MEL_BANDS + m];
+            const idx = b * MEL_BANDS * TIME_FRAMES + m * TIME_FRAMES + t;
+            flatData[idx] = value;
+          }
+        }
+      }
+      
+      // 构建标签 tensor
+      const labels = new Float32Array(allLabels);
+      
+      const xTensor = tf.tensor4d(flatData, tensorShape);
+      const yTensor = tf.tensor2d(labels, [batchSize, 1]);
+      
+      return { x: xTensor, y: yTensor };
+    }
+
+    function disposeCurrentModels() {
+      try { if (model && !model.isDisposed) model.dispose(); } catch(e) {}
+      model = null; activationModel = null; inferenceModel = null;
+    }
+
+    async function train() {
+      if (training) return;
+      if (!canTrain()) {
+        document.getElementById("statusText").textContent = "需要至少各 3 个样本才能训练";
+        return;
+      }
+      training = true;
+      document.getElementById("trainBtn").disabled = true;
+      document.getElementById("trainBtn").textContent = "训练中";
+      document.getElementById("statusText").textContent = "开始训练...";
+      clearTimeout(predictTimer);
+      framePending = false;
+
+      try {
+        history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+        drawChart(document.getElementById("lossChart"), []);
+        updateLossReadout(null, null);
+        currentDense = []; currentProbs = [];
+        currentConv1Maps = null; currentPool1Maps = null; currentConv2Maps = null;
+        disposeCurrentModels();
+
+        model = createModel();
+        activationModel = tf.model({ inputs: model.inputs, outputs: model.getLayer("conv_first").output });
+        inferenceModel = tf.model({
+          inputs: model.inputs,
+          outputs: [
+            model.getLayer("conv_first").output,
+            model.getLayer("pool_first").output,
+            model.getLayer("conv_second").output,
+            model.getLayer("dense_features").output,
+            model.getLayer("output").output
+          ]
+        });
+        
+        // 更新网络输出显示
+        networkSvg.innerHTML = "";
+        const ns = "http://www.w3.org/2000/svg";
+        const outputPos = { x: NETWORK_LAYER_X.output, y: 280, w: 50, h: 50 };
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", outputPos.x);
+        rect.setAttribute("y", outputPos.y);
+        rect.setAttribute("width", outputPos.w);
+        rect.setAttribute("height", outputPos.h);
+        rect.setAttribute("rx", "7");
+        rect.setAttribute("fill", "#f8fafb");
+        rect.setAttribute("stroke", "#172026");
+        rect.setAttribute("stroke-width", "1.8");
+        networkSvg.appendChild(rect);
+        
+        const label = document.createElementNS(ns, "text");
+        label.setAttribute("x", outputPos.x + outputPos.w / 2);
+        label.setAttribute("y", outputPos.y - 8);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("font-size", "14");
+        label.setAttribute("font-weight", "700");
+        label.setAttribute("fill", "#172026");
+        label.textContent = "唤醒";
+        networkSvg.appendChild(label);
+        
+        drawNetwork();
+        await tf.nextFrame();
+
+        const { trainItems, testItems } = splitDataset();
+        
+        if (trainItems.length === 0) {
+          throw new Error("没有训练数据");
+        }
+        
+        const tensors = {
+          train: tensorFromItems(trainItems, false),
+          test: testItems.length ? tensorFromItems(testItems, true) : null,
+          trainCount: trainItems.length,
+          testCount: testItems.length
+        };
+
+        document.getElementById("statusText").textContent = `训练集: ${tensors.trainCount} 样本, 测试集: ${tensors.testCount} 样本`;
+        await tf.nextFrame();
+
+        await model.fit(tensors.train.x, tensors.train.y, {
+          epochs: Number(document.getElementById("epochs").value),
+          batchSize: Math.min(16, tensors.train.x.shape[0]),
+          shuffle: true,
+          validationData: tensors.test ? [tensors.test.x, tensors.test.y] : undefined,
+          callbacks: {
+            onEpochEnd: async (epoch, logs) => {
+              const acc = logs.acc ?? logs.accuracy ?? 0;
+              const valAcc = logs.val_acc ?? logs.val_accuracy ?? null;
+              history.loss.push(logs.loss);
+              history.valLoss.push(logs.val_loss ?? null);
+              history.acc.push(acc);
+              history.valAcc.push(valAcc);
+              drawChart(document.getElementById("lossChart"), history.loss, null, history.valLoss);
+              updateLossReadout(logs.loss, logs.val_loss ?? null);
+              const testText = logs.val_loss == null ? "无测试集" : `val_loss=${logs.val_loss.toFixed(3)}`;
+              document.getElementById("statusText").textContent = `Epoch ${epoch + 1}: loss=${logs.loss.toFixed(3)}, acc=${(acc*100).toFixed(1)}%, ${testText}`;
+              drawNetwork();
+              await tf.nextFrame();
+            }
+          }
+        });
+
+        tensors.train.x.dispose();
+        tensors.train.y.dispose();
+        if (tensors.test) { tensors.test.x.dispose(); tensors.test.y.dispose(); }
+
+        const calibration = calibrateWakeThreshold();
+        wakeThreshold = calibration.threshold;
+
+        const demoSpec = currentInputPixels || dataset[dataset.length - 1]?.spectrogram || negativeDataset[negativeDataset.length - 1]?.spectrogram;
+        if (demoSpec) {
+          currentInputPixels = demoSpec;
+          selectedSampleLocked = true;
+          drawSpectrogramOnCanvas(demoSpec);
+          updatePredictionFromSpectrogram(demoSpec);
+        }
+
+        document.getElementById("statusText").textContent = `训练完成！阈值 ${Math.round(wakeThreshold * 100)}%，正样本最低 ${Math.round(calibration.minWake * 100)}%，负样本最高 ${Math.round(calibration.maxNegative * 100)}%。`;
+        document.getElementById("trainBtn").textContent = "重新训练";
+        document.getElementById("listenMode").disabled = false;
+        schedulePredict();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("statusText").textContent = "训练失败: " + err.message;
+      } finally {
+        training = false;
+        document.getElementById("trainBtn").disabled = !canTrain();
+      }
+    }
+
+    function updateLossReadout(trainLoss, testLoss) {
+      document.getElementById("trainLossValue").textContent = trainLoss == null ? "-" : trainLoss.toFixed(3);
+      document.getElementById("testLossValue").textContent = testLoss == null ? "-" : testLoss.toFixed(3);
+    }
+
+    function drawChart(chart, values, maxOverride = null, secondValues = []) {
+      if (!chart) return;
+      const c = chart.getContext("2d");
+      const w = chart.width;
+      const h = chart.height;
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = "#fff";
+      c.fillRect(0, 0, w, h);
+      const cleanSecond = secondValues.filter(v => v != null);
+      if (!values.length && !cleanSecond.length) return;
+      const all = [...values, ...cleanSecond];
+      const max = Math.max(...all, 0.1);
+      const min = Math.min(...all, 0);
+      c.strokeStyle = "#777f86";
+      c.lineWidth = 2;
+      c.lineCap = "round";
+      c.beginPath();
+      values.forEach((value, index) => {
+        const x = 8 + index * (w - 16) / Math.max(1, values.length - 1);
+        const y = h - 12 - ((value - min) / (max - min)) * (h - 22);
+        if (index === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      });
+      c.stroke();
+      if (cleanSecond.length > 0) {
+        c.strokeStyle = "#111820";
+        c.lineWidth = 3;
+        c.beginPath();
+        let first = true;
+        secondValues.forEach((value, index) => {
+          if (value == null) return;
+          const x = 8 + index * (w - 16) / Math.max(1, secondValues.length - 1);
+          const y = h - 12 - ((value - min) / (max - min)) * (h - 22);
+          if (first) { c.moveTo(x, y); first = false; }
+          else c.lineTo(x, y);
+        });
+        c.stroke();
+      }
+    }
+
+    // ========== Prediction & Listening ==========
+    function schedulePredict() {
+      clearTimeout(predictTimer);
+      if (!isListening || training || !model || !inferenceModel) return;
+      
+      // 在下一帧继续调用自己，保持持续监听
+      predictTimer = setTimeout(() => {
+        runPrediction();
+        schedulePredict();
+      }, 220);
+    }
+
+    async function runPrediction() {
+      if (!isListening || !audioContext || !analyser || training || !model || !inferenceModel) return;
+      const spectrogram = processPcmToSpectrogram(livePcmBuffer, audioContext.sampleRate, { trim: true });
+      currentInputPixels = spectrogram;
+      updatePredictionFromSpectrogram(spectrogram, { live: true });
+    }
+
+    function tensorFromSpectrogram(spectrogram) {
+      const flatData = new Float32Array(MEL_BANDS * TIME_FRAMES);
+      for (let m = 0; m < MEL_BANDS; m++) {
+        for (let t = 0; t < TIME_FRAMES; t++) {
+          flatData[m * TIME_FRAMES + t] = spectrogram[t * MEL_BANDS + m] || 0;
+        }
+      }
+      return tf.tensor4d(flatData, [1, MEL_BANDS, TIME_FRAMES, 1]);
+    }
+
+    function predictWakeProbability(spectrogram) {
+      if (!model || !spectrogram) return 0;
+      return tf.tidy(() => {
+        const input = tensorFromSpectrogram(spectrogram);
+        const pred = model.predict(input);
+        return pred.dataSync()[0];
+      });
+    }
+
+    function calibrateWakeThreshold() {
+      const wakeScores = dataset.map(sample => predictWakeProbability(sample.spectrogram || sample));
+      const negativeScores = negativeDataset.map(sample => predictWakeProbability(sample.spectrogram || sample));
+      const minWake = wakeScores.length ? Math.min(...wakeScores) : DEFAULT_WAKE_THRESHOLD;
+      const maxNegative = negativeScores.length ? Math.max(...negativeScores) : 0;
+      let threshold;
+      if (minWake > maxNegative) {
+        const gap = minWake - maxNegative;
+        threshold = maxNegative + gap * 0.45;
+        threshold = Math.min(threshold, minWake - Math.min(0.04, gap * 0.2));
+        threshold = Math.max(threshold, maxNegative + Math.min(0.05, gap * 0.25));
+      } else {
+        threshold = maxNegative + 0.05;
+      }
+      threshold = Math.max(0.18, Math.min(0.9, threshold));
+      return { threshold, minWake, maxNegative, wakeScores, negativeScores };
+    }
+
+    function updatePredictionFromSpectrogram(spectrogram, options = {}) {
+      if (!spectrogram || !model || !inferenceModel) return;
+      const result = tf.tidy(() => {
+        const input = tensorFromSpectrogram(spectrogram);
+        const [conv1, pool1, conv2, dense, pred] = inferenceModel.predict(input);
+        const predData = pred.dataSync();
+        return {
+          prob: predData[0], // Sigmoid 输出，直接是唤醒词概率
+          conv1: conv1.squeeze([0]).arraySync(),
+          pool1: pool1.squeeze([0]).arraySync(),
+          conv2: conv2.squeeze([0]).arraySync(),
+          dense: Array.from(dense.dataSync())
+        };
+      });
+      
+      currentDense = result.dense;
+      currentProbs = [1 - result.prob, result.prob]; // 转换为 [非唤醒, 唤醒] 格式
+      currentConv1Maps = result.conv1;
+      currentPool1Maps = result.pool1;
+      currentConv2Maps = result.conv2;
+      
+      const wakeProb = result.prob;
+      document.getElementById("topGuess").textContent = Math.round(wakeProb * 100) + "%";
+
+      const overThreshold = wakeProb > wakeThreshold;
+      if (options.live) {
+        wakeStreak = overThreshold ? wakeStreak + 1 : 0;
+      }
+      const activated = options.live ? wakeStreak >= 2 : overThreshold;
+      if (activated) {
+        showActivation();
+      }
+      
+      drawNetwork();
+    }
+
+    let lastActivationTime = 0;
+    let lastWakeSpeechTime = 0;
+
+    function speakWakeReply() {
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+      const now = Date.now();
+      if (now - lastWakeSpeechTime < 2500) return;
+      lastWakeSpeechTime = now;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance("我在");
+      utterance.lang = "zh-CN";
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      utterance.volume = 1;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function showActivation() {
+      // 防止过于频繁的闪烁
+      const now = Date.now();
+      if (now - lastActivationTime < 1000) return;
+      lastActivationTime = now;
+      speakWakeReply();
+      
+      // 触发网络图重绘以显示激活指示
+      drawNetwork();
+    }
+
+    async function toggleListening() {
+      const cb = document.getElementById("listenMode");
+      if (cb.checked) {
+        // 先确保音频系统已初始化
+        await initAudio();
+        if (!audioContext || !analyser) {
+          cb.checked = false;
+          document.getElementById("statusText").textContent = "无法初始化音频系统";
+          return;
+        }
+        if (!model || !inferenceModel) {
+          cb.checked = false;
+          document.getElementById("statusText").textContent = "模型未训练或已损坏，请重新训练";
+          return;
+        }
+        isListening = true;
+        frameHistory = []; // 重置历史帧
+        wakeStreak = 0;
+        // 不显示"正在监听..."状态文字，避免干扰
+        schedulePredict();
+      } else {
+        isListening = false;
+        frameHistory = [];
+        wakeStreak = 0;
+        clearTimeout(predictTimer);
+        document.getElementById("statusText").textContent = "监听已停止";
+        document.getElementById("topGuess").textContent = "-";
+      }
+    }
+
+    // ========== Network Visualization (same as original) ==========
+    function drawNetwork() {
+      const ns = "http://www.w3.org/2000/svg";
+      networkSvg.innerHTML = "";
+      networkSvg.setAttribute("viewBox", "0 0 1160 680");
+      networkSvg.setAttribute("preserveAspectRatio", "xMinYMid meet");
+
+      const layers = [
+        { id: "input", hidden: true, title: "", x: -2, count: 1, w: 1, h: 1 },
+        { id: "conv1", title: "Conv1", x: NETWORK_LAYER_X.conv1, count: 8, w: 50, h: 50 },
+        { id: "pool1", title: "Pool1", x: NETWORK_LAYER_X.pool1, count: 8, w: 50, h: 50 },
+        { id: "conv2", title: "Conv2", x: NETWORK_LAYER_X.conv2, count: 8, w: 58, h: 58 },
+        { id: "dense", title: "Dense 16/48", x: NETWORK_LAYER_X.dense, count: 16, w: 28, h: 28 },
+        { id: "output", title: "唤醒", x: NETWORK_LAYER_X.output, count: 1, w: 60, h: 60 }
+      ];
+
+      const positions = {
+        input: Array.from({ length: 8 }, (_, i) => ({ x: 0, y: 165 + i * 34, w: 1, h: 1, index: i })),
+        conv1: columnPositions(layers[1], 92, 65),
+        pool1: columnPositions(layers[2], 92, 65),
+        conv2: columnPositions(layers[3], 84, 72),
+        dense: columnPositions(layers[4], 62, 38),
+        output: [{ x: NETWORK_LAYER_X.output, y: 280, w: 60, h: 60, index: 0 }]
+      };
+
+      drawInputConnections(positions.input, positions.conv1);
+      drawIdentityLines(positions.conv1, positions.pool1);
+      drawWeightLines(positions.pool1, positions.conv2, convWeights("conv_second", 8, 16, 8));
+      drawWeightLines(positions.conv2, positions.dense, denseWeightsFromConvToDense());
+      drawWeightLines(positions.dense, positions.output, denseWeights("output", 16, 1), sampledDenseActivations());
+
+      layers.filter(l => !l.hidden).forEach(l => drawText(l.title, l.x + l.w / 2, 38, 16, "#172026", "700"));
+      positions.conv1.forEach(n => drawNode(n, "conv1"));
+      positions.pool1.forEach(n => drawNode(n, "pool1"));
+      positions.conv2.forEach(n => drawNode(n, "conv2"));
+      positions.dense.forEach(n => drawNode(n, "dense"));
+      positions.output.forEach(n => drawNode(n, "output"));
+      drawInputKernelWindow(positions.input[0], "3×3×1");
+      drawKernelWindow(positions.pool1[0], positions.conv2[0], "3×3×8");
+
+      function columnPositions(layer, startY, gap) {
+        return Array.from({ length: layer.count }, (_, i) => ({ x: layer.x, y: startY + i * gap, w: layer.w, h: layer.h, index: i }));
+      }
+
+      function drawInputConnections(from, to) {
+        to.forEach((target, index) => {
+          const source = from[index] || from[from.length - 1];
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", String(source.x));
+          line.setAttribute("y1", String(source.y));
+          line.setAttribute("x2", String(target.x));
+          line.setAttribute("y2", String(target.y + target.h / 2));
+          line.setAttribute("stroke", "#17685d");
+          line.setAttribute("stroke-width", model ? "2.2" : "1.7");
+          line.setAttribute("opacity", model ? "0.36" : "0.24");
+          line.setAttribute("stroke-linecap", "round");
+          networkSvg.insertBefore(line, networkSvg.firstChild);
+        });
+      }
+
+      function drawInputKernelWindow(source, label) {
+        const x = source.x + 32, y = source.y - 11;
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", String(x));
+        rect.setAttribute("y", String(y));
+        rect.setAttribute("width", "22");
+        rect.setAttribute("height", "22");
+        rect.setAttribute("fill", "rgba(255,255,255,0.75)");
+        rect.setAttribute("stroke", "#64717a");
+        rect.setAttribute("stroke-width", "2");
+        networkSvg.appendChild(rect);
+        drawText(label, x + 11, y - 5, 12, "#66737d", "700");
+      }
+
+      function drawKernelWindow(from, to, label) {
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", String(from.x + from.w - 2));
+        rect.setAttribute("y", String(from.y + 8));
+        rect.setAttribute("width", "22");
+        rect.setAttribute("height", "22");
+        rect.setAttribute("fill", "none");
+        rect.setAttribute("stroke", "#64717a");
+        rect.setAttribute("stroke-width", "2");
+        networkSvg.appendChild(rect);
+        drawText(label, from.x + from.w + 8, from.y + 3, 12, "#66737d", "700");
+
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", String(from.x + from.w + 20));
+        line.setAttribute("y1", String(from.y + 19));
+        line.setAttribute("x2", String(to.x));
+        line.setAttribute("y2", String(to.y + to.h / 2));
+        line.setAttribute("stroke", "#64717a");
+        line.setAttribute("stroke-width", "1.2");
+        line.setAttribute("opacity", "0.6");
+        networkSvg.insertBefore(line, networkSvg.firstChild);
+      }
+
+      function drawNode(node, type) {
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", node.x);
+        rect.setAttribute("y", node.y);
+        rect.setAttribute("width", String(node.w));
+        rect.setAttribute("height", String(node.h));
+        rect.setAttribute("rx", "7");
+        rect.setAttribute("fill", "#f8fafb");
+        rect.setAttribute("stroke", "#172026");
+        rect.setAttribute("stroke-width", type === "output" ? "1.8" : "1.4");
+        networkSvg.appendChild(rect);
+
+        const href = nodeImage(type, node.index);
+        if (href) drawSvgImage(node.x + 4, node.y + 4, node.w - 8, node.h - 8, href);
+        if (type === "dense") drawDenseNode(node);
+        if (type === "output") drawOutputNode(node);
+        if (type === "conv1" || type === "pool1" || type === "conv2") drawActivationStrip(node, activationValue(type, node.index));
+      }
+
+      function nodeImage(type, index) {
+        if (type === "input" && currentInputPixels) return pixelsToDataUrl(currentInputPixels, TIME_FRAMES, MEL_BANDS);
+        if (type === "conv1" && currentConv1Maps) return featureMapToDataUrl(sliceFeature(currentConv1Maps, index));
+        if (type === "conv1" && model) return kernelToDataUrl("conv_first", index);
+        if (type === "pool1" && currentPool1Maps) return featureMapToDataUrl(sliceFeature(currentPool1Maps, index));
+        if (type === "conv2" && currentConv2Maps) return featureMapToDataUrl(sliceFeature(currentConv2Maps, index * 2));
+        if (type === "conv2" && model) return conv2KernelMosaicToDataUrl(index * 2);
+        return null;
+      }
+
+      function activationValue(type, index) {
+        if (type === "conv1" && currentConv1Maps) return meanFeature(sliceFeature(currentConv1Maps, index));
+        if (type === "pool1" && currentPool1Maps) return meanFeature(sliceFeature(currentPool1Maps, index));
+        if (type === "conv2" && currentConv2Maps) return meanFeature(sliceFeature(currentConv2Maps, index * 2));
+        return 0;
+      }
+
+      function drawActivationStrip(node, value) {
+        const strip = document.createElementNS(ns, "rect");
+        strip.setAttribute("x", node.x + 4);
+        strip.setAttribute("y", node.y + node.h - 7);
+        strip.setAttribute("width", String(Math.max(2, (node.w - 8) * value)));
+        strip.setAttribute("height", "4");
+        strip.setAttribute("rx", "2");
+        strip.setAttribute("fill", "#17685d");
+        networkSvg.appendChild(strip);
+      }
+
+      function drawDenseNode(node) {
+        const max = Math.max(...currentDense, 0.001);
+        const value = (currentDense[node.index * 3] || 0) / max;
+        const bar = document.createElementNS(ns, "rect");
+        const inset = 4;
+        const innerW = node.w - inset * 2;
+        const innerH = node.h - inset * 2;
+        const h = Math.max(2, innerH * value);
+        bar.setAttribute("x", node.x + inset);
+        bar.setAttribute("y", node.y + node.h - inset - h);
+        bar.setAttribute("width", String(innerW));
+        bar.setAttribute("height", String(h));
+        bar.setAttribute("rx", "4");
+        bar.setAttribute("fill", "#05070a");
+        networkSvg.appendChild(bar);
+      }
+
+      function drawOutputNode(node) {
+        // 单输出 sigmoid: 显示唤醒概率
+        const value = currentProbs[1] || 0; // 唤醒词概率
+        const isActivated = value > wakeThreshold;
+        
+        const fill = document.createElementNS(ns, "rect");
+        const inset = 5;
+        const innerW = node.w - inset * 2;
+        const innerH = node.h - inset * 2;
+        const h = Math.max(2, innerH * value);
+        fill.setAttribute("x", node.x + inset);
+        fill.setAttribute("y", node.y + node.h - inset - h);
+        fill.setAttribute("width", String(innerW));
+        fill.setAttribute("height", String(h));
+        fill.setAttribute("rx", "5");
+        fill.setAttribute("fill", isActivated ? "#176f63" : "#05070a");
+        networkSvg.appendChild(fill);
+        
+        // 显示概率和激活状态
+        const probText = `${Math.round(value * 100)}%`;
+        drawText(probText, node.x + node.w / 2, node.y + node.h + 18, 14, "#a54232", "700", "middle");
+        drawText(`阈值 ${Math.round(wakeThreshold * 100)}%`, node.x + node.w / 2, node.y + node.h + 34, 11, "#66737d", "700", "middle");
+        
+        // 在右侧显示激活指示
+        if (isActivated) {
+          drawText("✓ 唤醒!", node.x + node.w + 40, node.y + node.h / 2 + 6, 16, "#176f63", "800", "start");
+        }
+      }
+
+      function drawIdentityLines(from, to) {
+        from.forEach((a, i) => {
+          to.forEach((b, j) => drawConnection(a, b, i === j ? 0.25 : 0.04, "#476577"));
+        });
+      }
+
+      function drawWeightLines(from, to, weights, sourceActivations = null) {
+        from.forEach((a, i) => {
+          to.forEach((b, j) => {
+            const activation = sourceActivations ? sourceActivations[i] ?? 0 : null;
+            drawConnection(a, b, weights[i]?.[j] || 0, null, activation);
+          });
+        });
+      }
+
+      function drawConnection(a, b, weight, fixedColor = null, sourceActivation = null) {
+        const visibleWeight = sourceActivation == null ? weight : weight * sourceActivation;
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", a.x + a.w);
+        line.setAttribute("y1", a.y + a.h / 2);
+        line.setAttribute("x2", b.x);
+        line.setAttribute("y2", b.y + b.h / 2);
+        line.setAttribute("stroke", fixedColor || (weight >= 0 ? "#2d8cc4" : "#ee922d"));
+        line.setAttribute("stroke-width", String(0.25 + Math.min(4, Math.abs(visibleWeight) * 7)));
+        line.setAttribute("opacity", String(fixedColor ? 0.18 : 0.08 + Math.min(0.56, Math.abs(visibleWeight) * 2.4)));
+        networkSvg.insertBefore(line, networkSvg.firstChild);
+      }
+
+      function drawSvgImage(x, y, w, h, href) {
+        const image = document.createElementNS(ns, "image");
+        image.setAttribute("x", x);
+        image.setAttribute("y", y);
+        image.setAttribute("width", String(w));
+        image.setAttribute("height", String(h));
+        image.setAttribute("href", href);
+        image.setAttribute("preserveAspectRatio", "none");
+        image.setAttribute("style", "image-rendering: pixelated");
+        networkSvg.appendChild(image);
+      }
+
+      function drawText(text, x, y, size, color, weight, anchor = "middle") {
+        const t = document.createElementNS(ns, "text");
+        t.setAttribute("x", x);
+        t.setAttribute("y", y);
+        t.setAttribute("text-anchor", anchor);
+        t.setAttribute("font-size", String(size));
+        t.setAttribute("font-weight", weight);
+        t.setAttribute("fill", color);
+        t.textContent = text;
+        networkSvg.appendChild(t);
+      }
+    }
+
+    function convWeights(layerName, inCount, outCount, shownOut) {
+      if (!model) return Array.from({ length: inCount }, () => Array(shownOut).fill(0));
+      const data = model.getLayer(layerName).getWeights()[0].arraySync();
+      const matrix = Array.from({ length: inCount }, () => Array(shownOut).fill(0));
+      for (let input = 0; input < inCount; input++) {
+        for (let output = 0; output < shownOut; output++) {
+          let sum = 0;
+          for (let y = 0; y < data.length; y++) {
+            for (let x = 0; x < data[y].length; x++) {
+              const inputIndex = Math.min(input, data[y][x].length - 1);
+              const outputIndex = layerName === "conv_second" ? output * 2 : output;
+              sum += data[y][x][inputIndex][outputIndex] || 0;
+            }
+          }
+          matrix[input][output] = sum / 9;
+        }
+      }
+      return matrix;
+    }
+
+    function denseWeightsFromConvToDense() {
+      if (!model) return Array.from({ length: 8 }, () => Array(16).fill(0));
+      const data = model.getLayer("dense_features").getWeights()[0].arraySync();
+      const matrix = Array.from({ length: 8 }, () => Array(16).fill(0));
+      const featuresPerConv = Math.floor(MEL_BANDS / 4) * Math.floor(TIME_FRAMES / 4);
+      for (let conv = 0; conv < 8; conv++) {
+        const convSource = conv * 2;
+        for (let dense = 0; dense < 16; dense++) {
+          const denseTarget = dense * 3;
+          let sum = 0;
+          for (let k = 0; k < featuresPerConv; k++) sum += data[convSource * featuresPerConv + k]?.[denseTarget] || 0;
+          matrix[conv][dense] = sum / featuresPerConv;
+        }
+      }
+      return matrix;
+    }
+
+    function denseWeights(layerName, shownIn, outCount) {
+      if (!model) return Array.from({ length: shownIn }, () => Array(outCount).fill(0));
+      const data = model.getLayer(layerName).getWeights()[0].arraySync();
+      if (outCount === 1) {
+        // 单输出
+        return Array.from({ length: shownIn }, (_, i) => [data[i * 3]?.[0] || 0]);
+      }
+      return Array.from({ length: shownIn }, (_, i) => {
+        const source = i * 2;
+        return Array.from({ length: outCount }, (_, j) => data[source]?.[j] || 0);
+      });
+    }
+
+    function sampledDenseActivations() {
+      const max = Math.max(...currentDense, 0.001);
+      return Array.from({ length: 16 }, (_, i) => (currentDense[i * 3] || 0) / max);
+    }
+
+    function sliceFeature(acts, filter) {
+      return acts.map(row => row.map(cell => cell[filter] || 0));
+    }
+
+    function meanFeature(map) {
+      let sum = 0, max = 0, count = 0;
+      for (const row of map) {
+        for (const value of row) { sum += value; max = Math.max(max, value); count++; }
+      }
+      return Math.min(1, (sum / Math.max(1, count)) / Math.max(max, 0.001));
+    }
+
+    function pixelsToDataUrl(pixels, width, height) {
+      const c = document.createElement("canvas");
+      c.width = width;
+      c.height = height;
+      const cctx = c.getContext("2d");
+      const img = cctx.createImageData(width, height);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const src = x * MEL_BANDS + y;
+          const value = Math.round((1 - (pixels[src] || 0)) * 255);
+          const i = (y * width + x) * 4;
+          img.data[i] = value;
+          img.data[i + 1] = value;
+          img.data[i + 2] = value;
+          img.data[i + 3] = 255;
+        }
+      }
+      cctx.putImageData(img, 0, 0);
+      return c.toDataURL("image/png");
+    }
+
+    function kernelToDataUrl(layerName, outputIndex, inputIndex = 0) {
+      const c = document.createElement("canvas");
+      const cell = 12;
+      c.width = 3 * cell;
+      c.height = 3 * cell;
+      const cctx = c.getContext("2d");
+      const weights = model.getLayer(layerName).getWeights()[0].arraySync();
+      let maxAbs = 0;
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) maxAbs = Math.max(maxAbs, Math.abs(weights[y][x][inputIndex][outputIndex] || 0));
+      cctx.fillStyle = "#ffffff";
+      cctx.fillRect(0, 0, c.width, c.height);
+      for (let y = 0; y < 3; y++) {
+        for (let x = 0; x < 3; x++) {
+          const weight = (weights[y][x][inputIndex][outputIndex] || 0) / Math.max(maxAbs, 0.001);
+          const gray = Math.max(0, Math.min(255, Math.round(128 - weight * 112)));
+          cctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+          cctx.fillRect(x * cell, y * cell, cell, cell);
+        }
+      }
+      cctx.strokeStyle = "#ffffff";
+      cctx.lineWidth = 1;
+      for (let i = 1; i < 3; i++) {
+        cctx.beginPath();
+        cctx.moveTo(i * cell, 0);
+        cctx.lineTo(i * cell, c.height);
+        cctx.moveTo(0, i * cell);
+        cctx.lineTo(c.width, i * cell);
+        cctx.stroke();
+      }
+      return c.toDataURL("image/png");
+    }
+
+    function conv2KernelMosaicToDataUrl(outputIndex) {
+      if (!model) return null;
+      const weights = model.getLayer("conv_second").getWeights()[0].arraySync();
+      const cell = 4;
+      const gap = 1;
+      const cols = 4;
+      const rows = 2;
+      const c = document.createElement("canvas");
+      c.width = cols * cell + (cols - 1) * gap;
+      c.height = rows * cell + (rows - 1) * gap;
+      const cctx = c.getContext("2d");
+      cctx.fillStyle = "#ffffff";
+      cctx.fillRect(0, 0, c.width, c.height);
+      let maxAbs = 0;
+      for (let input = 0; input < 8; input++) for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) maxAbs = Math.max(maxAbs, Math.abs(weights[y][x][input][outputIndex] || 0));
+      const img = cctx.getImageData(0, 0, c.width, c.height);
+      for (let input = 0; input < 8; input++) {
+        const ox = (input % cols) * (cell + gap);
+        const oy = Math.floor(input / cols) * (cell + gap);
+        for (let y = 0; y < 3; y++) {
+          for (let x = 0; x < 3; x++) {
+            const weight = (weights[y][x][input][outputIndex] || 0) / Math.max(maxAbs, 0.001);
+            const gray = Math.max(0, Math.min(255, Math.round(128 - weight * 112)));
+            for (let yy = 0; yy < cell; yy++) for (let xx = 0; xx < cell; xx++) {
+              const i = ((oy + y * cell + yy) * c.width + ox + x * cell + xx) * 4;
+              img.data[i] = gray;
+              img.data[i + 1] = gray;
+              img.data[i + 2] = gray;
+              img.data[i + 3] = 255;
+            }
+          }
+        }
+      }
+      cctx.putImageData(img, 0, 0);
+      return c.toDataURL("image/png");
+    }
+
+    function featureMapToDataUrl(map, width = null, height = null) {
+      height = height || map.length || 1;
+      width = width || map[0]?.length || 1;
+      const c = document.createElement("canvas");
+      c.width = width;
+      c.height = height;
+      const cctx = c.getContext("2d");
+      const img = cctx.createImageData(width, height);
+      let max = 0;
+      for (const row of map) for (const value of row) max = Math.max(max, value);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const v = Math.round((map[y]?.[x] || 0) / Math.max(max, 0.001) * 255);
+          const i = (y * width + x) * 4;
+          const gray = 255 - v;
+          img.data[i] = gray;
+          img.data[i + 1] = gray;
+          img.data[i + 2] = gray;
+          img.data[i + 3] = 255;
+        }
+      }
+      cctx.putImageData(img, 0, 0);
+      return c.toDataURL("image/png");
+    }
+
+    // ========== Event Listeners ==========
+    document.getElementById("recordWakeBtn").addEventListener("click", () => startRecording('wake'));
+    document.getElementById("recordNegBtn").addEventListener("click", () => startRecording('negative'));
+    document.getElementById("trainBtn").addEventListener("click", train);
+    document.getElementById("resetData").addEventListener("click", resetDataset);
+    document.getElementById("listenMode").addEventListener("change", toggleListening);
+    document.getElementById("clearCanvas").addEventListener("click", () => {
+      currentInputPixels = null;
+      currentConv1Maps = null;
+      currentPool1Maps = null;
+      currentConv2Maps = null;
+      currentDense = [];
+      currentProbs = [];
+      document.getElementById("topGuess").textContent = "-";
+      drawEmptySpectrogram();
+      drawNetwork();
+    });
+
+    function syncRangeFill(input) {
+      const min = Number(input.min || 0);
+      const max = Number(input.max || 100);
+      const value = Number(input.value || 0);
+      const pct = ((value - min) / Math.max(1, max - min)) * 100;
+      input.style.setProperty("--range-pct", `${pct}%`);
+    }
+
+    document.getElementById("epochs").addEventListener("input", (e) => {
+      document.getElementById("epochLabel").textContent = e.target.value;
+      syncRangeFill(e.target);
+    });
+    document.getElementById("augment").addEventListener("input", (e) => {
+      document.getElementById("augmentLabel").textContent = e.target.value;
+      syncRangeFill(e.target);
+    });
+    document.getElementById("testSplit").addEventListener("input", (e) => {
+      document.getElementById("testSplitLabel").textContent = e.target.value + "%";
+      syncRangeFill(e.target);
+    });
+
+    window.addEventListener("resize", resetCanvasView);
+    [document.getElementById("epochs"), document.getElementById("augment"), document.getElementById("testSplit")].forEach(syncRangeFill);
+  </script>
+</body>
+</html>

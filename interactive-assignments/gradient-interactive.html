@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>梯度下降与反向传播互动作业</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172026;
+      --muted: #66737d;
+      --line: #dce4ea;
+      --paper: #f6f3ec;
+      --panel: #ffffff;
+      --soft: #f4f7f8;
+      --green: #176f63;
+      --blue: #285c9c;
+      --red: #a54232;
+      --amber: #c1841a;
+      --shadow: 0 10px 30px rgba(35, 48, 55, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    body.canvas-mode {
+      height: 100vh;
+      overflow: hidden;
+      background: #f2f2f2;
+    }
+
+    button, input, select { font: inherit; }
+    button { border: 0; border-radius: 4px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .canvas-page {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #efeeea;
+      cursor: grab;
+      user-select: none;
+    }
+    .canvas-page:active { cursor: grabbing; }
+
+    .canvas-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 2200px;
+      height: 920px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .training-panel {
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 320px;
+      background: #fff;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+      overflow-y: auto;
+    }
+
+    .panel-head {
+      padding: 16px 16px 8px;
+      flex-shrink: 0;
+    }
+    .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .panel-head h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control {
+      display: grid;
+      gap: 7px;
+    }
+
+    .control label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .control label strong {
+      float: right;
+      color: var(--blue);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 18px;
+      margin-top: 3px;
+      appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -6.5px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+    }
+
+    .data-shapes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .shape-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .shape-canvas {
+      width: 100%;
+      aspect-ratio: 1;
+      background: #f4f7f8;
+      border: 2px solid var(--line);
+      border-radius: 4px;
+      cursor: pointer;
+      image-rendering: pixelated;
+    }
+
+    .shape-canvas.active {
+      border-color: var(--green);
+    }
+
+    .shape-label {
+      font-size: 11px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .primary,
+    .secondary,
+    .blue-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      font-weight: 700;
+      border-radius: 4px;
+    }
+    .primary { color: #fff; background: var(--green); }
+    .secondary { color: var(--ink); background: #eef2f4; }
+    .blue-btn { color: #fff; background: var(--blue); }
+    .full { grid-column: 1 / -1; }
+
+    .loss-card {
+      border: 0;
+      border-radius: 5px;
+      padding: 8px 10px;
+      background: #f7f9fa;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .loss-values {
+      display: grid;
+      gap: 3px;
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .loss-values .train {
+      color: var(--muted);
+    }
+
+    .loss-chart {
+      width: 100%;
+      height: 48px;
+      display: block;
+      background: #fff;
+    }
+
+    .formula {
+      padding: 10px 12px;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .formula code {
+      color: var(--blue);
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 700;
+    }
+
+    .gradient-scene {
+      position: absolute;
+      left: 74px;
+      top: 112px;
+      width: 2000px;
+      height: 700px;
+    }
+
+    .features-station {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 180px;
+      z-index: 6;
+    }
+    .features-title { position: absolute; left: 0; top: 16px; width: 100%; }
+    .features-title h4 { margin: 0 0 8px; font-size: 15px; color: var(--ink); }
+    .features-title p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .feature-list { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .feature-item { position: absolute; left: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .feature-item.inactive { opacity: 0.4; }
+    .feature-item.inactive:hover { opacity: 0.7; }
+    .feature-item .f-label { width: 50px; font-size: 14px; text-align: right; color: var(--ink); }
+    .feature-item .f-box { width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 4px; overflow: hidden; }
+    .feature-item.active .f-box { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+    .feature-item .f-canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+    .plot-station {
+      position: absolute;
+      left: 1620px;
+      top: 180px;
+      width: 280px;
+      z-index: 6;
+    }
+
+    .plot-board {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    #plotCanvas {
+      width: 280px;
+      height: 280px;
+      background: #f4f7f8;
+      border-radius: 6px;
+      cursor: crosshair;
+    }
+
+    .plot-legend {
+      display: none;
+    }
+
+    .plot-legend span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .plot-legend .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .plot-legend .dot.blue { background: #2f7fc1; }
+    .plot-legend .dot.orange { background: #e8912d; }
+
+    .network-container {
+      position: absolute;
+      left: 200px;
+      top: 0;
+      width: 1380px;
+      height: 680px;
+    }
+
+    .network-heatmap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .network-svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      overflow: visible;
+    }
+
+    .layer-controls {
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .layer-btn {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      background: #edf2f5;
+      border: 1px solid #d4dde4;
+      border-radius: 4px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .layer-btn:hover {
+      background: #e4eaef;
+    }
+
+    .layer-btn.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .layer-btn.active {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+
+    .hidden-layer-info {
+      display: none; /* Hide old info, we will draw text directly on SVG */
+    }
+
+    /* Class result removed */
+  </style>
+
+  <link rel="stylesheet" href="interactive-theme.css">
+</head>
+
+<body class="canvas-mode canvas-assignment gradient-assignment">
+  <div class="canvas-page" id="canvasPage" aria-label="可缩放梯度训练画布">
+    <div class="canvas-world" id="canvasWorld">
+      <div class="gradient-scene">
+        <div class="features-station">
+          <div class="feature-list" id="featureList"></div>
+        </div>
+        
+        <div class="network-container">
+          <canvas class="network-heatmap" id="networkHeatmap" width="1380" height="680"></canvas>
+          <svg class="network-svg" id="networkSvg" viewBox="0 0 1380 680" role="img" aria-label="神经网络结构图"></svg>
+        </div>
+
+        <div class="plot-station">
+          <div class="plot-board">
+            <canvas class="plot-canvas" id="plotCanvas" width="280" height="280"></canvas>
+            <div class="plot-legend">
+              <span><i class="dot blue"></i>蓝色标签</span>
+              <span><i class="dot orange"></i>橙色标签</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="training-panel">
+    <div class="panel-head">
+      <a href="../index.html">返回课程页</a>
+      <h1>梯度下降与反向传播</h1>
+    </div>
+    <div class="panel-body">
+      <div class="control">
+        <label>数据形状</label>
+        <div class="data-shapes" id="dataShapes">
+          <div class="shape-item">
+            <canvas class="shape-canvas active" data-value="circle" width="280" height="280"></canvas>
+          </div>
+          <div class="shape-item">
+            <canvas class="shape-canvas" data-value="xor" width="280" height="280"></canvas>
+          </div>
+          <div class="shape-item">
+            <canvas class="shape-canvas" data-value="gaussian" width="280" height="280"></canvas>
+          </div>
+          <div class="shape-item">
+            <canvas class="shape-canvas" data-value="spiral" width="280" height="280"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="control">
+        <label>学习率 <strong id="lrLabel">0.05</strong></label>
+        <input id="lrRange" type="range" min="0.01" max="0.3" step="0.01" value="0.05">
+      </div>
+
+      <div class="control">
+        <label>每步样本数 <strong id="batchLabel">16</strong></label>
+        <input id="batchRange" type="range" min="1" max="64" step="1" value="16">
+      </div>
+
+      <div class="button-row">
+        <button class="primary" id="stepBtn">训练一步</button>
+        <button class="blue-btn" id="runBtn">连续训练</button>
+        <button class="secondary full" id="resetModelBtn">重置模型</button>
+      </div>
+
+      <div class="loss-card">
+        <div class="loss-values">
+          <div>Loss <strong id="lossValue">0.693</strong></div>
+          <div class="train">训练步数 <strong id="epochValue">0</strong></div>
+        </div>
+        <canvas class="loss-chart" id="lossCanvas" width="300" height="100"></canvas>
+      </div>
+
+      <div class="formula">
+        <div><code>h₁ = tanh(W₁x + b₁)</code></div>
+        <div><code>h₂ = tanh(W₂h₁ + b₂)</code></div>
+        <div><code>p = sigmoid(W₃h₂ + b₃)</code></div>
+      </div>
+    </div>
+  </aside>
+
+
+  <script>
+    // --- Canvas Pan/Zoom Logic ---
+    const canvasPage = document.getElementById("canvasPage");
+    const canvasWorld = document.getElementById("canvasWorld");
+
+    let canvasState = { x: 410, y: 106, scale: 0.72, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 };
+
+    function applyTransform() {
+      canvasWorld.style.transform = `translate(${canvasState.x}px, ${canvasState.y}px) scale(${canvasState.scale})`;
+    }
+
+    function zoom(delta, clientX, clientY) {
+      const rect = canvasPage.getBoundingClientRect();
+      const cx = clientX != null ? clientX : rect.width / 2;
+      const cy = clientY != null ? clientY : rect.height / 2;
+      const oldScale = canvasState.scale;
+      canvasState.scale = Math.max(0.26, Math.min(1.7, canvasState.scale * delta));
+      const ratio = canvasState.scale / oldScale;
+      canvasState.x = cx - (cx - canvasState.x) * ratio;
+      canvasState.y = cy - (cy - canvasState.y) * ratio;
+      applyTransform();
+    }
+
+    function resetCanvasView() {
+      const reservedUi = window.innerWidth < 760 ? 24 : 392;
+      const availableWidth = Math.max(420, window.innerWidth - reservedUi - 36);
+      canvasState.scale = window.innerWidth < 760
+        ? Math.max(0.34, Math.min(0.48, availableWidth / 2000))
+        : Math.max(0.52, Math.min(0.78, availableWidth / 2000));
+      canvasState.x = window.innerWidth < 760 ? 24 : reservedUi + 18;
+      canvasState.y = window.innerWidth < 760 ? Math.max(250, window.innerHeight * 0.42) : 108;
+      applyTransform();
+    }
+
+    canvasPage.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      zoom(event.deltaY > 0 ? 1 / 1.15 : 1.15, event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvasPage.addEventListener("pointerdown", (event) => {
+      const interactiveTarget = event.target.closest?.("#plotCanvas, .shape-canvas, button, input, select, textarea, a, circle, rect, .feature-item");
+      if (interactiveTarget) return;
+      canvasState.dragging = true;
+      canvasState.startX = event.clientX;
+      canvasState.startY = event.clientY;
+      canvasState.originX = canvasState.x;
+      canvasState.originY = canvasState.y;
+      canvasPage.setPointerCapture(event.pointerId);
+    });
+
+    canvasPage.addEventListener("pointermove", (event) => {
+      if (!canvasState.dragging) return;
+      canvasState.x = canvasState.originX + (event.clientX - canvasState.startX);
+      canvasState.y = canvasState.originY + (event.clientY - canvasState.startY);
+      applyTransform();
+    });
+
+    canvasPage.addEventListener("pointerup", () => canvasState.dragging = false);
+    canvasPage.addEventListener("pointercancel", () => canvasState.dragging = false);
+    
+    resetCanvasView();
+
+    // --- Network Config ---
+    const MAX_LAYERS = 6;
+    const MAX_NEURONS = 8;
+    const MIN_NEURONS = 1;
+
+    // --- Gradient Descent Logic ---
+    const dpr = window.devicePixelRatio || 1;
+    function setupHighRes(canvas, cssWidth, cssHeight, setStyle = true) {
+      const ctx = canvas.getContext("2d");
+      canvas.width = cssWidth * dpr;
+      canvas.height = cssHeight * dpr;
+      if (setStyle) {
+        canvas.style.width = cssWidth + "px";
+        canvas.style.height = cssHeight + "px";
+      }
+      ctx.scale(dpr, dpr);
+      return ctx;
+    }
+
+    const plotCanvas = document.getElementById("plotCanvas");
+    const plotCtx = setupHighRes(plotCanvas, 280, 280);
+    const lossCanvas = document.getElementById("lossCanvas");
+    const lossCtx = setupHighRes(lossCanvas, 300, 100, false);
+    const networkHeatmap = document.getElementById("networkHeatmap");
+    setupHighRes(networkHeatmap, 1380, 680);
+    const networkSvg = document.getElementById("networkSvg");
+    const els = {
+      lrRange: document.getElementById("lrRange"),
+      lrLabel: document.getElementById("lrLabel"),
+      batchRange: document.getElementById("batchRange"),
+      batchLabel: document.getElementById("batchLabel"),
+      stepBtn: document.getElementById("stepBtn"),
+      runBtn: document.getElementById("runBtn"),
+      resetModelBtn: document.getElementById("resetModelBtn"),
+      layerCountLabel: document.getElementById("layerCountLabel"),
+      architectureLabel: document.getElementById("architectureLabel"),
+      lossValue: document.getElementById("lossValue"),
+      epochValue: document.getElementById("epochValue"),
+      addLayerBtn: document.getElementById("addLayerBtn"),
+      removeLayerBtn: document.getElementById("removeLayerBtn"),
+      blueFill: document.getElementById("blueFill"),
+      orangeFill: document.getElementById("orangeFill"),
+      bluePercent: document.getElementById("bluePercent"),
+      orangePercent: document.getElementById("orangePercent"),
+      classResult: document.getElementById("classResult")
+    };
+
+    const FEATURE_DEFS = [
+      { id: 'X1', label: 'X₁', y: 140 },
+      { id: 'X2', label: 'X₂', y: 200 },
+      { id: 'X1_SQ', label: 'X₁²', y: 260 },
+      { id: 'X2_SQ', label: 'X₂²', y: 320 },
+      { id: 'X1_X2', label: 'X₁X₂', y: 380 },
+      { id: 'SIN_X1', label: 'sin(X₁)', y: 440 },
+      { id: 'SIN_X2', label: 'sin(X₂)', y: 500 }
+    ];
+
+    const state = {
+      data: [],
+      hiddenLayers: [4, 6, 6, 2, 2, 2], // 默认6层
+      model: null,
+      epoch: 0,
+      lossHistory: [],
+      selected: null,
+      running: false,
+      selectedLayer: 0, // 当前编辑的隐藏层索引
+      features: ['X1', 'X2']
+    };
+
+    let currentDataset = "spiral";
+    const NETWORK_COLUMN_GAP = 160;
+
+    function normalish() {
+      return (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2;
+    }
+
+    function sigmoid(z) {
+      if (z > 35) return 1;
+      if (z < -35) return 0;
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function architecture() {
+      return [state.features.length, ...state.hiddenLayers, 1];
+    }
+
+    function createLayer(inputSize, outputSize) {
+      const scale = Math.sqrt(2 / (inputSize + outputSize));
+      return {
+        weights: Array.from({ length: outputSize }, () =>
+          Array.from({ length: inputSize }, () => (Math.random() * 2 - 1) * scale * 2)
+        ),
+        biases: Array.from({ length: outputSize }, () => (Math.random() * 2 - 1) * scale * 0.5)
+      };
+    }
+
+    function initModel() {
+      const sizes = architecture();
+      state.model = {
+        layers: sizes.slice(1).map((size, index) => createLayer(sizes[index], size))
+      };
+    }
+
+    function getFeatureValue(featureId, x, y) {
+      switch (featureId) {
+        case 'X1': return x / 3;
+        case 'X2': return y / 3;
+        case 'X1_SQ': return (x / 3) * (x / 3);
+        case 'X2_SQ': return (y / 3) * (y / 3);
+        case 'X1_X2': return (x / 3) * (y / 3);
+        case 'SIN_X1': return Math.sin(x);
+        case 'SIN_X2': return Math.sin(y);
+        default: return 0;
+      }
+    }
+
+    function forward(point) {
+      const input = state.features.map(f => getFeatureValue(f, point.x, point.y));
+      const activations = [input];
+      const zs = [];
+      state.model.layers.forEach((layer, layerIndex) => {
+        const prev = activations[layerIndex];
+        const z = layer.biases.map((bias, neuronIndex) =>
+          bias + layer.weights[neuronIndex].reduce((sum, weight, inputIndex) => sum + weight * prev[inputIndex], 0)
+        );
+        const isOutput = layerIndex === state.model.layers.length - 1;
+        zs.push(z);
+        activations.push(z.map((value) => isOutput ? sigmoid(value) : Math.tanh(value)));
+      });
+      return { activations, zs, output: activations[activations.length - 1][0] };
+    }
+
+    function predict(point) {
+      return forward(point).output;
+    }
+
+    function lossFor(point) {
+      const p = Math.min(0.999, Math.max(0.001, predict(point)));
+      return -(point.label * Math.log(p) + (1 - point.label) * Math.log(1 - p));
+    }
+
+    function fullLoss() {
+      if (!state.data.length || !state.model) return 0;
+      return state.data.reduce((sum, point) => sum + lossFor(point), 0) / state.data.length;
+    }
+
+    function generateData() {
+      const mode = currentDataset;
+      const noise = 0.18;
+      state.data = [];
+
+      if (mode === "circle") {
+        for (let i = 0; i < 200; i++) {
+          const radius = Math.random() < 0.5 ? Math.random() * 1.5 : 2.2 + Math.random() * 1.2;
+          const angle = Math.random() * 2 * Math.PI;
+          const label = radius < 2.0 ? 1 : 0;
+          const x = radius * Math.cos(angle) + normalish() * noise * 0.5;
+          const y = radius * Math.sin(angle) + normalish() * noise * 0.5;
+          state.data.push({ x, y, label });
+        }
+      } else if (mode === "xor") {
+        for (let i = 0; i < 200; i++) {
+          let x = Math.random() * 6 - 3;
+          let y = Math.random() * 6 - 3;
+          // Avoid the exact center to keep clusters distinct
+          if (Math.abs(x) < 0.5) x += x > 0 ? 0.5 : -0.5;
+          if (Math.abs(y) < 0.5) y += y > 0 ? 0.5 : -0.5;
+          const label = x * y > 0 ? 1 : 0;
+          const px = x + normalish() * noise * 0.8;
+          const py = y + normalish() * noise * 0.8;
+          state.data.push({ x: px, y: py, label });
+        }
+      } else if (mode === "gaussian") {
+        for (let i = 0; i < 200; i++) {
+          const label = Math.random() < 0.5 ? 1 : 0;
+          const x = (label === 1 ? 1.5 : -1.5) + normalish() * (1.2 + noise * 1.5);
+          const y = (label === 1 ? -1.5 : 1.5) + normalish() * (1.2 + noise * 1.5);
+          state.data.push({ x, y, label });
+        }
+      } else if (mode === "spiral") {
+        const pointsPerClass = 90;
+        for (let label = 0; label <= 1; label += 1) {
+          for (let i = 0; i < pointsPerClass; i += 1) {
+            const t = 0.45 + (i / (pointsPerClass - 1)) * Math.PI * 3.55;
+            const radius = 0.18 + (i / (pointsPerClass - 1)) * 3.0;
+            const x = Math.cos(t + label * Math.PI) * radius + normalish() * noise * 1.4;
+            const y = Math.sin(t + label * Math.PI) * radius + normalish() * noise * 1.4;
+            state.data.push({ x, y, label });
+          }
+        }
+      }
+
+      state.selected = state.data[Math.floor(state.data.length / 2)];
+    }
+
+    function trainStep(shouldRender = true) {
+      const batchSize = Number(els.batchRange.value);
+      const grads = state.model.layers.map((layer) => ({
+        weights: layer.weights.map((row) => row.map(() => 0)),
+        biases: layer.biases.map(() => 0)
+      }));
+
+      for (let i = 0; i < batchSize; i += 1) {
+        const point = state.data[Math.floor(Math.random() * state.data.length)];
+        const result = forward(point);
+        const layerCount = state.model.layers.length;
+        const deltas = Array.from({ length: layerCount });
+        deltas[layerCount - 1] = [result.output - point.label];
+
+        for (let layerIndex = layerCount - 2; layerIndex >= 0; layerIndex -= 1) {
+          const currentActivations = result.activations[layerIndex + 1];
+          const nextLayer = state.model.layers[layerIndex + 1];
+          deltas[layerIndex] = currentActivations.map((activation, neuronIndex) => {
+            const downstream = deltas[layerIndex + 1].reduce((sum, nextDelta, nextNeuron) =>
+              sum + nextLayer.weights[nextNeuron][neuronIndex] * nextDelta, 0
+            );
+            return downstream * (1 - activation * activation);
+          });
+        }
+
+        grads.forEach((layerGrad, layerIndex) => {
+          const prevActivations = result.activations[layerIndex];
+          deltas[layerIndex].forEach((delta, neuronIndex) => {
+            layerGrad.biases[neuronIndex] += delta;
+            prevActivations.forEach((activation, inputIndex) => {
+              layerGrad.weights[neuronIndex][inputIndex] += delta * activation;
+            });
+          });
+        });
+      }
+
+      const lr = Number(els.lrRange.value);
+      state.model.layers.forEach((layer, layerIndex) => {
+        layer.biases = layer.biases.map((bias, neuronIndex) =>
+          bias - lr * grads[layerIndex].biases[neuronIndex] / batchSize
+        );
+        layer.weights = layer.weights.map((row, neuronIndex) =>
+          row.map((weight, inputIndex) =>
+            weight - lr * grads[layerIndex].weights[neuronIndex][inputIndex] / batchSize
+          )
+        );
+      });
+
+      state.epoch += 1;
+      state.lossHistory.push(fullLoss());
+      if (state.lossHistory.length > 140) state.lossHistory.shift();
+      if (shouldRender) render();
+    }
+
+    function toCanvas(point) {
+      const w = 280;
+      const h = 280;
+      return {
+        x: ((point.x + 3.4) / 6.8) * w,
+        y: h - ((point.y + 3.4) / 6.8) * h
+      };
+    }
+
+    function fromCanvasCoord(x, y) {
+      return {
+        x: (x / 280) * 6.8 - 3.4,
+        y: ((280 - y) / 280) * 6.8 - 3.4
+      };
+    }
+
+    function drawPlot() {
+      const w = 280;
+      const h = 280;
+      plotCtx.clearRect(0, 0, w, h);
+
+      if (!state.model || state.data.length === 0) return;
+
+      const res = 70;
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = res;
+      tempCanvas.height = res;
+      const tCtx = tempCanvas.getContext("2d");
+      const imgData = tCtx.createImageData(res, res);
+
+      const points = [];
+      for (let gy = 0; gy < res; gy++) {
+        for (let gx = 0; gx < res; gx++) {
+          const px = (gx / (res - 1)) * w;
+          const py = (gy / (res - 1)) * h;
+          points.push(fromCanvasCoord(px, py));
+        }
+      }
+
+      const inputActs = state.features.map(f => new Float32Array(res * res));
+      points.forEach((pt, idx) => {
+        const vals = state.features.map(f => getFeatureValue(f, pt.x, pt.y));
+        vals.forEach((v, i) => inputActs[i][idx] = v);
+      });
+
+      let currentActs = inputActs;
+      state.model.layers.forEach((layer, layerIndex) => {
+        const isOutput = layerIndex === state.model.layers.length - 1;
+        const nextActs = layer.biases.map(() => new Float32Array(res * res));
+        for (let neuronIndex = 0; neuronIndex < layer.biases.length; neuronIndex++) {
+          const bias = layer.biases[neuronIndex];
+          const weights = layer.weights[neuronIndex];
+          for (let pIndex = 0; pIndex < res * res; pIndex++) {
+            let z = bias;
+            for (let i = 0; i < currentActs.length; i++) {
+              z += weights[i] * currentActs[i][pIndex];
+            }
+            nextActs[neuronIndex][pIndex] = isOutput ? sigmoid(z) : Math.tanh(z);
+          }
+        }
+        currentActs = nextActs;
+      });
+
+      const outputProbs = currentActs[0];
+
+      for (let i = 0; i < res * res; i++) {
+        const p = outputProbs[i];
+        let r, g, b;
+        if (p >= 0.5) {
+          r = Math.round(244 - p * 120);
+          g = Math.round(226 - p * 38);
+          b = 246;
+        } else {
+          r = 255;
+          g = Math.round(238 - (1 - p) * 85);
+          b = Math.round(158 - (1 - p) * 42);
+        }
+        const idx = i * 4;
+        imgData.data[idx] = r;
+        imgData.data[idx+1] = g;
+        imgData.data[idx+2] = b;
+        imgData.data[idx+3] = 255;
+      }
+
+      tCtx.putImageData(imgData, 0, 0);
+
+      plotCtx.save();
+      plotCtx.imageSmoothingEnabled = true;
+      plotCtx.drawImage(tempCanvas, 0, 0, w, h);
+      plotCtx.restore();
+
+      plotCtx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+      plotCtx.lineWidth = 1;
+      plotCtx.beginPath();
+      for (let i = -3; i <= 3; i += 1) {
+        const a = toCanvas({ x: i, y: -3.4 });
+        const b = toCanvas({ x: i, y: 3.4 });
+        plotCtx.moveTo(a.x, a.y);
+        plotCtx.lineTo(b.x, b.y);
+        const c = toCanvas({ x: -3.4, y: i });
+        const d = toCanvas({ x: 3.4, y: i });
+        plotCtx.moveTo(c.x, c.y);
+        plotCtx.lineTo(d.x, d.y);
+      }
+      plotCtx.stroke();
+
+      state.data.forEach((point) => {
+        const pos = toCanvas(point);
+        const selected = point === state.selected;
+        plotCtx.beginPath();
+        plotCtx.arc(pos.x, pos.y, selected ? 6 : 4, 0, Math.PI * 2);
+        plotCtx.fillStyle = point.label ? "#2f7fc1" : "#e8912d";
+        plotCtx.fill();
+        plotCtx.lineWidth = selected ? 2.5 : 1.2;
+        plotCtx.strokeStyle = "#fff";
+        plotCtx.stroke();
+      });
+    }
+
+    function drawLoss() {
+      const w = 300;
+      const h = 100;
+      lossCtx.clearRect(0, 0, w, h);
+      lossCtx.fillStyle = "#fff";
+      lossCtx.fillRect(0, 0, w, h);
+      lossCtx.strokeStyle = "#d8e0e6";
+      lossCtx.lineWidth = 1;
+      for (let i = 1; i < 4; i += 1) {
+        const y = (h / 4) * i;
+        lossCtx.beginPath();
+        lossCtx.moveTo(10, y);
+        lossCtx.lineTo(w - 10, y);
+        lossCtx.stroke();
+      }
+      const values = state.lossHistory;
+      if (values.length < 2) return;
+      const max = Math.max(0.7, ...values);
+      const min = Math.min(...values, 0.02);
+      lossCtx.strokeStyle = "#17685d";
+      lossCtx.lineWidth = 2;
+      lossCtx.beginPath();
+      values.forEach((value, index) => {
+        const x = 12 + (index / (values.length - 1)) * (w - 24);
+        const y = h - 12 - ((value - min) / (max - min || 1)) * (h - 24);
+        if (index === 0) lossCtx.moveTo(x, y);
+        else lossCtx.lineTo(x, y);
+      });
+      lossCtx.stroke();
+    }
+
+    function drawNetworkHeatmap(layersPositions) {
+      const heatmapCanvas = document.getElementById("networkHeatmap");
+      const ctx = heatmapCanvas.getContext("2d");
+      const w = 1380;
+      const h = 680;
+      ctx.clearRect(0, 0, w, h);
+
+      const gridSize = 20;
+      const points = [];
+      for(let gy = 0; gy < gridSize; gy++) {
+        for(let gx = 0; gx < gridSize; gx++) {
+          const px = 22 + (gx / (gridSize-1)) * (280 - 44);
+          const py = 22 + (gy / (gridSize-1)) * (280 - 44);
+          points.push(fromCanvasCoord(px, py));
+        }
+      }
+
+      const layerActivations = state.model.layers.map(layer => layer.biases.map(() => new Float32Array(gridSize * gridSize)));
+      const inputActivations = state.features.map(() => new Float32Array(gridSize * gridSize));
+
+      points.forEach((point, pIndex) => {
+        const input = state.features.map(f => getFeatureValue(f, point.x, point.y));
+        input.forEach((val, ni) => inputActivations[ni][pIndex] = val);
+
+        let currentActs = input;
+        state.model.layers.forEach((layer, layerIndex) => {
+          const isOutput = layerIndex === state.model.layers.length - 1;
+          const nextActs = layer.biases.map((bias, neuronIndex) => {
+            let z = bias;
+            for(let i=0; i<currentActs.length; i++) {
+              z += layer.weights[neuronIndex][i] * currentActs[i];
+            }
+            const act = isOutput ? sigmoid(z) : Math.tanh(z);
+            layerActivations[layerIndex][neuronIndex][pIndex] = act;
+            return act;
+          });
+          currentActs = nextActs;
+        });
+      });
+
+      function renderMiniHeatmap(node, acts, isOutput) {
+        const imgData = ctx.createImageData(gridSize, gridSize);
+        for(let i=0; i<acts.length; i++) {
+          const p = acts[i];
+          const offset = i * 4;
+          let r, g, b;
+          if (isOutput) {
+             if (p >= 0.5) {
+               r = Math.round(244 - p * 120); g = Math.round(226 - p * 38); b = 246;
+             } else {
+               r = 255; g = Math.round(238 - (1 - p) * 85); b = Math.round(158 - (1 - p) * 42);
+             }
+          } else {
+             const t = (p + 1) / 2;
+             if (t >= 0.5) {
+               r = Math.round(244 - t * 120); g = Math.round(226 - t * 38); b = 246;
+             } else {
+               r = 255; g = Math.round(238 - (1 - t) * 85); b = Math.round(158 - (1 - t) * 42);
+             }
+          }
+          imgData.data[offset] = r;
+          imgData.data[offset+1] = g;
+          imgData.data[offset+2] = b;
+          imgData.data[offset+3] = 255;
+        }
+        
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = gridSize;
+        tempCanvas.height = gridSize;
+        tempCanvas.getContext("2d").putImageData(imgData, 0, 0);
+        
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.beginPath();
+        ctx.roundRect(node.x, node.y, node.w, node.h, 4);
+        ctx.clip();
+        ctx.drawImage(tempCanvas, node.x, node.y, node.w, node.h);
+        ctx.restore();
+      }
+
+      // Input node rendering handled by renderFeatures HTML
+      state.hiddenLayers.forEach((count, li) => {
+        layersPositions[li+1].forEach((node, ni) => renderMiniHeatmap(node, layerActivations[li][ni], false));
+      });
+      layersPositions[layersPositions.length-1].forEach((node, ni) => {
+        renderMiniHeatmap(node, layerActivations[layerActivations.length-1][ni], true);
+      });
+    }
+
+    function drawNetwork() {
+      const ns = "http://www.w3.org/2000/svg";
+      networkSvg.innerHTML = "";
+      
+      const point = state.selected || state.data[0];
+      const result = point ? forward(point) : null;
+      const outputProb = result ? result.output : 0.5;
+
+      const hiddenLayersCount = state.hiddenLayers.length;
+      const totalGaps = hiddenLayersCount + 1;
+      const startX = -94;
+      const endX = 1420;
+      const layerGap = (endX - startX) / totalGaps;
+      
+      const hiddenPositions = [];
+      state.hiddenLayers.forEach((count, li) => {
+        const x = startX + (li + 1) * layerGap;
+        const spacing = count === 1 ? 0 : Math.min(42, 440 / Math.max(1, count - 1));
+        const startY = 320 - spacing * (count - 1) / 2;
+        const nodes = Array.from({ length: count }, (_, i) => ({
+          x, y: startY + spacing * i, w: 34, h: 34, index: i
+        }));
+        hiddenPositions.push(nodes);
+      });
+      
+      const outputPositions = [{ x: endX, y: 320, w: 0, h: 0, index: 0 }];
+      
+      const inputNodes = state.features.map(fId => {
+        const def = FEATURE_DEFS.find(d => d.id === fId);
+        return { x: startX, y: def.y, w: 0, h: 0, id: fId };
+      });
+      
+      const allPositions = [inputNodes, ...hiddenPositions, outputPositions];
+
+      drawNetworkHeatmap(allPositions);
+
+      function drawText(text, x, y, size, color, weight, anchor = "middle") {
+        const t = document.createElementNS(ns, "text");
+        t.setAttribute("x", String(x));
+        t.setAttribute("y", String(y));
+        t.setAttribute("text-anchor", anchor);
+        t.setAttribute("font-size", String(size));
+        t.setAttribute("font-weight", weight);
+        t.setAttribute("fill", color);
+        t.textContent = text;
+        networkSvg.appendChild(t);
+      }
+
+      state.model.layers.forEach((layer, li) => {
+        const fromNodes = allPositions[li];
+        const toNodes = allPositions[li + 1];
+        fromNodes.forEach((fn, fi) => {
+          toNodes.forEach((tn, ti) => {
+            const weight = layer.weights[ti][fi];
+            const absW = Math.abs(weight);
+            const path = document.createElementNS(ns, "path");
+            const x1 = fn.x + fn.w;
+            const y1 = fn.y + fn.h / 2;
+            const x2 = tn.x;
+            const y2 = tn.y + tn.h / 2;
+            const cx1 = x1 + (x2 - x1) * 0.4;
+            const cy1 = y1;
+            const cx2 = x2 - (x2 - x1) * 0.4;
+            const cy2 = y2;
+            
+            path.setAttribute("d", `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`);
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", weight >= 0 ? "#2d8cc4" : "#ee922d");
+            path.setAttribute("stroke-width", String(0.25 + Math.min(6, absW * 4)));
+            path.setAttribute("opacity", String(0.1 + Math.min(0.8, absW * 1.5)));
+            if (weight < 0) {
+              path.setAttribute("stroke-dasharray", "4, 3");
+            }
+            networkSvg.insertBefore(path, networkSvg.firstChild);
+          });
+        });
+      });
+
+      allPositions.forEach((nodes, li) => {
+        if (li === 0) return; // Skip input nodes drawing in SVG
+        if (li === allPositions.length - 1) return; // Skip output node
+        
+        const nodeX = nodes[0].x + 17;
+        
+        if (li > 0 && li < allPositions.length - 1) {
+          const layerIndex = li - 1;
+          const btnY = 50;
+
+          drawText(`隐藏${layerIndex+1}`, nodeX, 35, 14, "#172026", "700");
+          drawText(`${state.hiddenLayers[layerIndex]} neurons`, nodeX, btnY + 24, 12, "#66737d", "400");
+          
+          const minusBtn = document.createElementNS(ns, "circle");
+          minusBtn.setAttribute("cx", String(nodeX - 20));
+          minusBtn.setAttribute("cy", String(btnY));
+          minusBtn.setAttribute("r", "11");
+          minusBtn.setAttribute("fill", state.hiddenLayers[layerIndex] <= MIN_NEURONS ? "#edf2f5" : "#edf2f5");
+          minusBtn.setAttribute("stroke", state.hiddenLayers[layerIndex] <= MIN_NEURONS ? "#d4dde4" : "#d4dde4");
+          minusBtn.setAttribute("stroke-width", "1");
+          networkSvg.appendChild(minusBtn);
+          drawText("−", nodeX - 20, btnY + 4, 14, state.hiddenLayers[layerIndex] <= MIN_NEURONS ? "#ccc" : "#66737d", "700", "middle");
+
+          const minusHitbox = document.createElementNS(ns, "circle");
+          minusHitbox.setAttribute("cx", String(nodeX - 20));
+          minusHitbox.setAttribute("cy", String(btnY));
+          minusHitbox.setAttribute("r", "20");
+          minusHitbox.setAttribute("fill", "transparent");
+          minusHitbox.style.cursor = state.hiddenLayers[layerIndex] <= MIN_NEURONS ? "not-allowed" : "pointer";
+          minusHitbox.addEventListener("pointerdown", () => {
+            if (state.hiddenLayers[layerIndex] > MIN_NEURONS) {
+              state.hiddenLayers[layerIndex]--;
+              initModel();
+              render();
+            }
+          });
+          networkSvg.appendChild(minusHitbox);
+
+          const plusBtn = document.createElementNS(ns, "circle");
+          plusBtn.setAttribute("cx", String(nodeX + 20));
+          plusBtn.setAttribute("cy", String(btnY));
+          plusBtn.setAttribute("r", "11");
+          plusBtn.setAttribute("fill", state.hiddenLayers[layerIndex] >= MAX_NEURONS ? "#edf2f5" : "#edf2f5");
+          plusBtn.setAttribute("stroke", state.hiddenLayers[layerIndex] >= MAX_NEURONS ? "#d4dde4" : "#d4dde4");
+          plusBtn.setAttribute("stroke-width", "1");
+          networkSvg.appendChild(plusBtn);
+          drawText("+", nodeX + 20, btnY + 4, 14, state.hiddenLayers[layerIndex] >= MAX_NEURONS ? "#ccc" : "#176f63", "700", "middle");
+
+          const plusHitbox = document.createElementNS(ns, "circle");
+          plusHitbox.setAttribute("cx", String(nodeX + 20));
+          plusHitbox.setAttribute("cy", String(btnY));
+          plusHitbox.setAttribute("r", "20");
+          plusHitbox.setAttribute("fill", "transparent");
+          plusHitbox.style.cursor = state.hiddenLayers[layerIndex] >= MAX_NEURONS ? "not-allowed" : "pointer";
+          plusHitbox.addEventListener("pointerdown", () => {
+            if (state.hiddenLayers[layerIndex] < MAX_NEURONS) {
+              state.hiddenLayers[layerIndex]++;
+              initModel();
+              render();
+            }
+          });
+          networkSvg.appendChild(plusHitbox);
+          networkSvg.appendChild(plusHitbox);
+        }
+
+        nodes.forEach((node, ni) => {
+          const rect = document.createElementNS(ns, "rect");
+          rect.setAttribute("x", String(node.x));
+          rect.setAttribute("y", String(node.y));
+          rect.setAttribute("width", String(node.w));
+          rect.setAttribute("height", String(node.h));
+          rect.setAttribute("rx", "4");
+          rect.setAttribute("fill", "transparent");
+          rect.setAttribute("stroke", "#172026");
+          rect.setAttribute("stroke-width", "1.5");
+          
+          if (li > 0 && li < allPositions.length - 1) {
+            rect.style.cursor = "pointer";
+            rect.addEventListener("pointerdown", () => {
+              state.selectedLayer = li - 1;
+              render();
+            });
+          }
+          networkSvg.appendChild(rect);
+        });
+      });
+      
+      const layerCtrlX = startX + (endX - startX) / 2;
+      drawText(`${state.hiddenLayers.length} HIDDEN LAYERS`, layerCtrlX, -5, 14, "#66737d", "700");
+      
+      const layerMinusBtn = document.createElementNS(ns, "circle");
+      layerMinusBtn.setAttribute("cx", String(layerCtrlX - 84));
+      layerMinusBtn.setAttribute("cy", "-9");
+      layerMinusBtn.setAttribute("r", "12");
+      layerMinusBtn.setAttribute("fill", state.hiddenLayers.length <= 1 ? "#edf2f5" : "#edf2f5");
+      layerMinusBtn.setAttribute("stroke", state.hiddenLayers.length <= 1 ? "#d4dde4" : "#d4dde4");
+      layerMinusBtn.setAttribute("stroke-width", "1");
+      networkSvg.appendChild(layerMinusBtn);
+      drawText("−", layerCtrlX - 84, -4, 16, state.hiddenLayers.length <= 1 ? "#ccc" : "#66737d", "700", "middle");
+
+      const layerMinusHitbox = document.createElementNS(ns, "circle");
+      layerMinusHitbox.setAttribute("cx", String(layerCtrlX - 84));
+      layerMinusHitbox.setAttribute("cy", "-9");
+      layerMinusHitbox.setAttribute("r", "20");
+      layerMinusHitbox.setAttribute("fill", "transparent");
+      layerMinusHitbox.style.cursor = state.hiddenLayers.length <= 1 ? "not-allowed" : "pointer";
+      layerMinusHitbox.addEventListener("pointerdown", () => {
+        if (state.hiddenLayers.length > 1) {
+          state.hiddenLayers.pop();
+          state.selectedLayer = Math.min(state.selectedLayer, state.hiddenLayers.length - 1);
+          initModel();
+          state.epoch = 0;
+          state.lossHistory = [fullLoss()];
+          render();
+        }
+      });
+      networkSvg.appendChild(layerMinusHitbox);
+
+      const layerPlusBtn = document.createElementNS(ns, "circle");
+      layerPlusBtn.setAttribute("cx", String(layerCtrlX - 116));
+      layerPlusBtn.setAttribute("cy", "-9");
+      layerPlusBtn.setAttribute("r", "12");
+      layerPlusBtn.setAttribute("fill", state.hiddenLayers.length >= MAX_LAYERS ? "#edf2f5" : "#edf2f5");
+      layerPlusBtn.setAttribute("stroke", state.hiddenLayers.length >= MAX_LAYERS ? "#d4dde4" : "#d4dde4");
+      layerPlusBtn.setAttribute("stroke-width", "1");
+      networkSvg.appendChild(layerPlusBtn);
+      drawText("+", layerCtrlX - 116, -4, 16, state.hiddenLayers.length >= MAX_LAYERS ? "#ccc" : "#176f63", "700", "middle");
+
+      const layerPlusHitbox = document.createElementNS(ns, "circle");
+      layerPlusHitbox.setAttribute("cx", String(layerCtrlX - 116));
+      layerPlusHitbox.setAttribute("cy", "-9");
+      layerPlusHitbox.setAttribute("r", "20");
+      layerPlusHitbox.setAttribute("fill", "transparent");
+      layerPlusHitbox.style.cursor = state.hiddenLayers.length >= MAX_LAYERS ? "not-allowed" : "pointer";
+      layerPlusHitbox.addEventListener("pointerdown", () => {
+        if (state.hiddenLayers.length < MAX_LAYERS) {
+          state.hiddenLayers.push(4); // Default to 4 neurons
+          initModel();
+          state.epoch = 0;
+          state.lossHistory = [fullLoss()];
+          render();
+        }
+      });
+      networkSvg.appendChild(layerPlusHitbox);
+    }
+
+    function render() {
+      const loss = fullLoss();
+      els.lrLabel.textContent = Number(els.lrRange.value).toFixed(2);
+      els.batchLabel.textContent = els.batchRange.value;
+      els.lossValue.textContent = loss.toFixed(3);
+      els.epochValue.textContent = String(state.epoch).padStart(5, '0');
+
+      drawPlot();
+      drawLoss();
+      drawNetwork();
+    }
+
+    function setRunning(next) {
+      state.running = next;
+      els.runBtn.textContent = next ? "暂停训练" : "连续训练";
+      if (!next) return;
+      const tick = () => {
+        if (!state.running) return;
+        for (let i = 0; i < 4; i += 1) trainStep(false);
+        render();
+        window.setTimeout(tick, 80);
+      };
+      tick();
+    }
+
+    // 绘制形状预览
+    function drawShapePreview(canvas, mode) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = "#f4f7f8";
+      ctx.fillRect(0, 0, w, h);
+
+      const tempData = [];
+      const noise = 0.18;
+
+      if (mode === "circle") {
+        for (let i = 0; i < 80; i++) {
+          const radius = Math.random() < 0.5 ? Math.random() * 1.5 : 2.2 + Math.random() * 1.2;
+          const angle = Math.random() * 2 * Math.PI;
+          const label = radius < 2.0 ? 1 : 0;
+          const x = radius * Math.cos(angle) + normalish() * noise * 0.5;
+          const y = radius * Math.sin(angle) + normalish() * noise * 0.5;
+          tempData.push({ x, y, label });
+        }
+      } else if (mode === "xor") {
+        for (let i = 0; i < 80; i++) {
+          let x = Math.random() * 6 - 3;
+          let y = Math.random() * 6 - 3;
+          if (Math.abs(x) < 0.5) x += x > 0 ? 0.5 : -0.5;
+          if (Math.abs(y) < 0.5) y += y > 0 ? 0.5 : -0.5;
+          const label = x * y > 0 ? 1 : 0;
+          const px = x + normalish() * noise * 0.8;
+          const py = y + normalish() * noise * 0.8;
+          tempData.push({ x: px, y: py, label });
+        }
+      } else if (mode === "gaussian") {
+        for (let i = 0; i < 80; i++) {
+          const label = Math.random() < 0.5 ? 1 : 0;
+          const x = (label === 1 ? 1.5 : -1.5) + normalish() * (1.2 + noise * 1.5);
+          const y = (label === 1 ? -1.5 : 1.5) + normalish() * (1.2 + noise * 1.5);
+          tempData.push({ x, y, label });
+        }
+      } else if (mode === "spiral") {
+        const pointsPerClass = 40;
+        for (let label = 0; label <= 1; label += 1) {
+          for (let i = 0; i < pointsPerClass; i += 1) {
+            const t = 0.45 + (i / (pointsPerClass - 1)) * Math.PI * 3.55;
+            const radius = 0.18 + (i / (pointsPerClass - 1)) * 3.0;
+            const x = Math.cos(t + label * Math.PI) * radius + normalish() * noise * 1.4;
+            const y = Math.sin(t + label * Math.PI) * radius + normalish() * noise * 1.4;
+            tempData.push({ x, y, label });
+          }
+        }
+      }
+
+      const pad = 16;
+      tempData.forEach(point => {
+        const px = pad + ((point.x + 3.4) / 6.8) * (w - pad * 2);
+        const py = h - pad - ((point.y + 3.4) / 6.8) * (h - pad * 2);
+        ctx.fillStyle = point.label ? "#2f7fc1" : "#e8912d";
+        ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+      });
+    }
+
+    function initShapePreviews() {
+      document.querySelectorAll(".shape-canvas").forEach(canvas => {
+        drawShapePreview(canvas, canvas.dataset.value);
+      });
+    }
+
+    function setDataset(value) {
+      currentDataset = value;
+      document.querySelectorAll(".shape-canvas").forEach(canvas => {
+        canvas.classList.toggle("active", canvas.dataset.value === value);
+      });
+      generateData();
+      initModel();
+      state.epoch = 0;
+      state.lossHistory = [fullLoss()];
+      render();
+    }
+
+    function renderFeatures() {
+      const list = document.getElementById("featureList");
+      list.innerHTML = "";
+      FEATURE_DEFS.forEach(f => {
+        const item = document.createElement("div");
+        item.style.top = `${f.y - 22}px`;
+        item.className = "feature-item " + (state.features.includes(f.id) ? "active" : "inactive");
+        
+        const label = document.createElement("div");
+        label.className = "f-label";
+        label.textContent = f.label;
+        
+        const box = document.createElement("div");
+        box.className = "f-box";
+        
+        const canvas = document.createElement("canvas");
+        canvas.className = "f-canvas";
+        canvas.width = 20; canvas.height = 20;
+        box.appendChild(canvas);
+        
+        item.appendChild(label);
+        item.appendChild(box);
+        
+        const ctx = canvas.getContext("2d");
+        const imgData = ctx.createImageData(20, 20);
+        for(let gy = 0; gy < 20; gy++) {
+          for(let gx = 0; gx < 20; gx++) {
+            const px = 22 + (gx / 19) * (280 - 44);
+            const py = 22 + (gy / 19) * (280 - 44);
+            const pt = fromCanvasCoord(px, py);
+            const val = getFeatureValue(f.id, pt.x, pt.y);
+            const t = Math.max(0, Math.min(1, (val + 1) / 2));
+            let r, g, b;
+            if (t >= 0.5) {
+              r = Math.round(244 - t * 120); g = Math.round(226 - t * 38); b = 246;
+            } else {
+              r = 255; g = Math.round(238 - (1 - t) * 85); b = Math.round(158 - (1 - t) * 42);
+            }
+            const offset = (gy * 20 + gx) * 4;
+            imgData.data[offset] = r;
+            imgData.data[offset+1] = g;
+            imgData.data[offset+2] = b;
+            imgData.data[offset+3] = 255;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        item.addEventListener("click", () => {
+          if (state.features.includes(f.id)) {
+            if (state.features.length > 1) { 
+              state.features = state.features.filter(id => id !== f.id);
+            }
+          } else {
+            state.features.push(f.id);
+          }
+          state.features.sort((a, b) => FEATURE_DEFS.findIndex(x => x.id === a) - FEATURE_DEFS.findIndex(x => x.id === b));
+          initModel();
+          state.epoch = 0;
+          state.lossHistory = [fullLoss()];
+          renderFeatures();
+          render();
+        });
+        
+        list.appendChild(item);
+      });
+    }
+
+    // 事件监听
+    plotCanvas.addEventListener("click", (event) => {
+      const rect = plotCanvas.getBoundingClientRect();
+      const click = fromCanvasCoord(
+        event.clientX * plotCanvas.width / rect.width,
+        event.clientY * plotCanvas.height / rect.height
+      );
+      let best = null;
+      let bestDist = Infinity;
+      state.data.forEach(point => {
+        const dist = (point.x - click.x) ** 2 + (point.y - click.y) ** 2;
+        if (dist < bestDist) { bestDist = dist; best = point; }
+      });
+      if (best && bestDist < 1) {
+        state.selected = best;
+        render();
+      }
+    });
+
+    document.querySelectorAll(".shape-canvas").forEach(canvas => {
+      canvas.addEventListener("click", () => setDataset(canvas.dataset.value));
+    });
+
+    els.stepBtn.addEventListener("click", () => trainStep());
+    els.runBtn.addEventListener("click", () => setRunning(!state.running));
+    els.resetModelBtn.addEventListener("click", () => {
+      initModel();
+      state.epoch = 0;
+      state.lossHistory = [fullLoss()];
+      render();
+    });
+    els.lrRange.addEventListener("input", () => els.lrLabel.textContent = Number(els.lrRange.value).toFixed(2));
+    els.batchRange.addEventListener("input", () => els.batchLabel.textContent = els.batchRange.value);
+
+    // 初始化
+    initShapePreviews();
+    generateData();
+    initModel();
+    renderFeatures();
+    state.lossHistory = [fullLoss()];
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+ "label": "az512-tett-r1",
+ "frames": 134,
+ "rtt_p50": 58.576000010361895,
+ "rtt_p95": 85.7393000042066,
+ "server_total_p50": 45.8,
+ "breakdown": {
+  "decode": 2.4,
+  "pillar": 13.6,
+  "prep": 3.3,
+  "forward": 14.4,
+  "post": 0.5,
+  "occ_gate": 10.1
+ },
+ "miou": 0.6678,
+ "iou": {
+  "free": 0.9827,
+  "vehicle": 0.8647,
+  "motorcycle": 0.5884,
+  "pedestrian": 0.3171,
+  "lane_dashed": 0.5957,
+  "lane_solid": 0.7732,
+  "traffic_light": 0.579,
+  "structure": 0.7472,
+  "vegetation": 0.5622
+ }
+}

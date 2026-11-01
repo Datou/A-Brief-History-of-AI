@@ -1,0 +1,22 @@
+帧来源：31 个分片 ['hw-9601-highway', 'pd-9101-city', 'pd-9101-town', 'pd-9102-city', 'pd-9102-town', 'pd-9103-city'] ...
+
+=== pillarize 变体：耗时与逐元素等价性 ===
+  基线 max_pts=32              955.9 ms/40 帧
+  max_pts=16               847.7 ms/40 帧 | 与基线逐元素相同 0/40（不同 = 有精度代价）
+  min_pts=2                832.8 ms/40 帧 | 与基线逐元素相同 0/40（不同 = 有精度代价）
+  max_pts=16+min_pts=2     771.1 ms/40 帧 | 与基线逐元素相同 0/40（不同 = 有精度代价）
+Traceback (most recent call last):
+  File "D:\brilliant\capstone\bev-poc\optimize-ab.py", line 178, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "D:\brilliant\capstone\bev-poc\optimize-ab.py", line 145, in main
+    res = run_variant(a.ckpt, a.dir, a.prefix, a.frames, name, env, port, tag)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\brilliant\capstone\bev-poc\optimize-ab.py", line 114, in run_variant
+    return json.load(open(p, encoding="utf-8"))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\doggi\AppData\Local\Programs\Python\Python312\Lib\json\__init__.py", line 293, in load
+    return loads(fp.read(),
+                 ^^^^^^^^^
+  File "<frozen codecs>", line 322, in decode
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xcd in position 20: invalid continuation byte

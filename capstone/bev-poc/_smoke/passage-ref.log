@@ -1,0 +1,9 @@
+分片 te-9401-city  帧数 6  -> _smoke/passage-ref
+LIDAR_COMMON range=60 mountAhead=0.4 channels=128 az=1024
+  帧0 off=0 encodePassage 131 ms | JS sum=3744774 | 与落盘差异格 0 最大差 0
+  帧1 off=393216 encodePassage 188 ms | JS sum=3911337 | 与落盘差异格 0 最大差 0
+  帧2 off=786432 encodePassage 188 ms | JS sum=3684141 | 与落盘差异格 0 最大差 0
+  帧3 off=1179648 encodePassage 164 ms | JS sum=3579997 | 与落盘差异格 0 最大差 0
+  帧4 off=1572864 encodePassage 180 ms | JS sum=3884664 | 与落盘差异格 0 最大差 0
+  帧5 off=1966080 encodePassage 178 ms | JS sum=3750189 | 与落盘差异格 0 最大差 0
+参考图已写 _smoke/passage-ref

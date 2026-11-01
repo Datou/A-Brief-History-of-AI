@@ -1,0 +1,24 @@
+capture.html 就绪，参数: {"out":"data/v4/tr-9001","seeds":[9001],"types":["city"],"frames":75,"mode":"traffic","step":8,"start":40,"imgW":512,"imgH":288,"recv":"http://127.0.0.1:8767","source":"gpu"}
+{
+ "written": 43,
+ "skipped": 20,
+ "msPerFrame": 464.1999999998614,
+ "mb": 14.314043045043945,
+ "breakdown": {
+  "scan": 177.9,
+  "render": 69.1,
+  "read": 17.8,
+  "color": 18.2,
+  "jpeg": 5.8,
+  "post": 22.3,
+  "sync": 1
+ },
+ "source": "gpu",
+ "gpuFrames": 43,
+ "boxFrames": 0,
+ "gpuWarn": null,
+ "logs": [
+  "分片 data/v4/tr-9001-city 完成: 43 帧"
+ ],
+ "wallSec": 20.2
+}

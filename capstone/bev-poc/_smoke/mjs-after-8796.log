@@ -1,0 +1,19 @@
+/health: {"ok":true,"ckpt":"D:\\brilliant\\capstone\\bev-poc\\model\\smoke-v2b.pt","classes":["masked","free","vehicle","motorcycle","pedestrian","lane_line","traffic_light","structure","vegetation"],"params":772907,"dev":"cuda","has_camera":false}
+ OK   /health.classes 与 sensors.js CLASS_NAME 一致
+
+帧数 12  平均往返 137 ms/帧
+ OK   /bev2 响应长度 131072（12/12）
+ OK   /bev 响应长度 65536（12/12）
+
+逐类 IoU（服务输出 vs 分片真值，仅可观测域）:
+  free           0.8606   (真值格 232155)
+  vehicle        0.0000   (真值格 0)
+  motorcycle     0.0000   (真值格 0)
+  pedestrian     0.0000   (真值格 0)
+  lane_line      0.0006   (真值格 11)
+  traffic_light  0.0000   (真值格 0)
+  structure      0.2312   (真值格 4810)
+  vegetation     0.0069   (真值格 25)
+  mIoU(不含 free) = 0.0341
+
+占据混淆矩阵 [gt][pred] = [[229476,25181],[15088,6041]]  准确率 0.8540（可观测域 275786 格）

@@ -1,0 +1,45 @@
+{
+ "ckpt": "model/bev10.pt",
+ "shard": "te-9401-town",
+ "frames": 200,
+ "baseline": {
+  "rtt_p50": 31.544299999950454,
+  "rtt_p95": 44.770400010747835,
+  "fps": 30.504831317059125
+ },
+ "stream": {
+  "n": 200,
+  "dropped": 0,
+  "drop_rate": 0.0,
+  "fps": 2.8753840925494107,
+  "e2e_p50": 60.578125,
+  "e2e_p95": 104.30712890625
+ },
+ "overload": {
+  "n": 300,
+  "dropped": 212,
+  "drop_rate": 0.7066666666666667,
+  "fps": 27.71996572431199,
+  "e2e_p50": 46.057861328125,
+  "e2e_p95": 92.7958984375,
+  "first_half_p50": 48.002685546875,
+  "second_half_p50": 46.031494140625,
+  "rss_before": 1346.5,
+  "rss_after": 1346.9
+ },
+ "breakdown": {
+  "gpu_total": 24.0,
+  "h2d_kb": 320.0,
+  "d2h_kb": 128.0,
+  "transfers": 1.0
+ },
+ "infer_p50": 24.0,
+ "infer_p95": 59.2,
+ "protocol": {
+  "push_202": true,
+  "latest_204": true,
+  "latest_len_ok": true,
+  "bev2_ok": true,
+  "bev_ok": true
+ }
+}

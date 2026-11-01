@@ -1,0 +1,17 @@
+分片 21 个，取前 3 帧做对拍：['pd-9101-city', 'pd-9101-town', 'pd-9102-town', 'pd-9103-city', 'pd-9103-town', 'pd-9104-city', 'pd-9104-town', 'pd-9107-city', 'pd-9107-town', 'pd-9108-town', 'pd-9109-city', 'pd-9109-town', 'pd-9110-city', 'pd-9110-town', 'tr-9001-city', 'tr-9001-town', 'tr-9002-city', 'tr-9003-city', 'tr-9004-town', 'tr-9005-city', 'tr-9008-town']
+分片 pd-9101-city (23 帧) | 网格 0.25 m | step 0.125 m
+  帧 off=        0 回波 121670 | 逐格一致 65536/65536 (100.0000%) | unknown 0.5984 free 0.2216 occupied 0.1800
+      方位列一致性 max|d sin|,|d cos|=2.22e-16 | 端点落格 117043/117043 个落在 occupied 格 (100.0000%，应与 decode_range 逐点同格)
+  帧 off=   393216 回波 109257 | 逐格一致 65536/65536 (100.0000%) | unknown 0.3097 free 0.4530 occupied 0.2373
+      方位列一致性 max|d sin|,|d cos|=2.22e-16 | 端点落格 102935/102935 个落在 occupied 格 (100.0000%，应与 decode_range 逐点同格)
+  帧 off=   786432 回波 109164 | 逐格一致 65536/65536 (100.0000%) | unknown 0.3261 free 0.4424 occupied 0.2315
+      方位列一致性 max|d sin|,|d cos|=2.22e-16 | 端点落格 103120/103120 个落在 occupied 格 (100.0000%，应与 decode_range 逐点同格)
+
+结论：3/3 帧与暴力实现逐格一致 | 辅助断言（方位列一致 + 端点同格）3/3 通过
+耗时：occupancy_from_range 合计 0.075s (24.9 ms/帧) | 暴力参考 292.3s (97423 ms/帧，慢 3913x)
+三类格占比（每帧）：
+  帧0: unknown 0.5984 free 0.2216 occupied 0.1800
+  帧1: unknown 0.3097 free 0.4530 occupied 0.2373
+  帧2: unknown 0.3261 free 0.4424 occupied 0.2315
+  平均: unknown 0.4114 free 0.3723 occupied 0.2163
+PASS

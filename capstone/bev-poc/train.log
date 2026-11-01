@@ -1,0 +1,30 @@
+设备 cuda NVIDIA GeForce RTX 4090
+  data/train: 911 帧
+  data/train2: 383 帧
+训练帧 1294 | 每帧 128x1024 距离图像 + 256x256 标签
+类别计数: {'masked': 6908325, 'free': 6102761, 'vehicle': 24701, 'pedestrian': 255, 'structure': 69947, 'vegetation': 1211}
+观测域内占比: {'free': '98.449%', 'vehicle': '0.398%', 'pedestrian': '0.004%', 'structure': '1.128%', 'vegetation': '0.020%'}
+损失权重: {'masked': 0.0, 'free': 0.451, 'vehicle': 7.085, 'pedestrian': 50.0, 'structure': 4.21, 'vegetation': 31.996}
+参数量 0.772 M | 每轮 161 步
+验证 160 | 测试(自然) 204 | 测试(分层) 213
+epoch 1/18 loss 0.4014 65s
+epoch 2/18 loss 0.0962 128s
+epoch 3/18 loss 0.0563 187s
+epoch 4/18 loss 0.0452 249s | val mIoU 0.2710 veh 0.4929 {'free': 0.573, 'vehicle': 0.4929, 'pedestrian': 0.0559, 'structure': 0.229, 'vegetation': 0.0041}
+epoch 5/18 loss 0.0351 312s
+epoch 6/18 loss 0.0268 373s
+epoch 7/18 loss 0.0244 426s
+epoch 8/18 loss 0.0230 479s | val mIoU 0.3697 veh 0.5828 {'free': 0.8847, 'vehicle': 0.5828, 'pedestrian': 0.2687, 'structure': 0.0127, 'vegetation': 0.0998}
+epoch 9/18 loss 0.0211 539s
+epoch 10/18 loss 0.0205 592s
+epoch 11/18 loss 0.0186 646s
+epoch 12/18 loss 0.0172 699s | val mIoU 0.3733 veh 0.6099 {'free': 0.8488, 'vehicle': 0.6099, 'pedestrian': 0.2727, 'structure': 0.0136, 'vegetation': 0.1217}
+epoch 13/18 loss 0.0160 758s
+epoch 14/18 loss 0.0153 812s
+epoch 15/18 loss 0.0145 865s
+epoch 16/18 loss 0.0139 919s | val mIoU 0.3733 veh 0.7206 {'free': 0.8388, 'vehicle': 0.7206, 'pedestrian': 0.1634, 'structure': 0.0139, 'vegetation': 0.1297}
+epoch 17/18 loss 0.0136 978s
+epoch 18/18 loss 0.0132 1031s | val mIoU 0.4066 veh 0.7159 {'free': 0.8353, 'vehicle': 0.7159, 'pedestrian': 0.3438, 'structure': 0.014, 'vegetation': 0.1242}
+模型已存 model/bev.pt | 训练 1037s | 参数 0.772M
+test_natural: {"frames": 204, "miou": 0.4071, "iou": {"free": 0.8363, "vehicle": 0.6839, "pedestrian": 0.3743, "structure": 0.0156, "vegetation": 0.1252}, "hallucination_rate": 0.74344, "vehicle_object": {"tp": 45, "fp": 12, "fn": 13, "precision": 0.7895, "recall": 0.7759, "f1": 0.7826, "gt_objects": 58, "pred_objects": 57}}
+test_traffic: {"frames": 213, "miou": 0.4173, "iou": {"free": 0.8578, "vehicle": 0.7088, "pedestrian": 0.3653, "structure": 0.0175, "vegetation": 0.1371}, "hallucination_rate": 0.7159, "vehicle_object": {"tp": 237, "fp": 47, "fn": 13, "precision": 0.8345, "recall": 0.948, "f1": 0.8876, "gt_objects": 250, "pred_objects": 284}}

@@ -1,0 +1,39 @@
+模型 D:\brilliant\capstone\bev-poc\model\bev10.pt 已载入 cuda | 参数 0.773M | 输入 128x1024 距离图像 | 类别 10 | 相机分支 无
+监听 127.0.0.1:8908 | 协议 /bev2 = 语义65536+占据65536，/bev = 语义65536
+passage：客户端可只发 range（?pas=0，或 body 里不带 passage 段）——服务端自己算，与 sensors.js 的 encodePassage 逐格相同（check-passage.py：393216 格差异 0，8.4 ms/帧）
+预处理：gpu_prep=on（gpu_prep=on 时每帧 H2D 320 KB / D2H 128 KB，中间不下车）
+推理开关：inference_mode=on | fp16=off | az=1024/1024 | threads=8 | profile=on
+效率开关：occ_fast=on（门控只算证据，默认开、零精度代价） | pillar_pts=32 | pillar_minpts=1 | pillar_sort=stable | decode_f32=on | cudnn_bench=off
+流式循环已就绪：POST /push 提交最新帧，GET /latest?since=<seq> 取结果
+  PROF gpu_total=517.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  518 ms
+  PROF gpu_total=24.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  26 ms
+  PROF gpu_total=24.1 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  25 ms
+  PROF gpu_total=22.5 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  23 ms
+  PROF gpu_total=27.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  29 ms
+  PROF gpu_total=25.8 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  26 ms
+  PROF gpu_total=24.2 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  25 ms
+  PROF gpu_total=24.9 h2d_kb=320.0 d2h_kb=128.0 transfers=1 pas=client
+  /bev2 327680B(cam 0B) -> 131072B  26 ms
+  PROF gpu_total=67.6 h2d_kb=256.0 d2h_kb=128.0 transfers=1 pas=server
+  /bev2 262144B(cam 0B) -> 131072B  69 ms
+  PROF gpu_total=40.0 h2d_kb=256.0 d2h_kb=128.0 transfers=1 pas=server
+  /bev2 262144B(cam 0B) -> 131072B  41 ms
+  PROF gpu_total=41.8 h2d_kb=256.0 d2h_kb=128.0 transfers=1 pas=server
+  /bev2 262144B(cam 0B) -> 131072B  42 ms
+  PROF gpu_total=37.4 h2d_kb=256.0 d2h_kb=128.0 transfers=1 pas=server
+  /bev2 262144B(cam 0B) -> 131072B  38 ms
+  PROF gpu_total=42.3 h2d_kb=256.0 d2h_kb=128.0 transfers=1 pas=server
+  /bev2 262144B(cam 0B) -> 131072B  43 ms
+  PROF gpu_total=103.1 h2d_kb=256.0 d2h_kb=128.0 transfers=1 pas=server
+  /bev2 262144B(cam 0B) -> 131072B  104 ms
+  PROF gpu_total=79.7 h2d_kb=256.0 d2h_kb=128.0 transfers=1 pas=server
+  /bev2 262144B(cam 0B) -> 131072B  80 ms
+  PROF gpu_total=42.3 h2d_kb=256.0 d2h_kb=128.0 transfers=1 pas=server
+  /bev2 262144B(cam 0B) -> 131072B  43 ms

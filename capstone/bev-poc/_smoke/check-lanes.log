@@ -1,0 +1,38 @@
+
+  [PASS] 10 项、顺序与约定一致
+  [PASS] CLASS 常量对齐 (dashed=5 solid=6)
+  [PASS] kind 映射: divider->dashed, edge/median->solid
+  [PASS] 两类确实不同（不是把 9 类改个名字）
+  [PASS] onLaneLine(null) 返回 0（falsy，老布尔调用点不受影响）
+  [PASS] lane_dashed 438 格全部来自 kind="divider"
+  [PASS] lane_solid 915 格全部来自 kind="edge"/"median"
+  [PASS] 无跨类污染（0 格）
+  对拍: 全图 42538 格, 不一致 0 (0.000%)
+  [PASS] 两个车道线类**零**不一致（车道线相关的差异 0 格）
+  [PASS] 折线中点分类正确 117/117（divider->5 / edge,median->6）
+  [PASS] lane_dashed 504 格全部来自 kind="divider"
+  [PASS] lane_solid 1124 格全部来自 kind="edge"/"median"
+  [PASS] 无跨类污染（0 格）
+  对拍: 全图 32571 格, 不一致 0 (0.000%)
+  [PASS] 两个车道线类**零**不一致（车道线相关的差异 0 格）
+  [PASS] 折线中点分类正确 114/114（divider->5 / edge,median->6）
+  [PASS] lane_dashed 351 格全部来自 kind="divider"
+  [PASS] lane_solid 757 格全部来自 kind="edge"/"median"
+  [PASS] 无跨类污染（0 格）
+  对拍: 全图 44689 格, 不一致 0 (0.000%)
+  [PASS] 两个车道线类**零**不一致（车道线相关的差异 0 格）
+  [PASS] 折线中点分类正确 105/105（divider->5 / edge,median->6）
+  [PASS] lane_dashed 296 格全部来自 kind="divider"
+  [PASS] lane_solid 1075 格全部来自 kind="edge"/"median"
+  [PASS] 无跨类污染（0 格）
+  对拍: 全图 65536 格, 不一致 0 (0.000%)
+  [PASS] 两个车道线类**零**不一致（车道线相关的差异 0 格）
+  [PASS] 折线中点分类正确 64/64（divider->5 / edge,median->6）
+=== 汇总（4 个场景，可观测域）===
+  free           94.676%
+  lane_dashed    0.857%
+  lane_solid     2.089%
+两条车道线合计 2.946%（dashed 0.857% / solid 2.089%）
+  [PASS] 两个车道线类在多个世界里都非空
+PASS
+

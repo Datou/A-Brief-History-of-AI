@@ -1,0 +1,3 @@
+帧来源：20 个分片 ['te-9401-city', 'te-9401-town', 'tr-9001-city', 'tr-9001-town', 'tr-9002-city', 'tr-9002-town'] ...
+=== 门控等价性（occupancy_evidence vs occupancy_from_range > 0）===
+  逐格比较 2621440 格，不一致 0 格 -> PASS

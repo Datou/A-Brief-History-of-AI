@@ -1,0 +1,19 @@
+[base-bev9-idle] {"ok": true, "ckpt": "D:\\brilliant\\capstone\\bev-poc\\model\\bev9.pt", "classes": ["masked", "free", "vehicle", "motorcycle", "pedestrian", "lane_line", "traffic_light", "structure", "vegetation"], "params": 772907, "dev": "cuda", "has_camera": false}
+帧池 200 帧（来自 27 个分片），压测 200 次
+
+=== base-bev9-idle | 27 个分片 / 200 独立帧 / 压测 200 次 ===
+端到端往返 ms: p50 121 | p95 159 | p99 179 | min 83 | max 195 | mean 123
+串行吞吐 7.98 帧/s（200 帧共 25.1s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9820 vehicle 0.7796 motorcycle 0.5312 pedestrian 0.5390 lane_dashed 0.5758 lane_solid 0.6570 traffic_light 0.7379 structure 0.6145 vegetation 0.0000
+mIoU(9 类) 0.6019 | 两个车道线类 {'lane_dashed': np.float64(0.5758), 'lane_solid': np.float64(0.657)} | masked 输出格数/帧 21364
+
+服务端耗时拆分（中位数，205 次；服务端 total 中位 112 ms，p95 143）
+  decode        7.0 ms    6.2%
+  pillar       36.8 ms   32.9%
+  prep          4.3 ms    3.8%
+  forward      22.0 ms   19.6%
+  post          0.9 ms    0.8%
+  occ_gate     40.2 ms   35.9%
+  total       112.0 ms  100.0%
+  （端到端 - 服务端 = HTTP/本地回环开销 11 ms/次）
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-base-bev9-idle.json

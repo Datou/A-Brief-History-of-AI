@@ -1,0 +1,22 @@
+
+雷达 ckpt model/smoke-v2b.pt：9 类（含占据头）
+参数量 1.090 M（其中雷达分支 0.773 M 已冻结）| λ_occ 1.0
+占据权重 w[free,occupied]=[1.0, 7.355]（occupied 像素 5404 / free 像素 292302）
+雷达分支集成自检: 与已训模型一致 65533/65536 (100.00%)
+占据目标自检: 与 occupancy_from_range 一致 65536/65536 (100.00%)
+[相机] epoch 1/1 loss 7.1126 depth 3.2713 3s
+[融合] epoch 1/1 loss 4.9560 (occCE 0.4592) 4s
+模型已存 model/smoke-fusion-v2b.pt | 总耗时 4s | 占据缓存命中 16/未命中 10
+  lidar          mIoU 0.0065 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.1911(free 0.349/pos 0.033) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9940
+  camera         mIoU 0.0002 | vehicle IoU 0.0014 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.0000(free 0.000/pos 0.000) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9999
+  front          mIoU 0.1146 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4980(free 0.909/pos 0.086) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9866
+  late           mIoU 0.0065 | vehicle IoU 0.0026 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4980(free 0.909/pos 0.086) | moto gt 3 ped gt 0 | 幻觉(语义) 1.0000
+  front+skewC2   mIoU 0.1146 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4980(free 0.909/pos 0.086) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9865
+  front+skewC6   mIoU 0.1146 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4981(free 0.910/pos 0.086) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9865
+  front+skewL2   mIoU 0.1141 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4888(free 0.911/pos 0.066) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9849
+  front+skewL6   mIoU 0.1128 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4837(free 0.913/pos 0.055) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9848
+  front+skewL12  mIoU 0.1120 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4891(free 0.920/pos 0.058) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9843
+  late+skewL6    mIoU 0.0065 | vehicle IoU 0.0023 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4837(free 0.913/pos 0.055) | moto gt 3 ped gt 0 | 幻觉(语义) 1.0000
+  front+shiftC2  mIoU 0.1146 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4981(free 0.910/pos 0.086) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9865
+  front+shiftC4  mIoU 0.1146 | vehicle IoU 0.0000 | 车辆级 P/R/F1 0.000/0.000/0.000 | occ IoU 0.4980(free 0.910/pos 0.086) | moto gt 3 ped gt 0 | 幻觉(语义) 0.9865
+

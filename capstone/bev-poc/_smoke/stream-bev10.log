@@ -1,0 +1,41 @@
+帧池 300 帧（te-9401-town 起）
+/health {"ok": true, "ckpt": "D:\\brilliant\\capstone\\bev-poc\\model\\bev10.pt", "classes": ["masked", "free", "vehicle", "motorcycle", "pedestrian", "lane_dashed", "lane_solid", "traffic_light", "structure", "vegetation"], "params": 773004, "dev": "cuda", "has_camera": false, "stream": {"seq": 0, "dropped": 0, "lastInferMs": 0.0, "clients": 0, "lastTMs": 0, "lastErr": null, "queued": 0}}
+
+=== ① 基线 /bev2（同步，200 帧）===
+端到端往返 ms: p50 80 | p95 119 | mean 85
+串行吞吐 11.81 帧/s
+
+=== ② 流式 /push+/latest（面板速率：提交 200 帧 @ 3 帧/s）===
+服务端完成推理 200 帧（3.01 帧/s） | 丢掉 0 帧（丢帧率 0.0%） | 槽位 queued=0
+端到端延迟 ms（客户端提交 -> 拿到对应结果）: p50 130 | p95 206 | max 221 | n=200
+服务端侧延迟 ms（服务端收到 -> 客户端拿到，不含提交开销）: p50 110 | p95 187
+
+=== ② 流式 /push+/latest（过载：提交 300 帧 @ 100 帧/s）===
+服务端完成推理 35 帧（9.51 帧/s） | 丢掉 265 帧（丢帧率 88.3%） | 槽位 queued=0
+端到端延迟 ms（客户端提交 -> 拿到对应结果）: p50 111 | p95 187 | max 190 | n=35
+服务端侧延迟 ms（服务端收到 -> 客户端拿到，不含提交开销）: p50 112 | p95 187
+
+=== ③ 过载对照（关键：延迟不随时间增长）===
+提交 300 帧，服务端只算了 35 帧（9.51 帧/s），丢掉 265 帧 = 88.3%
+槽位容量验证：/health queued=0（必须 <= 1，队列不存在） | dropped 单调增 0 -> 265
+服务端 RSS 1041.5 MB -> 1042.2 MB（增量 +0.7 MB）
+端到端延迟前半段 p50 122 / 后半段 p50 109 ms （差值 -13 ms —— 不增长才说明没积压）
+过载下端到端: p50 111 | p95 187 | max 190 ms
+
+=== ④ 推理耗时拆分（中位数，440 次，服务端 total 91 ms）===
+  decode        3.4 ms    3.7%
+  pillar       20.8 ms   22.9%
+  prep          3.9 ms    4.3%
+  forward      34.7 ms   38.1%
+  post          0.6 ms    0.7%
+  occ_gate     22.8 ms   25.1%
+  单次推理 total: p50 91 ms | p95 171 ms
+
+=== ⑤ 协议断言 ===
+  [PASS] POST /push -> 202 且空体（0B）
+  [PASS] GET /latest?since=<当前 seq> -> 204（无新结果必须 204）
+  [PASS] 等一帧后 /latest -> 200，长度 131080（应为 131080 = seq4 + t_ms4 + sem65536 + occ65536）
+  [PASS] 旧 POST /bev2 -> 200，131072B（协议一字未改）
+  [PASS] 旧 POST /bev -> 200，65536B
+
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\stream-bev10-idle.json

@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DQN 小车平衡互动作业</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172026;
+      --muted: #66737d;
+      --line: #dce4ea;
+      --paper: #f6f3ec;
+      --panel: #ffffff;
+      --soft: #f4f7f8;
+      --green: #176f63;
+      --blue: #285c9c;
+      --red: #a54232;
+      --amber: #c1841a;
+      --shadow: 0 10px 30px rgba(35, 48, 55, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    body.canvas-mode {
+      height: 100vh;
+      overflow: hidden;
+      background: #f2f2f2;
+    }
+
+    button, input, select { font: inherit; }
+    button { border: 0; border-radius: 4px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .canvas-page {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #efeeea;
+      cursor: grab;
+      user-select: none;
+    }
+    .canvas-page:active { cursor: grabbing; }
+
+    .canvas-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 2000px;
+      height: 920px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .dqn-scene {
+      position: absolute;
+      left: 74px;
+      top: 80px;
+      width: 1800px;
+      height: 760px;
+    }
+
+    #boardCanvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .training-panel {
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 320px;
+      background: #fff;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+      overflow-y: auto;
+    }
+
+    .panel-head {
+      padding: 16px 16px 8px;
+      flex-shrink: 0;
+    }
+    .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .panel-head h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cart-panel {
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #cartCanvas {
+      display: block;
+      background: #fff;
+    }
+
+    .control {
+      display: grid;
+      gap: 7px;
+    }
+
+    .control label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .control label strong {
+      float: right;
+      color: var(--blue);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 18px;
+      margin-top: 3px;
+      appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -6.5px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .primary,
+    .secondary,
+    .blue-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      font-weight: 700;
+      border-radius: 4px;
+    }
+    .primary { color: #fff; background: var(--green); }
+    .secondary { color: var(--ink); background: #eef2f4; }
+    .blue-btn { color: #fff; background: var(--blue); }
+    .full { grid-column: 1 / -1; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      padding: 8px 10px;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .toast {
+      padding: 9px 10px;
+      color: #24323b;
+      background: #fff7e3;
+      border-left: 3px solid var(--amber);
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .formula {
+      padding: 10px 12px;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .formula code {
+      color: var(--blue);
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 700;
+    }
+
+    .bars {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr) 86px;
+      gap: 6px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 10px;
+      background: #edf1f4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: var(--green);
+    }
+
+    .bar-fill.explore {
+      background: var(--blue);
+    }
+
+    .loss-chart {
+      width: 100%;
+      height: 80px;
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fff;
+    }
+
+    .experience {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 140px;
+      overflow: auto;
+    }
+
+    .exp-item {
+      padding: 7px 8px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--blue);
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .exp-item.bad {
+      border-left-color: var(--red);
+    }
+
+    .exp-item.good {
+      border-left-color: var(--green);
+    }
+
+    @media (max-width: 760px) {
+      .training-panel {
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        bottom: auto;
+        width: auto;
+        max-height: 45vh;
+      }
+      .panel-body { gap: 12px; }
+    }
+  </style>
+<link rel="stylesheet" href="interactive-theme.css">
+</head>
+
+<body class="canvas-mode canvas-assignment dqn-assignment">
+  <div class="canvas-page" id="canvasPage" aria-label="可缩放DQN画布">
+    <div class="canvas-world" id="canvasWorld">
+      <div class="dqn-scene">
+        <canvas id="boardCanvas" width="1800" height="760" aria-label="DQN 可缩放神经网络结构"></canvas>
+        <svg id="networkSvg" viewBox="0 0 1800 760" role="img" aria-label="DQN 神经网络结构图"></svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="training-panel">
+    <div class="panel-head">
+      <a href="../index.html">返回课程页</a>
+      <h1>DQN 小车平衡</h1>
+    </div>
+    <div class="panel-body">
+      <div class="cart-panel">
+        <canvas id="cartCanvas" width="296" height="140" aria-label="CartPole 小车平衡场景"></canvas>
+      </div>
+
+      <div class="control">
+        <label>学习率 <strong id="lrLabel">0.030</strong></label>
+        <input id="lrRange" type="range" min="0.005" max="0.08" step="0.005" value="0.03">
+      </div>
+
+      <div class="control">
+        <label>未来折扣 γ <strong id="gammaLabel">0.99</strong></label>
+        <input id="gammaRange" type="range" min="0.7" max="0.99" step="0.01" value="0.99">
+      </div>
+
+      <div class="control">
+        <label>探索率 <strong id="epsilonLabel">0.10</strong></label>
+        <input id="epsilonRange" type="range" min="0" max="0.8" step="any" value="0.1">
+      </div>
+
+      <div class="button-row">
+        <button class="primary" id="runBtn">连续训练</button>
+        <button class="secondary" id="resetBtn">重置网络</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b id="stepValue">0</b><span>训练步数</span></div>
+        <div class="stat"><b id="episodeValue">0</b><span>回合数</span></div>
+        <div class="stat"><b id="scoreValue">0</b><span>本回合步数</span></div>
+        <div class="stat"><b id="bestValue">0</b><span>最高成绩</span></div>
+        <div class="stat"><b id="avgValue">0</b><span>10回合均</span></div>
+        <div class="stat"><b id="minValue">0</b><span>10回合低</span></div>
+      </div>
+
+      <div class="formula">
+        <div><code>state = [x, v, θ, ω]</code></div>
+        <div><code>network = 4 → 10 → 8 → 2</code></div>
+        <div><code>Q(left), Q(right)</code> 动作价值，不是概率</div>
+        <div><code>target = r + γ·max Q(next)</code></div>
+        <div><code>loss = (Q - target)²</code></div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    // --- Canvas Pan/Zoom Logic ---
+    const canvasPage = document.getElementById("canvasPage");
+    const canvasWorld = document.getElementById("canvasWorld");
+
+    let canvasState = { x: 410, y: 60, scale: 0.72, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 };
+
+    function applyTransform() {
+      canvasWorld.style.transform = `translate(${canvasState.x}px, ${canvasState.y}px) scale(${canvasState.scale})`;
+    }
+
+    function zoom(delta, clientX, clientY) {
+      const rect = canvasPage.getBoundingClientRect();
+      const cx = clientX != null ? clientX : rect.width / 2;
+      const cy = clientY != null ? clientY : rect.height / 2;
+      const oldScale = canvasState.scale;
+      canvasState.scale = Math.max(0.26, Math.min(1.7, canvasState.scale * delta));
+      const ratio = canvasState.scale / oldScale;
+      canvasState.x = cx - (cx - canvasState.x) * ratio;
+      canvasState.y = cy - (cy - canvasState.y) * ratio;
+      applyTransform();
+    }
+
+    function resetCanvasView() {
+      const reservedUi = window.innerWidth < 760 ? 24 : 392;
+      const availableWidth = Math.max(420, window.innerWidth - reservedUi - 36);
+      canvasState.scale = window.innerWidth < 760
+        ? Math.max(0.34, Math.min(0.48, availableWidth / 1800))
+        : Math.max(0.52, Math.min(0.78, availableWidth / 1800));
+      canvasState.x = window.innerWidth < 760 ? 24 : reservedUi + 18;
+      canvasState.y = window.innerWidth < 760 ? Math.max(180, window.innerHeight * 0.35) : 60;
+      applyTransform();
+    }
+
+    canvasPage.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      zoom(event.deltaY > 0 ? 1 / 1.15 : 1.15, event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvasPage.addEventListener("pointerdown", (event) => {
+      const interactiveTarget = event.target.closest?.("#cartCanvas, button, input, select, textarea, a");
+      if (interactiveTarget) return;
+      canvasState.dragging = true;
+      canvasState.startX = event.clientX;
+      canvasState.startY = event.clientY;
+      canvasState.originX = canvasState.x;
+      canvasState.originY = canvasState.y;
+      canvasPage.setPointerCapture(event.pointerId);
+    });
+
+    canvasPage.addEventListener("pointermove", (event) => {
+      if (!canvasState.dragging) return;
+      canvasState.x = canvasState.originX + (event.clientX - canvasState.startX);
+      canvasState.y = canvasState.originY + (event.clientY - canvasState.startY);
+      applyTransform();
+    });
+
+    canvasPage.addEventListener("pointerup", () => canvasState.dragging = false);
+    canvasPage.addEventListener("pointercancel", () => canvasState.dragging = false);
+
+    resetCanvasView();
+    // --- End Canvas Logic ---
+
+const boardCanvas = document.getElementById("boardCanvas");
+    const boardCtx = boardCanvas.getContext("2d");
+    const cartCanvas = document.getElementById("cartCanvas");
+    const cartCtx = cartCanvas.getContext("2d");
+    const els = {
+      lrRange: document.getElementById("lrRange"),
+      lrLabel: document.getElementById("lrLabel"),
+      gammaRange: document.getElementById("gammaRange"),
+      gammaLabel: document.getElementById("gammaLabel"),
+      epsilonRange: document.getElementById("epsilonRange"),
+      epsilonLabel: document.getElementById("epsilonLabel"),
+      runBtn: document.getElementById("runBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      stepValue: document.getElementById("stepValue"),
+      episodeValue: document.getElementById("episodeValue"),
+      scoreValue: document.getElementById("scoreValue"),
+      bestValue: document.getElementById("bestValue"),
+      avgValue: document.getElementById("avgValue"),
+      minValue: document.getElementById("minValue")
+    };
+
+    const physics = {
+      gravity: 9.8,
+      massCart: 1.0,
+      massPole: 0.1,
+      length: 0.5,
+      force: 10.0,
+      tau: 0.02,
+      xLimit: 2.4,
+      thetaLimit: 12 * Math.PI / 180,
+      maxEpisodeSteps: 500
+    };
+    physics.totalMass = physics.massCart + physics.massPole;
+    physics.poleMassLength = physics.massPole * physics.length;
+
+    const state = {
+      cart: null,
+      net: null,
+      targetNet: null,
+      steps: 0,
+      episodes: 0,
+      score: 0,
+      best: 0,
+      lastLoss: 0,
+      lastAction: null,
+      lastTarget: 0,
+      lastCurrent: 0,
+      lastReward: 0,
+      lastDone: false,
+      running: false,
+      memory: [],
+      replay: [],
+      losses: [],
+      lastForward: null,
+      weightDelta: null,
+      episodeScores: [],  // 记录每个回合的步数
+      avgScore: 0,       // 最近10回合平均
+      minScore: 0        // 最近10回合最低
+    };
+
+    function randn() {
+      return (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2;
+    }
+
+    function makeLayer(inputCount, outputCount) {
+      const scale = Math.sqrt(2 / (inputCount + outputCount)) * 3;
+      return {
+        weights: Array.from({ length: outputCount }, () =>
+          Array.from({ length: inputCount }, () => (Math.random() * 2 - 1) * scale)
+        ),
+        biases: Array.from({ length: outputCount }, () => randn() * scale * 0.5)
+      };
+    }
+
+    function cloneNet(net) {
+      return JSON.parse(JSON.stringify(net));
+    }
+
+    function resetCart(randomTilt = true) {
+      state.cart = {
+        x: randomTilt ? (Math.random() * 0.1 - 0.05) : 0,
+        xDot: randomTilt ? (Math.random() * 0.1 - 0.05) : 0,
+        theta: randomTilt ? (Math.random() * 0.1 - 0.05) : 0.03,
+        thetaDot: randomTilt ? (Math.random() * 0.1 - 0.05) : 0
+      };
+      state.score = 0;
+    }
+
+    function resetNetwork() {
+      state.net = {
+        layers: [
+          makeLayer(4, 10),
+          makeLayer(10, 8),
+          makeLayer(8, 2)
+        ]
+      };
+      state.targetNet = cloneNet(state.net);
+      state.steps = 0;
+      state.episodes = 0;
+      state.score = 0;
+      state.best = 0;
+      state.lastLoss = 0;
+      state.lastAction = null;
+      state.lastTarget = 0;
+      state.lastCurrent = 0;
+      state.lastReward = 0;
+      state.lastDone = false;
+      state.running = false;
+      state.memory = [];
+      state.replay = [];
+      state.losses = [];
+      state.weightDelta = null;
+      state.episodeScores = [];
+      state.avgScore = 0;
+      state.minScore = 0;
+      resetCart();
+      setRunning(false);
+      render();
+    }
+
+    function features(cart) {
+      return [
+        cart.x / physics.xLimit,
+        cart.xDot / 3,
+        cart.theta / physics.thetaLimit,
+        cart.thetaDot / 3
+      ].map((value) => Math.max(-1.5, Math.min(1.5, value)));
+    }
+
+    function hiddenActivation(value) {
+      return value > 0 ? value : 0.01 * value;
+    }
+
+    function hiddenDerivative(activation) {
+      return activation > 0 ? 1 : 0.01;
+    }
+
+    function forward(cart, net = state.net) {
+      const input = features(cart);
+      const activations = [input];
+      const zs = [];
+      net.layers.forEach((layer, layerIndex) => {
+        const prev = activations[layerIndex];
+        const z = layer.biases.map((bias, neuron) =>
+          bias + layer.weights[neuron].reduce((sum, weight, i) => sum + weight * prev[i], 0)
+        );
+        const isOutput = layerIndex === net.layers.length - 1;
+        zs.push(z);
+        activations.push(isOutput ? z : z.map(hiddenActivation));
+      });
+      return {
+        input,
+        activations,
+        zs,
+        hidden: activations[1],
+        output: activations[activations.length - 1]
+      };
+    }
+
+    function chooseAction(cart) {
+      const epsilon = Number(els.epsilonRange.value);
+      if (Math.random() < epsilon) return Math.random() < 0.5 ? 0 : 1;
+      const q = forward(cart).output;
+      return q[0] > q[1] ? 0 : 1;
+    }
+
+    function physicsStep(cart, action) {
+      const force = action === 0 ? -physics.force : physics.force;
+      const costheta = Math.cos(cart.theta);
+      const sintheta = Math.sin(cart.theta);
+      const temp = (force + physics.poleMassLength * cart.thetaDot * cart.thetaDot * sintheta) / physics.totalMass;
+      const thetaAcc = (physics.gravity * sintheta - costheta * temp) /
+        (physics.length * (4 / 3 - physics.massPole * costheta * costheta / physics.totalMass));
+      const xAcc = temp - physics.poleMassLength * thetaAcc * costheta / physics.totalMass;
+
+      const next = {
+        x: cart.x + physics.tau * cart.xDot,
+        xDot: cart.xDot + physics.tau * xAcc,
+        theta: cart.theta + physics.tau * cart.thetaDot,
+        thetaDot: cart.thetaDot + physics.tau * thetaAcc
+      };
+      const done = Math.abs(next.x) > physics.xLimit || Math.abs(next.theta) > physics.thetaLimit;
+      const reward = 1;
+      return { next, reward, done };
+    }
+
+    function trainOne(exp) {
+      const lr = Number(els.lrRange.value);
+      const gamma = Number(els.gammaRange.value);
+      const before = JSON.parse(JSON.stringify(state.net));
+      const f = forward(exp.s);
+      const nextQ = exp.done ? [0, 0] : forward(exp.next, state.targetNet).output;
+      const current = f.output[exp.action];
+      const target = exp.reward + (exp.done ? 0 : gamma * Math.max(...nextQ));
+      const error = current - target;
+      const clippedError = Math.max(-4, Math.min(4, error));
+
+      const layerCount = state.net.layers.length;
+      const deltas = Array.from({ length: layerCount });
+      deltas[layerCount - 1] = [0, 0];
+      deltas[layerCount - 1][exp.action] = clippedError;
+
+      for (let layerIndex = layerCount - 2; layerIndex >= 0; layerIndex -= 1) {
+        const activations = f.activations[layerIndex + 1];
+        const nextLayer = state.net.layers[layerIndex + 1];
+        deltas[layerIndex] = activations.map((activation, neuron) => {
+          const downstream = deltas[layerIndex + 1].reduce((sum, nextDelta, nextNeuron) =>
+            sum + nextLayer.weights[nextNeuron][neuron] * nextDelta, 0
+          );
+          return downstream * hiddenDerivative(activation);
+        });
+      }
+
+      state.net.layers.forEach((layer, layerIndex) => {
+        const prev = f.activations[layerIndex];
+        layer.biases = layer.biases.map((bias, neuron) => bias - lr * deltas[layerIndex][neuron]);
+        layer.weights = layer.weights.map((row, neuron) =>
+          row.map((weight, inputIndex) => weight - lr * deltas[layerIndex][neuron] * prev[inputIndex])
+        );
+      });
+      softUpdateTarget(0.01);
+
+      state.weightDelta = diffWeights(before, state.net);
+      state.lastLoss = error * error;
+      state.lastCurrent = current;
+      state.lastTarget = target;
+      state.lastReward = exp.reward;
+      state.lastDone = exp.done;
+      exp.current = current;
+      exp.target = target;
+      exp.loss = state.lastLoss;
+      state.losses.push(state.lastLoss);
+      if (state.losses.length > 150) state.losses.shift();
+    }
+
+    function softUpdateTarget(tau) {
+      state.targetNet.layers.forEach((targetLayer, layerIndex) => {
+        const sourceLayer = state.net.layers[layerIndex];
+        targetLayer.biases = targetLayer.biases.map((bias, neuron) =>
+          bias * (1 - tau) + sourceLayer.biases[neuron] * tau
+        );
+        targetLayer.weights = targetLayer.weights.map((row, neuron) =>
+          row.map((weight, inputIndex) =>
+            weight * (1 - tau) + sourceLayer.weights[neuron][inputIndex] * tau
+          )
+        );
+      });
+    }
+
+    function diffWeights(before, after) {
+      return {
+        layers: after.layers.map((layer, layerIndex) =>
+          layer.weights.map((row, r) => row.map((weight, c) => Math.abs(weight - before.layers[layerIndex].weights[r][c])))
+        )
+      };
+    }
+
+    function trainStep(shouldRender = true) {
+      const s = { ...state.cart };
+      const action = chooseAction(s);
+      const result = physicsStep(s, action);
+      const willTruncate = state.score + 1 >= physics.maxEpisodeSteps;
+      const exp = { s, action, reward: result.reward, next: result.next, done: result.done, truncated: willTruncate };
+      remember(exp);
+      sampleReplay(5).forEach((oldExp) => trainOne(oldExp));
+      trainOne(exp);
+      state.cart = result.next;
+      state.steps += 1;
+      state.score += 1;
+      state.best = Math.max(state.best, state.score);
+      state.lastAction = action;
+      state.memory.unshift(exp);
+      if (state.memory.length > 10) state.memory.pop();
+      decayExploration();
+
+      if (result.done || willTruncate) {
+        state.episodes += 1;
+        // 记录回合分数
+        state.episodeScores.push(state.score);
+        if (state.episodeScores.length > 10) {
+          state.episodeScores.shift();
+        }
+        // 计算最近10回合平均和最低
+        if (state.episodeScores.length > 0) {
+          state.avgScore = state.episodeScores.reduce((a, b) => a + b, 0) / state.episodeScores.length;
+          state.minScore = Math.min(...state.episodeScores);
+        }
+        resetCart();
+      }
+
+      state.lastForward = forward(state.cart);
+      if (shouldRender) render();
+    }
+
+    function remember(exp) {
+      state.replay.push(exp);
+      if (state.replay.length > 1000) state.replay.shift();
+    }
+
+    function sampleReplay(count) {
+      const batch = [];
+      const max = Math.min(count, state.replay.length);
+      for (let i = 0; i < max; i += 1) {
+        batch.push(state.replay[Math.floor(Math.random() * state.replay.length)]);
+      }
+      return batch;
+    }
+
+    function decayExploration() {
+      const current = Number(els.epsilonRange.value);
+      if (current <= 0.05) return;
+      els.epsilonRange.value = String(Math.max(0.05, current * 0.9997));
+    }
+
+    function trainBurst(count) {
+      for (let i = 0; i < count; i += 1) trainStep(false);
+      render();
+    }
+
+    function drawScene() {
+      const ctx = cartCtx;
+      const w = cartCanvas.width;
+      const h = cartCanvas.height;
+      
+      // 白色背景
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, w, h);
+
+      const trackY = 60;
+      const left = 30;
+      const right = w - 30;
+      const scale = (right - left) / (physics.xLimit * 2);
+      const cartX = w / 2 + state.cart.x * scale;
+      const cartW = 40;
+      const cartH = 20;
+      const pivotY = trackY - cartH + 2;
+      const poleLen = 70;
+      const poleAngle = state.cart.theta;
+
+      // 轨道线
+      ctx.strokeStyle = "#172026";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(left, trackY);
+      ctx.lineTo(right, trackY);
+      ctx.stroke();
+
+      // 木棍 - 画成矩形
+      const poleWidth = 6;
+      ctx.save();
+      ctx.translate(cartX, pivotY);
+      ctx.rotate(-poleAngle);
+      ctx.fillStyle = "#bc8757";
+      ctx.fillRect(-poleWidth / 2, -poleLen, poleWidth, poleLen);
+      ctx.restore();
+
+      // 小车
+      ctx.fillStyle = "#0f1720";
+      ctx.fillRect(cartX - cartW / 2, trackY - cartH, cartW, cartH);
+      ctx.fillStyle = "#285c9c";
+      ctx.fillRect(cartX - 10, trackY - cartH - 5, 20, 10);
+      
+      // 轮子
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(cartX - 14, trackY + 1, 6, 0, Math.PI * 2);
+      ctx.arc(cartX + 14, trackY + 1, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0f1720";
+      ctx.beginPath();
+      ctx.arc(cartX - 14, trackY + 1, 3, 0, Math.PI * 2);
+      ctx.arc(cartX + 14, trackY + 1, 3, 0, Math.PI * 2);
+ctx.fill();
+    }
+
+    function nodeColor(value) {
+      const v = Math.max(-1, Math.min(1, value));
+      if (v >= 0) {
+        const t = v;
+        return `rgb(${230 - t * 70}, ${244 - t * 80}, ${240 - t * 78})`;
+      }
+      const t = -v;
+      return `rgb(${255 - t * 40}, ${236 - t * 92}, ${210 - t * 104})`;
+    }
+
+    function drawNetwork() {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.getElementById("networkSvg");
+      svg.innerHTML = "";
+
+      const w = boardCanvas.width;
+      const h = boardCanvas.height;
+      const f = state.lastForward || forward(state.cart);
+      const layers = [
+        { values: f.input, labels: ["x", "v", "θ", "ω"] },
+        ...state.net.layers.slice(0, -1).map((layer, i) => ({
+          values: f.activations[i + 1],
+          labels: f.activations[i + 1].map((_, j) => `h${i + 1}.${j + 1}`)
+        })),
+        { values: f.output, labels: ["左", "右"] }
+      ];
+      const nodes = [];
+      const left = 340;
+      const right = w - 140;
+      const top = 160;
+      const bottom = h - 140;
+      const gap = (right - left) / (layers.length - 1);
+
+      // 清空画布
+      const ctx = boardCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const nodeW = 36;
+      const nodeH = 36;
+      
+      layers.forEach((layer, layerIndex) => {
+        const count = layer.values.length;
+        const totalHeight = (count - 1) * 56;
+        const start = (top + bottom - totalHeight) / 2;
+        nodes[layerIndex] = layer.values.map((value, i) => ({
+          x: left + gap * layerIndex - nodeW / 2,
+          y: start + 56 * i - nodeH / 2,
+          value,
+          label: layer.labels[i]
+        }));
+      });
+
+      // 为每个隐藏层计算激活值范围
+      const layerValuesMap = {};
+      layers.forEach((layer, layerIndex) => {
+        if (layerIndex > 0 && layerIndex < layers.length - 1) {
+          layerValuesMap[layerIndex] = layer.values;
+        }
+      });
+
+      state.net.layers.forEach((layer, layerIndex) => {
+        drawConnectionsSvg(svg, ns, nodes[layerIndex], nodes[layerIndex + 1], layer.weights, state.weightDelta?.layers?.[layerIndex]);
+      });
+
+      layers.forEach((layer, layerIndex) => {
+        const isOutput = layerIndex === layers.length - 1;
+        const isInput = layerIndex === 0;
+        const outputVals = isOutput ? f.output : null;
+        nodes[layerIndex].forEach((node) => drawNodeSvg(svg, ns, node, isOutput, isInput, outputVals, layerIndex, layerValuesMap));
+      });
+    }
+
+    function drawConnectionsSvg(svg, ns, fromNodes, toNodes, weights, deltas) {
+      const nodeW = 36;
+      const nodeH = 36;
+      
+      toNodes.forEach((to, toIndex) => {
+        fromNodes.forEach((from, fromIndex) => {
+          const weight = weights[toIndex][fromIndex];
+          const strength = Math.min(1, Math.abs(weight) / 1.4);
+          const changed = deltas ? Math.min(1, deltas[toIndex][fromIndex] / 0.02) : 0;
+          
+          const path = document.createElementNS(ns, "path");
+          // 连接线从右侧边缘到左侧边缘
+          const x1 = from.x + nodeW;
+          const y1 = from.y + nodeH / 2;
+          const x2 = to.x;
+          const y2 = to.y + nodeH / 2;
+          const cx1 = x1 + (x2 - x1) * 0.35;
+          const cy1 = y1;
+          const cx2 = x2 - (x2 - x1) * 0.35;
+          const cy2 = y2;
+          
+          path.setAttribute("d", `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", weight >= 0 ? "#285c9c" : "#e8912d");
+          path.setAttribute("stroke-width", String(0.3 + strength * 3.5 + changed * 1.2));
+          path.setAttribute("opacity", String(0.1 + strength * 0.45));
+          if (weight < 0) {
+            path.setAttribute("stroke-dasharray", "3, 2");
+          }
+          svg.insertBefore(path, svg.firstChild);
+        });
+      });
+    }
+
+    function drawNodeSvg(svg, ns, node, isOutput, isInput, outputValues, layerIndex, layerValuesMap) {
+      const w = 36;
+      const h = 36;
+      const inset = 4;
+      
+      // 圆角矩形节点
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", String(node.x));
+      rect.setAttribute("y", String(node.y));
+      rect.setAttribute("width", String(w));
+      rect.setAttribute("height", String(h));
+      rect.setAttribute("rx", "7");
+      rect.setAttribute("fill", "#f8fafb");
+      rect.setAttribute("stroke", "#172026");
+      rect.setAttribute("stroke-width", "1.4");
+      svg.appendChild(rect);
+      
+      // 计算激活值 (归一化到 0-1)
+      let activation;
+      if (isInput) {
+        // 输入层不显示黑色块
+        activation = 0;
+      } else if (isOutput && outputValues) {
+        const idx = node.label === "左" ? 0 : 1;
+        const greedyAction = outputValues[0] >= outputValues[1] ? 0 : 1;
+        const qGap = Math.abs(outputValues[0] - outputValues[1]);
+        activation = idx === greedyAction ? 0.72 + Math.min(0.28, qGap / 4) : 0.12;
+      } else if (!isInput) {
+        // 隐藏层使用相对归一化（相对于该层最大值）
+        const layerValues = layerValuesMap[layerIndex] || [1];
+        const maxInLayer = Math.max(...layerValues.map(Math.abs), 0.1);
+        activation = Math.max(0, Math.min(1, Math.abs(node.value) / maxInLayer));
+      }
+      
+      // 内部黑色块表示激活程度（输入层不显示）
+      if (activation > 0) {
+        const innerW = w - inset * 2;
+        const innerH = h - inset * 2;
+        const barH = Math.max(2, innerH * activation);
+        
+        const bar = document.createElementNS(ns, "rect");
+        bar.setAttribute("x", String(node.x + inset));
+        bar.setAttribute("y", String(node.y + h - inset - barH));
+        bar.setAttribute("width", String(innerW));
+        bar.setAttribute("height", String(barH));
+        bar.setAttribute("rx", "4");
+        bar.setAttribute("ry", "4");
+        bar.setAttribute("fill", "#05070a");
+        svg.appendChild(bar);
+      }
+      
+      // 输入层：标签在左侧，方块内只显示数值
+      if (isInput) {
+        const label = node.label;
+        const value = node.value.toFixed(2);
+        
+        // 标签在方块左侧（带中文注释）
+        let labelText = label;
+        if (label === "x") labelText = "x 位置";
+        else if (label === "v") labelText = "v 速度";
+        else if (label === "θ") labelText = "θ 角度";
+        else if (label === "ω") labelText = "ω 角速度";
+        
+        const text = document.createElementNS(ns, "text");
+        text.setAttribute("x", String(node.x - 10));
+        text.setAttribute("y", String(node.y + h / 2 + 4));
+        text.setAttribute("text-anchor", "end");
+        text.setAttribute("font-size", "11");
+        text.setAttribute("font-weight", "700");
+        text.setAttribute("fill", "#172026");
+        text.textContent = labelText;
+        svg.appendChild(text);
+        
+        // 数值在方块内部居中
+        const valueText = document.createElementNS(ns, "text");
+        valueText.setAttribute("x", String(node.x + w / 2));
+        valueText.setAttribute("y", String(node.y + h / 2 + 4));
+        valueText.setAttribute("text-anchor", "middle");
+        valueText.setAttribute("font-size", "12");
+        valueText.setAttribute("font-weight", "700");
+        valueText.setAttribute("fill", "#66737d");
+        valueText.textContent = value;
+        svg.appendChild(valueText);
+      }
+      
+      // 输出层：右侧显示 Q 值和当前贪心动作。DQN 的输出不是动作概率。
+      if (isOutput && outputValues) {
+        const idx = node.label === "左" ? 0 : 1;
+        const greedyAction = outputValues[0] >= outputValues[1] ? 0 : 1;
+        const selected = idx === greedyAction;
+        const qValue = outputValues[idx];
+        const qGap = Math.abs(outputValues[0] - outputValues[1]);
+        const label = node.label;
+        
+        // 左侧/右侧标签
+        const text = document.createElementNS(ns, "text");
+        text.setAttribute("x", String(node.x + w + 14));
+        text.setAttribute("y", String(node.y + 15));
+        text.setAttribute("text-anchor", "start");
+        text.setAttribute("font-size", "14");
+        text.setAttribute("font-weight", "700");
+        text.setAttribute("fill", selected ? "#176f63" : "#172026");
+        text.textContent = selected ? `${label} ← 执行` : label;
+        svg.appendChild(text);
+        
+        const qText = document.createElementNS(ns, "text");
+        qText.setAttribute("x", String(node.x + w + 14));
+        qText.setAttribute("y", String(node.y + 33));
+        qText.setAttribute("text-anchor", "start");
+        qText.setAttribute("font-size", "12");
+        qText.setAttribute("font-weight", selected ? "700" : "600");
+        qText.setAttribute("fill", selected ? "#176f63" : "#66737d");
+        qText.textContent = `Q=${qValue.toFixed(2)}  Δ=${qGap.toFixed(2)}`;
+        svg.appendChild(qText);
+      }
+    }
+
+    function drawBoard() {
+      drawNetwork();
+    }
+
+    function render() {
+      els.lrLabel.textContent = Number(els.lrRange.value).toFixed(3);
+      els.gammaLabel.textContent = Number(els.gammaRange.value).toFixed(2);
+      els.epsilonLabel.textContent = Number(els.epsilonRange.value).toFixed(2);
+      els.stepValue.textContent = state.steps;
+      els.episodeValue.textContent = state.episodes;
+      els.scoreValue.textContent = state.score;
+      els.bestValue.textContent = state.best;
+      els.avgValue.textContent = Math.round(state.avgScore);
+      els.minValue.textContent = state.minScore || 0;
+      state.lastForward = forward(state.cart);
+      drawBoard();
+      drawScene();
+    }
+
+    function setRunning(next) {
+      state.running = next;
+      els.runBtn.textContent = next ? "暂停" : "连续训练";
+      if (!next) return;
+      const tick = () => {
+        if (!state.running) return;
+        for (let i = 0; i < 4; i += 1) trainStep(false);
+        render();
+        window.setTimeout(tick, 35);
+      };
+      tick();
+    }
+
+    els.runBtn.addEventListener("click", () => setRunning(!state.running));
+    els.resetBtn.addEventListener("click", resetNetwork);
+    els.lrRange.addEventListener("input", render);
+    els.gammaRange.addEventListener("input", render);
+    els.epsilonRange.addEventListener("input", render);
+
+    resetNetwork();
+  </script>
+</body>
+</html>

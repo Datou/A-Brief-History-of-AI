@@ -1,0 +1,19 @@
+[v-fp16-auto] {"ok": true, "ckpt": "D:\\brilliant\\capstone\\bev-poc\\model\\bev10.pt", "classes": ["masked", "free", "vehicle", "motorcycle", "pedestrian", "lane_dashed", "lane_solid", "traffic_light", "structure", "vegetation"], "params": 773004, "dev": "cuda", "has_camera": false, "stream": {"seq": 0, "dropped": 0, "lastInferMs": 0.0, "clients": 0, "lastTMs": 0, "lastErr": null, "queued": 0}}
+帧池 200 帧（来自 31 个分片），压测 200 次
+
+=== v-fp16-auto | 31 个分片 / 200 独立帧 / 压测 200 次 ===
+端到端往返 ms: p50 79 | p95 122 | p99 133 | min 61 | max 186 | mean 86
+串行吞吐 11.46 帧/s（200 帧共 17.5s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9746 vehicle 0.7299 motorcycle 0.1531 pedestrian 0.3227 lane_dashed 0.3609 lane_solid 0.4377 traffic_light 0.5661 structure 0.5957 vegetation 0.5631
+mIoU(9 类) 0.5226 | 两个车道线类 {'lane_dashed': np.float64(0.3609), 'lane_solid': np.float64(0.4377)} | masked 输出格数/帧 15077
+
+服务端耗时拆分（中位数，205 次；服务端 total 中位 63 ms，p95 103）
+  decode        3.4 ms    5.4%
+  pillar       20.3 ms   32.4%
+  prep          3.5 ms    5.6%
+  forward      12.1 ms   19.3%
+  post          0.5 ms    0.8%
+  occ_gate     22.3 ms   35.6%
+  total        62.6 ms  100.0%
+  （端到端 - 服务端 = HTTP/本地回环开销 23 ms/次）
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-v-fp16-auto.json

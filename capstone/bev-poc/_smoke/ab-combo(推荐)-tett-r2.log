@@ -1,0 +1,19 @@
+[combo(推荐)-tett-r2] {"ok": true, "ckpt": "D:\\brilliant\\capstone\\bev-poc\\model\\bev10.pt", "classes": ["masked", "free", "vehicle", "motorcycle", "pedestrian", "lane_dashed", "lane_solid", "traffic_light", "structure", "vegetation"], "params": 773004, "dev": "cuda", "has_camera": false, "stream": {"seq": 0, "dropped": 0, "lastInferMs": 0.0, "clients": 0, "lastTMs": 0, "lastErr": null, "queued": 0}}
+帧池 134 帧（来自 4 个分片），压测 134 次
+
+=== combo(推荐)-tett-r2 | 4 个分片 / 134 独立帧 / 压测 134 次 ===
+端到端往返 ms: p50 78 | p95 97 | p99 107 | min 56 | max 108 | mean 78
+串行吞吐 12.54 帧/s（134 帧共 10.7s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9865 vehicle 0.8536 motorcycle 0.6319 pedestrian 0.3856 lane_dashed 0.7540 lane_solid 0.8348 traffic_light 0.6043 structure 0.7401 vegetation 0.5724
+mIoU(9 类) 0.7070 | 两个车道线类 {'lane_dashed': np.float64(0.754), 'lane_solid': np.float64(0.8348)} | masked 输出格数/帧 27314
+
+服务端耗时拆分（中位数，139 次；服务端 total 中位 61 ms，p95 84）
+  decode        3.2 ms    5.3%
+  pillar       21.9 ms   36.1%
+  prep          3.1 ms    5.1%
+  forward      11.9 ms   19.6%
+  post          0.5 ms    0.8%
+  occ_gate     18.1 ms   29.8%
+  total        60.7 ms  100.0%
+  （端到端 - 服务端 = HTTP/本地回环开销 17 ms/次）
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-combo(推荐)-tett-r2.json

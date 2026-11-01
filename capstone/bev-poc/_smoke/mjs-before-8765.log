@@ -1,0 +1,19 @@
+/health: {"ok":true,"ckpt":"model/bev9.pt","classes":["masked","free","vehicle","motorcycle","pedestrian","lane_line","traffic_light","structure","vegetation"],"params":772907,"dev":"cuda","has_camera":false}
+ OK   /health.classes 与 sensors.js CLASS_NAME 一致
+
+帧数 12  平均往返 115 ms/帧
+ OK   /bev2 响应长度 131072（12/12）
+ OK   /bev 响应长度 65536（12/12）
+
+逐类 IoU（服务输出 vs 分片真值，仅可观测域）:
+  free           0.9697   (真值格 248708)
+  vehicle        0.5386   (真值格 251)
+  motorcycle     0.4333   (真值格 39)
+  pedestrian     0.0000   (真值格 0)
+  lane_line      0.6950   (真值格 13372)
+  traffic_light  0.4596   (真值格 91)
+  structure      0.7845   (真值格 5513)
+  vegetation     0.5000   (真值格 34)
+  mIoU(不含 free) = 0.4873
+
+占据混淆矩阵 [gt][pred] = [[139429,115228],[9061,12068]]  准确率 0.5493（可观测域 275786 格）

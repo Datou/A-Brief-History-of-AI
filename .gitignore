@@ -1,0 +1,20 @@
+# Local dependencies, credentials and generated files
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+dist/
+.wrangler/
+/.workbuddy/
+/_scratch/
+/out/
+
+# Training data and large intermediate checkpoints stay on this machine.
+/minimind/dataset/
+/minimind/out/
+/minimind/checkpoints/
+/capstone/bev-poc/data/
+/capstone/bev-poc/out/

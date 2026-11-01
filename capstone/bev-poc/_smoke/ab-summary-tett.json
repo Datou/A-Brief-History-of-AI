@@ -1,0 +1,40 @@
+{
+ "base(GPU)": {
+  "frames": 134,
+  "label": "base(GPU)",
+  "server_total_p50": 17.6,
+  "rtt_p50": 30.416300025535747,
+  "rtt_p95": 45.8228999923449,
+  "miou": 0.707,
+  "iou": {
+   "free": 0.9865,
+   "vehicle": 0.8536,
+   "motorcycle": 0.6319,
+   "pedestrian": 0.3856,
+   "lane_dashed": 0.754,
+   "lane_solid": 0.8348,
+   "traffic_light": 0.6043,
+   "structure": 0.7401,
+   "vegetation": 0.5724
+  }
+ },
+ "cudnn_bench+GPU": {
+  "frames": 134,
+  "label": "cudnn_bench+GPU",
+  "server_total_p50": 17.2,
+  "rtt_p50": 30.20569999353029,
+  "rtt_p95": 45.847600005799904,
+  "miou": 0.707,
+  "iou": {
+   "free": 0.9865,
+   "vehicle": 0.8536,
+   "motorcycle": 0.6319,
+   "pedestrian": 0.3856,
+   "lane_dashed": 0.754,
+   "lane_solid": 0.8348,
+   "traffic_light": 0.6043,
+   "structure": 0.7401,
+   "vegetation": 0.5724
+  }
+ }
+}

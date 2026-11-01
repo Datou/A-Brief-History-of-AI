@@ -1,0 +1,8 @@
+警告：checkpoint 的类别表 (6 类) 与代码的 9 类不一致：['masked', 'free', 'vehicle', 'pedestrian', 'structure', 'vegetation']
+      /health 会按 ckpt 实际类别返回；面板侧的颜色表要对得上这个数。
+模型 D:\brilliant\capstone\bev-poc\model\bev.pt 已载入 cuda | 参数 0.772M | 输入 128x1024 距离图像 | 类别 6 | 相机分支 无（占据头缺失，占据回退为几何推导）
+监听 127.0.0.1:8795 | 协议 /bev2 = 语义65536+占据65536，/bev = 语义65536
+  /bev2 327680B(cam 0B) -> 131072B  656 ms
+  /bev 327680B(cam 0B) -> 65536B  73 ms
+  /bev2 327680B(cam 0B) -> 131072B  66 ms
+  /bev2 350690B(cam 23010B) -> 131072B  81 ms

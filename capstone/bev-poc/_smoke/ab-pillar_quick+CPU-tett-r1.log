@@ -1,0 +1,20 @@
+[pillar_quick+CPU-tett-r1] {"ok": true, "ckpt": "D:\\brilliant\\capstone\\bev-poc\\model\\bev10.pt", "classes": ["masked", "free", "vehicle", "motorcycle", "pedestrian", "lane_dashed", "lane_solid", "traffic_light", "structure", "vegetation"], "params": 773004, "dev": "cuda", "has_camera": false, "stream": {"seq": 0, "dropped": 0, "lastInferMs": 0.0, "clients": 0, "lastTMs": 0, "lastErr": null, "queued": 0}}
+帧池 134 帧（来自 4 个分片），压测 134 次
+
+=== pillar_quick+CPU-tett-r1 | 4 个分片 / 134 独立帧 / 压测 134 次 ===
+端到端往返 ms: p50 77 | p95 105 | p99 120 | min 52 | max 125 | mean 79
+串行吞吐 12.43 帧/s（134 帧共 10.8s，同步协议：请求-响应逐帧串行）
+逐类 IoU（可观测域）: free 0.9867 vehicle 0.8539 motorcycle 0.6382 pedestrian 0.3874 lane_dashed 0.7540 lane_solid 0.8360 traffic_light 0.6202 structure 0.7245 vegetation 0.5555
+mIoU(9 类) 0.7063 | 两个车道线类 {'lane_dashed': np.float64(0.754), 'lane_solid': np.float64(0.836)} | masked 输出格数/帧 27314
+
+服务端耗时拆分（中位数，139 次；服务端 total 中位 62 ms，p95 84）
+  decode         3.4 ms    5.5%
+  pillar        21.3 ms   34.2%
+  prep           3.3 ms    5.3%
+  forward       12.4 ms   19.9%
+  post           0.6 ms    1.0%
+  occ_gate      19.4 ms   31.1%
+  h2d_kb     13398.2
+  d2h_kb       128.0
+  （端到端 - 服务端 = HTTP/本地回环开销 16 ms/次）
+结果已存 D:\brilliant\capstone\bev-poc\_smoke\latency-pillar_quick+CPU-tett-r1.json

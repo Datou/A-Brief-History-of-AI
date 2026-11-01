@@ -1,0 +1,9 @@
+
+占据权重 w[free,occupied]=[1.0, 9.102]（occupied 像素 34419 / free 像素 2851634，auto=sqrt 平衡）
+验证 8 | 测试(自然) 8 | 测试(分层) 8
+epoch 1/3 loss 2.3647 (occCE 0.5324) 21s
+epoch 2/3 loss 1.2762 (occCE 0.2255) 45s
+epoch 3/3 loss 0.9305 (occCE 0.1440) 148s | val mIoU 0.1393 veh 0.0000 occ mIoU 0.5980 pos P/R 0.299/0.843 | {'free': 0.8624, 'vehicle': 0.0, 'motorcycle': 0.0, 'pedestrian': 0.0, 'lane_line': 0.0007, 'traffic_light': 0.0, 'structure': 0.2516, 'vegetation': 0.0}
+模型已存 model/smoke-v2b.pt | 训练 153s | 参数 0.773M
+占据目标缓存：命中 192 / 未命中 72（cap 4000 帧）
+

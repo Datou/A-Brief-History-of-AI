@@ -1,0 +1,25 @@
+{
+ "label": "pillar_pts16+GPU-tett-r0",
+ "frames": 134,
+ "rtt_p50": 31.439300015335903,
+ "rtt_p95": 50.4926000139676,
+ "server_total_p50": 18.5,
+ "breakdown": {
+  "gpu_total": 18.5,
+  "h2d_kb": 320.0,
+  "d2h_kb": 128.0,
+  "transfers": 1.0
+ },
+ "miou": 0.6954,
+ "iou": {
+  "free": 0.9858,
+  "vehicle": 0.8556,
+  "motorcycle": 0.6223,
+  "pedestrian": 0.3306,
+  "lane_dashed": 0.754,
+  "lane_solid": 0.8343,
+  "traffic_light": 0.5967,
+  "structure": 0.7002,
+  "vegetation": 0.5788
+ }
+}

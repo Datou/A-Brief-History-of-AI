@@ -1,0 +1,49 @@
+[debug] cwd=D:\brilliant\capstone\bev-poc dirs=['data/fusion/7000', 'data/fusion/7001', 'data/fusion/7002', 'data/fusion/7003', 'data/fusion/7004', 'data/fusion/7005', 'data/fusion/7006', 'data/fusion/7007', 'data/fusion/7008', 'data/fusion/7009', 'data/fusion/7010', 'data/fusion/7011']
+[debug]   'data/fusion/7000' -> 'data/fusion/7000\\index.json' exists=True
+[debug]   'data/fusion/7001' -> 'data/fusion/7001\\index.json' exists=True
+[debug]   'data/fusion/7002' -> 'data/fusion/7002\\index.json' exists=True
+[debug]   'data/fusion/7003' -> 'data/fusion/7003\\index.json' exists=True
+[debug]   'data/fusion/7004' -> 'data/fusion/7004\\index.json' exists=True
+[debug]   'data/fusion/7005' -> 'data/fusion/7005\\index.json' exists=True
+[debug]   'data/fusion/7006' -> 'data/fusion/7006\\index.json' exists=True
+[debug]   'data/fusion/7007' -> 'data/fusion/7007\\index.json' exists=True
+[debug]   'data/fusion/7008' -> 'data/fusion/7008\\index.json' exists=True
+[debug]   'data/fusion/7009' -> 'data/fusion/7009\\index.json' exists=True
+[debug]   'data/fusion/7010' -> 'data/fusion/7010\\index.json' exists=True
+[debug]   'data/fusion/7011' -> 'data/fusion/7011\\index.json' exists=True
+[debug] cwd=D:\brilliant\capstone\bev-poc dirs=['data/fusion-test/8000', 'data/fusion-test/8001', 'data/fusion-test/8002']
+[debug]   'data/fusion-test/8000' -> 'data/fusion-test/8000\\index.json' exists=True
+[debug]   'data/fusion-test/8001' -> 'data/fusion-test/8001\\index.json' exists=True
+[debug]   'data/fusion-test/8002' -> 'data/fusion-test/8002\\index.json' exists=True
+设备 cuda | 训练帧 411 | 测试帧 80 | 相机 384x216 fov 52
+参数量 1.089 M（其中雷达分支 0.772 M 已冻结）
+观测域内占比: {'free': '99.320%', 'vehicle': '0.212%', 'pedestrian': '0.002%', 'structure': '0.431%', 'vegetation': '0.035%'}
+雷达分支集成自检: 与已训模型一致 65320/65536 (99.67%)
+从 model/fusion.pt 载入（缺失 0 项）
+[融合] epoch 1/12 loss 0.4543 20s
+[融合] epoch 2/12 loss 0.4111 37s
+[融合] epoch 3/12 loss 0.3925 55s
+[融合] epoch 4/12 loss 0.3812 73s
+[融合] epoch 5/12 loss 0.3868 91s | test mIoU 0.6484 veh 0.7199
+[融合] epoch 6/12 loss 0.3770 112s
+[融合] epoch 7/12 loss 0.3701 130s
+[融合] epoch 8/12 loss 0.3420 148s
+[融合] epoch 9/12 loss 0.3388 166s
+[融合] epoch 10/12 loss 0.3348 184s | test mIoU 0.6579 veh 0.7052
+[融合] epoch 11/12 loss 0.3303 204s
+[融合] epoch 12/12 loss 0.3127 222s
+模型已存 model/fusion2.pt | 总耗时 222s
+
+=== 消融矩阵（测试集，可观测域口径）===
+  lidar          mIoU 0.6427 | vehicle IoU 0.6954 | 车辆级 P/R/F1 0.780/0.800/0.790
+  camera         mIoU 0.1991 | vehicle IoU 0.0011 | 车辆级 P/R/F1 0.000/0.000/0.000
+  front          mIoU 0.6538 | vehicle IoU 0.7154 | 车辆级 P/R/F1 0.805/0.825/0.815
+  late           mIoU 0.4478 | vehicle IoU 0.2881 | 车辆级 P/R/F1 0.218/0.800/0.342
+  front+skewC2   mIoU 0.6476 | vehicle IoU 0.7020 | 车辆级 P/R/F1 0.805/0.825/0.815
+  front+skewC6   mIoU 0.6489 | vehicle IoU 0.7038 | 车辆级 P/R/F1 0.805/0.825/0.815
+  front+skewL2   mIoU 0.4530 | vehicle IoU 0.5886 | 车辆级 P/R/F1 0.580/0.725/0.644
+  front+skewL6   mIoU 0.3114 | vehicle IoU 0.2082 | 车辆级 P/R/F1 0.062/0.375/0.107
+  front+skewL12  mIoU 0.2288 | vehicle IoU 0.0480 | 车辆级 P/R/F1 0.000/0.000/0.000
+  late+skewL6    mIoU 0.2794 | vehicle IoU 0.1234 | 车辆级 P/R/F1 0.044/0.375/0.080
+  front+shiftC2  mIoU 0.6535 | vehicle IoU 0.7137 | 车辆级 P/R/F1 0.805/0.825/0.815
+  front+shiftC4  mIoU 0.6509 | vehicle IoU 0.7131 | 车辆级 P/R/F1 0.805/0.825/0.815

@@ -1,0 +1,27 @@
+{
+ "label": "decode_f32-tett",
+ "frames": 134,
+ "rtt_p50": 92.2615000163205,
+ "rtt_p95": 158.23939998517744,
+ "server_total_p50": 76.5,
+ "breakdown": {
+  "decode": 3.6,
+  "pillar": 27.0,
+  "prep": 3.7,
+  "forward": 13.6,
+  "post": 0.6,
+  "occ_gate": 25.7
+ },
+ "miou": 0.707,
+ "iou": {
+  "free": 0.9865,
+  "vehicle": 0.8536,
+  "motorcycle": 0.6319,
+  "pedestrian": 0.3856,
+  "lane_dashed": 0.754,
+  "lane_solid": 0.8348,
+  "traffic_light": 0.6043,
+  "structure": 0.7401,
+  "vegetation": 0.5724
+ }
+}

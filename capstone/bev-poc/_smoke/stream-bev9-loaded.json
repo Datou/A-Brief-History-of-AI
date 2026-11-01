@@ -1,0 +1,36 @@
+{
+ "ckpt": "model/bev9.pt",
+ "shard": "pd-9110-city",
+ "frames": 200,
+ "stream": {
+  "n": 200,
+  "dropped": 0,
+  "drop_rate": 0.0,
+  "fps": 3.0071073297482664,
+  "e2e_p50": 100.009765625,
+  "e2e_p95": 142.91552734375
+ },
+ "overload": {
+  "n": 300,
+  "dropped": 260,
+  "drop_rate": 0.8666666666666667,
+  "fps": 12.09676858413689,
+  "e2e_p50": 92.99560546875,
+  "e2e_p95": 172.0126953125,
+  "first_half_p50": 92.99560546875,
+  "second_half_p50": 93.969482421875,
+  "rss_before": 1354.2,
+  "rss_after": 1354.3
+ },
+ "breakdown": {
+  "decode": 4.4,
+  "pillar": 23.4,
+  "prep": 3.4,
+  "forward": 6.55,
+  "post": 0.6,
+  "occ_gate": 28.1,
+  "total": 74.15
+ },
+ "infer_p50": 74.15,
+ "infer_p95": 124.7
+}

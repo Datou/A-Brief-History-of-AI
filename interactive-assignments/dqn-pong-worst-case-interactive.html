@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DQN Pong 最差表现互动作业</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172026;
+      --muted: #66737d;
+      --line: #dce4ea;
+      --paper: #f6f3ec;
+      --panel: #ffffff;
+      --soft: #f4f7f8;
+      --green: #176f63;
+      --blue: #285c9c;
+      --red: #a54232;
+      --amber: #c1841a;
+      --shadow: 0 10px 30px rgba(35, 48, 55, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    body.canvas-mode {
+      height: 100vh;
+      overflow: hidden;
+      background: #f2f2f2;
+    }
+
+    button, input, select { font: inherit; }
+    button { border: 0; border-radius: 4px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .canvas-page {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #efeeea;
+      cursor: grab;
+      user-select: none;
+    }
+    .canvas-page:active { cursor: grabbing; }
+
+    .canvas-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 2000px;
+      height: 920px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .dqn-scene {
+      position: absolute;
+      left: 74px;
+      top: 80px;
+      width: 1800px;
+      height: 760px;
+    }
+
+    #boardCanvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .training-panel {
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 320px;
+      background: #fff;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+      overflow-y: auto;
+    }
+
+    .panel-head {
+      padding: 16px 16px 8px;
+      flex-shrink: 0;
+    }
+    .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .panel-head h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cart-panel {
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #cartCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #fff;
+    }
+
+    .control {
+      display: grid;
+      gap: 7px;
+    }
+
+    .control label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .control label strong {
+      float: right;
+      color: var(--blue);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 18px;
+      margin-top: 3px;
+      appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -6.5px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .primary,
+    .secondary,
+    .blue-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      font-weight: 700;
+      border-radius: 4px;
+    }
+    .primary { color: #fff; background: var(--green); }
+    .secondary { color: var(--ink); background: #eef2f4; }
+    .blue-btn { color: #fff; background: var(--blue); }
+    .full { grid-column: 1 / -1; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      padding: 8px 10px;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .toast {
+      padding: 9px 10px;
+      color: #24323b;
+      background: #fff7e3;
+      border-left: 3px solid var(--amber);
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .formula {
+      padding: 10px 12px;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .formula code {
+      color: var(--blue);
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 700;
+    }
+
+    .bars {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr) 86px;
+      gap: 6px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 10px;
+      background: #edf1f4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: var(--green);
+    }
+
+    .bar-fill.explore {
+      background: var(--blue);
+    }
+
+    .loss-chart {
+      width: 100%;
+      height: 80px;
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fff;
+    }
+
+    .experience {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 140px;
+      overflow: auto;
+    }
+
+    .exp-item {
+      padding: 7px 8px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--blue);
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .exp-item.bad {
+      border-left-color: var(--red);
+    }
+
+    .exp-item.good {
+      border-left-color: var(--green);
+    }
+
+    @media (max-width: 760px) {
+      .training-panel {
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        bottom: auto;
+        width: auto;
+        max-height: 45vh;
+      }
+      .panel-body { gap: 12px; }
+    }
+  </style>
+<link rel="stylesheet" href="interactive-theme.css">
+</head>
+
+<body class="canvas-mode canvas-assignment dqn-assignment">
+  <div class="canvas-page" id="canvasPage" aria-label="可缩放DQN画布">
+    <div class="canvas-world" id="canvasWorld">
+      <div class="dqn-scene">
+        <canvas id="boardCanvas" width="1800" height="760" aria-label="DQN 可缩放神经网络结构"></canvas>
+        <svg id="networkSvg" viewBox="0 0 1800 760" role="img" aria-label="DQN 神经网络结构图"></svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="training-panel">
+    <div class="panel-head">
+      <a href="../index.html">返回课程页</a>
+      <h1>DQN Pong 最差表现</h1>
+    </div>
+    <div class="panel-body">
+      <div class="cart-panel">
+        <canvas id="cartCanvas" width="296" height="160" aria-label="DQN Pong 游戏场景"></canvas>
+      </div>
+
+      <div class="control">
+        <label>学习率 <strong id="lrLabel">0.030</strong></label>
+        <input id="lrRange" type="range" min="0.005" max="0.08" step="0.005" value="0.03">
+      </div>
+
+      <div class="control">
+        <label>未来折扣 γ <strong id="gammaLabel">0.99</strong></label>
+        <input id="gammaRange" type="range" min="0.7" max="0.99" step="0.01" value="0.99">
+      </div>
+
+      <div class="control">
+        <label>探索率 <strong id="epsilonLabel">0.10</strong></label>
+        <input id="epsilonRange" type="range" min="0" max="0.8" step="any" value="0.1">
+      </div>
+
+      <div class="button-row">
+        <button class="primary" id="runBtn">连续训练</button>
+        <button class="secondary" id="resetBtn">重置网络</button>
+        <button class="blue-btn full" id="restoreBestBtn">演示最佳模型</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b id="stepValue">0</b><span>训练步数</span></div>
+        <div class="stat"><b id="episodeValue">0</b><span>回合数</span></div>
+        <div class="stat"><b id="scoreValue">0</b><span>本回合回击</span></div>
+        <div class="stat"><b id="avgValue">0</b><span>训练10回合均</span></div>
+        <div class="stat"><b id="evalMeanValue">0</b><span>评估平均回击</span></div>
+        <div class="stat"><b id="evalMinValue">0</b><span>评估最差回击</span></div>
+        <div class="stat"><b id="bestMinValue">0</b><span>历史最佳最差</span></div>
+        <div class="stat"><b id="checkpointValue">0</b><span>最佳模型步数</span></div>
+        <div class="stat"><b id="demoSeedValue">-</b><span>演示评估种子</span></div>
+      </div>
+
+      <canvas id="metricCanvas" class="loss-chart" width="592" height="236" aria-label="固定评估集指标曲线"></canvas>
+
+      <div class="toast">
+        训练回合每次随机发球；评估和演示使用固定 20 个不同发球种子，且都从球朝玩家飞来开始，关闭探索。目标不是偶然打出一个很长回合，而是提高固定评估集里的最差回击数；最差值打平时，用平均回击数选择更好的 checkpoint。
+      </div>
+
+      <div class="formula">
+        <div><code>state = [bx, by, vx, vy, py, oy]</code></div>
+        <div><code>network = 6 → 12 → 10 → 3</code></div>
+        <div><code>Q(up), Q(stay), Q(down)</code> 动作价值，不是概率</div>
+        <div><code>Double DQN: argmax Q_online(next)</code></div>
+        <div><code>target = r + γ·Q_target(next, best)</code></div>
+        <div><code>miss reward = -3.5</code></div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    // --- Canvas Pan/Zoom Logic ---
+    const canvasPage = document.getElementById("canvasPage");
+    const canvasWorld = document.getElementById("canvasWorld");
+
+    let canvasState = { x: 410, y: 60, scale: 0.72, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 };
+
+    function applyTransform() {
+      canvasWorld.style.transform = `translate(${canvasState.x}px, ${canvasState.y}px) scale(${canvasState.scale})`;
+    }
+
+    function zoom(delta, clientX, clientY) {
+      const rect = canvasPage.getBoundingClientRect();
+      const cx = clientX != null ? clientX : rect.width / 2;
+      const cy = clientY != null ? clientY : rect.height / 2;
+      const oldScale = canvasState.scale;
+      canvasState.scale = Math.max(0.26, Math.min(1.7, canvasState.scale * delta));
+      const ratio = canvasState.scale / oldScale;
+      canvasState.x = cx - (cx - canvasState.x) * ratio;
+      canvasState.y = cy - (cy - canvasState.y) * ratio;
+      applyTransform();
+    }
+
+    function resetCanvasView() {
+      const reservedUi = window.innerWidth < 760 ? 24 : 392;
+      const availableWidth = Math.max(420, window.innerWidth - reservedUi - 36);
+      canvasState.scale = window.innerWidth < 760
+        ? Math.max(0.34, Math.min(0.48, availableWidth / 1800))
+        : Math.max(0.52, Math.min(0.78, availableWidth / 1800));
+      canvasState.x = window.innerWidth < 760 ? 24 : reservedUi + 18;
+      canvasState.y = window.innerWidth < 760 ? Math.max(180, window.innerHeight * 0.35) : 60;
+      applyTransform();
+    }
+
+    canvasPage.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      zoom(event.deltaY > 0 ? 1 / 1.15 : 1.15, event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvasPage.addEventListener("pointerdown", (event) => {
+      const interactiveTarget = event.target.closest?.("#cartCanvas, button, input, select, textarea, a");
+      if (interactiveTarget) return;
+      canvasState.dragging = true;
+      canvasState.startX = event.clientX;
+      canvasState.startY = event.clientY;
+      canvasState.originX = canvasState.x;
+      canvasState.originY = canvasState.y;
+      canvasPage.setPointerCapture(event.pointerId);
+    });
+
+    canvasPage.addEventListener("pointermove", (event) => {
+      if (!canvasState.dragging) return;
+      canvasState.x = canvasState.originX + (event.clientX - canvasState.startX);
+      canvasState.y = canvasState.originY + (event.clientY - canvasState.startY);
+      applyTransform();
+    });
+
+    canvasPage.addEventListener("pointerup", () => canvasState.dragging = false);
+    canvasPage.addEventListener("pointercancel", () => canvasState.dragging = false);
+
+    resetCanvasView();
+    // --- End Canvas Logic ---
+
+const boardCanvas = document.getElementById("boardCanvas");
+    const boardCtx = boardCanvas.getContext("2d");
+    const cartCanvas = document.getElementById("cartCanvas");
+    const cartCtx = cartCanvas.getContext("2d");
+    const metricCanvas = document.getElementById("metricCanvas");
+    const metricCtx = metricCanvas.getContext("2d");
+    const els = {
+      lrRange: document.getElementById("lrRange"),
+      lrLabel: document.getElementById("lrLabel"),
+      gammaRange: document.getElementById("gammaRange"),
+      gammaLabel: document.getElementById("gammaLabel"),
+      epsilonRange: document.getElementById("epsilonRange"),
+      epsilonLabel: document.getElementById("epsilonLabel"),
+      runBtn: document.getElementById("runBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      restoreBestBtn: document.getElementById("restoreBestBtn"),
+      stepValue: document.getElementById("stepValue"),
+      episodeValue: document.getElementById("episodeValue"),
+      scoreValue: document.getElementById("scoreValue"),
+      avgValue: document.getElementById("avgValue"),
+      evalMeanValue: document.getElementById("evalMeanValue"),
+      evalMinValue: document.getElementById("evalMinValue"),
+      bestMinValue: document.getElementById("bestMinValue"),
+      checkpointValue: document.getElementById("checkpointValue"),
+      demoSeedValue: document.getElementById("demoSeedValue")
+    };
+
+    const pong = {
+      width: 296,
+      height: 160,
+      paddleW: 8,
+      paddleH: 50,
+      ballR: 4,
+      playerX: 18,
+      opponentX: 270,
+      paddleSpeed: 6.0,
+      opponentSpeed: 6.0,
+      ballSpeed: 2.8,
+      maxEpisodeSteps: 12000
+    };
+
+    const state = {
+      game: null,
+      net: null,
+      targetNet: null,
+      steps: 0,
+      episodes: 0,
+      score: 0,
+      best: 0,
+      bestEvalNet: null,
+      bestEvalMin: 0,
+      bestEvalMean: 0,
+      bestEvalStep: 0,
+      evalInterval: 700,
+      evalSeeds: Array.from({ length: 20 }, (_, i) => 2300 + i),
+      evalResult: { min: 0, mean: 0, max: 0, scores: [] },
+      metricHistory: [],
+      demoMode: false,
+      demoSeedIndex: 0,
+      demoSeed: null,
+      demoWait: 0,
+      demoFrame: null,
+      lastLoss: 0,
+      lastAction: null,
+      lastTarget: 0,
+      lastCurrent: 0,
+      lastReward: 0,
+      lastDone: false,
+      running: false,
+      memory: [],
+      replay: [],
+      losses: [],
+      lastForward: null,
+      weightDelta: null,
+      episodeScores: [],  // 记录每个回合的回击数
+      avgScore: 0,       // 最近10回合平均
+      minScore: 0        // 最近10回合最低
+    };
+
+    function randn() {
+      return (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2;
+    }
+
+    function makeLayer(inputCount, outputCount) {
+      const scale = Math.sqrt(2 / (inputCount + outputCount)) * 3;
+      return {
+        weights: Array.from({ length: outputCount }, () =>
+          Array.from({ length: inputCount }, () => (Math.random() * 2 - 1) * scale)
+        ),
+        biases: Array.from({ length: outputCount }, () => randn() * scale * 0.5)
+      };
+    }
+
+    function cloneNet(net) {
+      return JSON.parse(JSON.stringify(net));
+    }
+
+    function seededRandom(seed) {
+      let value = seed >>> 0;
+      return () => {
+        value = (value * 1664525 + 1013904223) >>> 0;
+        return value / 4294967296;
+      };
+    }
+
+    function makeGameFromRng(rng, randomServe = true) {
+      const serveLeft = randomServe ? rng() < 0.82 : true;
+      const angle = (rng() * 0.65 - 0.325);
+      return {
+        ballX: pong.width / 2,
+        ballY: pong.height / 2 + (rng() * 24 - 12),
+        ballVx: (serveLeft ? -1 : 1) * pong.ballSpeed * Math.cos(angle),
+        ballVy: pong.ballSpeed * Math.sin(angle),
+        playerY: pong.height / 2 - pong.paddleH / 2,
+        opponentY: pong.height / 2 - pong.paddleH / 2,
+        age: 0,
+        hits: 0
+      };
+    }
+
+    function resetGame(randomServe = true) {
+      state.game = makeGameFromRng(Math.random, randomServe);
+      state.score = 0;
+    }
+
+    function resetNetwork() {
+      state.net = {
+        layers: [
+          makeLayer(6, 12),
+          makeLayer(12, 10),
+          makeLayer(10, 3)
+        ]
+      };
+      state.targetNet = cloneNet(state.net);
+      state.steps = 0;
+      state.episodes = 0;
+      state.score = 0;
+      state.best = 0;
+      state.bestEvalNet = cloneNet(state.net);
+      state.bestEvalMin = 0;
+      state.bestEvalMean = 0;
+      state.bestEvalStep = 0;
+      state.evalResult = { min: 0, mean: 0, max: 0, scores: [] };
+      state.metricHistory = [];
+      stopDemo(false);
+      state.lastLoss = 0;
+      state.lastAction = null;
+      state.lastTarget = 0;
+      state.lastCurrent = 0;
+      state.lastReward = 0;
+      state.lastDone = false;
+      state.running = false;
+      state.memory = [];
+      state.replay = [];
+      state.losses = [];
+      state.weightDelta = null;
+      state.episodeScores = [];
+      state.avgScore = 0;
+      state.minScore = 0;
+      resetGame();
+      evaluateAndCheckpoint();
+      setRunning(false);
+      render();
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function features(game) {
+      const playerCenter = game.playerY + pong.paddleH / 2;
+      const opponentCenter = game.opponentY + pong.paddleH / 2;
+      return [
+        game.ballX / pong.width * 2 - 1,
+        game.ballY / pong.height * 2 - 1,
+        game.ballVx / 5,
+        game.ballVy / 5,
+        playerCenter / pong.height * 2 - 1,
+        opponentCenter / pong.height * 2 - 1
+      ].map((value) => Math.max(-1.5, Math.min(1.5, value)));
+    }
+
+    function hiddenActivation(value) {
+      return value > 0 ? value : 0.01 * value;
+    }
+
+    function hiddenDerivative(activation) {
+      return activation > 0 ? 1 : 0.01;
+    }
+
+    function forward(game, net = state.net) {
+      const input = features(game);
+      const activations = [input];
+      const zs = [];
+      net.layers.forEach((layer, layerIndex) => {
+        const prev = activations[layerIndex];
+        const z = layer.biases.map((bias, neuron) =>
+          bias + layer.weights[neuron].reduce((sum, weight, i) => sum + weight * prev[i], 0)
+        );
+        const isOutput = layerIndex === net.layers.length - 1;
+        zs.push(z);
+        activations.push(isOutput ? z : z.map(hiddenActivation));
+      });
+      return {
+        input,
+        activations,
+        zs,
+        hidden: activations[1],
+        output: activations[activations.length - 1]
+      };
+    }
+
+    function chooseAction(game, net = state.net, epsilon = Number(els.epsilonRange.value)) {
+      if (Math.random() < epsilon) return Math.floor(Math.random() * 3);
+      const q = forward(game, net).output;
+      return q.indexOf(Math.max(...q));
+    }
+
+    function normalizeBallVelocity(game) {
+      const speed = Math.hypot(game.ballVx, game.ballVy) || pong.ballSpeed;
+      const target = Math.min(3.6, Math.max(pong.ballSpeed, speed));
+      game.ballVx = game.ballVx / speed * target;
+      game.ballVy = clamp(game.ballVy / speed * target, -3.2, 3.2);
+      if (Math.abs(game.ballVx) < 2.1) {
+        game.ballVx = 2.1 * Math.sign(game.ballVx || 1);
+      }
+    }
+
+    function pongStep(game, action) {
+      const next = { ...game };
+      const oldPlayerCenter = game.playerY + pong.paddleH / 2;
+      const oldDistance = Math.abs(game.ballY - oldPlayerCenter) / (pong.height / 2);
+      const move = action === 0 ? -pong.paddleSpeed : action === 2 ? pong.paddleSpeed : 0;
+      next.playerY = clamp(next.playerY + move, 8, pong.height - pong.paddleH - 8);
+
+      const opponentCenter = next.opponentY + pong.paddleH / 2;
+      const targetY = next.ballVx > 0 ? next.ballY : pong.height / 2;
+      const opponentMove = clamp(targetY - opponentCenter, -pong.opponentSpeed, pong.opponentSpeed);
+      next.opponentY = clamp(next.opponentY + opponentMove, 8, pong.height - pong.paddleH - 8);
+
+      next.ballX += next.ballVx;
+      next.ballY += next.ballVy;
+      next.age += 1;
+
+      let reward = -0.004;
+      let done = false;
+
+      if (next.ballY - pong.ballR <= 6) {
+        next.ballY = 6 + pong.ballR;
+        next.ballVy = Math.abs(next.ballVy);
+      }
+      if (next.ballY + pong.ballR >= pong.height - 6) {
+        next.ballY = pong.height - 6 - pong.ballR;
+        next.ballVy = -Math.abs(next.ballVy);
+      }
+
+      const playerTop = next.playerY;
+      const playerBottom = next.playerY + pong.paddleH;
+      const playerCenter = next.playerY + pong.paddleH / 2;
+      const newDistance = Math.abs(next.ballY - playerCenter) / (pong.height / 2);
+      if (next.ballVx < 0 && next.ballX - pong.ballR <= pong.playerX + pong.paddleW) {
+        if (next.ballY >= playerTop && next.ballY <= playerBottom) {
+          const offset = (next.ballY - playerCenter) / (pong.paddleH / 2);
+          next.ballX = pong.playerX + pong.paddleW + pong.ballR;
+          next.ballVx = Math.abs(next.ballVx);
+          next.ballVy += offset * 0.9;
+          normalizeBallVelocity(next);
+          next.hits += 1;
+          reward += 2.0;
+        } else if (next.ballX < 0) {
+          reward -= 3.5;
+          done = true;
+        }
+      }
+
+      const opponentTop = next.opponentY;
+      const opponentBottom = next.opponentY + pong.paddleH;
+      const opponentCenter2 = next.opponentY + pong.paddleH / 2;
+      if (next.ballVx > 0 && next.ballX + pong.ballR >= pong.opponentX) {
+        if (next.ballY >= opponentTop && next.ballY <= opponentBottom) {
+          const offset = (next.ballY - opponentCenter2) / (pong.paddleH / 2);
+          next.ballX = pong.opponentX - pong.ballR;
+          next.ballVx = -Math.abs(next.ballVx);
+          next.ballVy += offset * 0.7;
+          normalizeBallVelocity(next);
+          reward += 0.02;
+        } else if (next.ballX > pong.width) {
+          reward += 1;
+          done = true;
+        }
+      }
+
+      if (next.ballVx < 0) {
+        const improvement = oldDistance - newDistance;
+        reward += improvement * 0.45;
+        reward += 0.025 * (1 - Math.min(1, newDistance));
+        if (action === 1 && newDistance > 0.22) reward -= 0.025;
+      }
+      if (next.age >= pong.maxEpisodeSteps) done = true;
+      return { next, reward, done };
+    }
+
+    function trainOne(exp) {
+      const lr = Number(els.lrRange.value);
+      const gamma = Number(els.gammaRange.value);
+      const before = JSON.parse(JSON.stringify(state.net));
+      const f = forward(exp.s);
+      const actionCount = state.net.layers[state.net.layers.length - 1].biases.length;
+      const current = f.output[exp.action];
+      let target = exp.reward;
+      if (!exp.done) {
+        const onlineNextQ = forward(exp.next, state.net).output;
+        const bestNextAction = onlineNextQ.indexOf(Math.max(...onlineNextQ));
+        const targetNextQ = forward(exp.next, state.targetNet).output;
+        target += gamma * targetNextQ[bestNextAction];
+      }
+      const error = current - target;
+      const clippedError = Math.max(-4, Math.min(4, error));
+
+      const layerCount = state.net.layers.length;
+      const deltas = Array.from({ length: layerCount });
+      deltas[layerCount - 1] = Array(actionCount).fill(0);
+      deltas[layerCount - 1][exp.action] = clippedError;
+
+      for (let layerIndex = layerCount - 2; layerIndex >= 0; layerIndex -= 1) {
+        const activations = f.activations[layerIndex + 1];
+        const nextLayer = state.net.layers[layerIndex + 1];
+        deltas[layerIndex] = activations.map((activation, neuron) => {
+          const downstream = deltas[layerIndex + 1].reduce((sum, nextDelta, nextNeuron) =>
+            sum + nextLayer.weights[nextNeuron][neuron] * nextDelta, 0
+          );
+          return downstream * hiddenDerivative(activation);
+        });
+      }
+
+      state.net.layers.forEach((layer, layerIndex) => {
+        const prev = f.activations[layerIndex];
+        layer.biases = layer.biases.map((bias, neuron) => bias - lr * deltas[layerIndex][neuron]);
+        layer.weights = layer.weights.map((row, neuron) =>
+          row.map((weight, inputIndex) => weight - lr * deltas[layerIndex][neuron] * prev[inputIndex])
+        );
+      });
+      softUpdateTarget(0.01);
+
+      state.weightDelta = diffWeights(before, state.net);
+      state.lastLoss = error * error;
+      state.lastCurrent = current;
+      state.lastTarget = target;
+      state.lastReward = exp.reward;
+      state.lastDone = exp.done;
+      exp.current = current;
+      exp.target = target;
+      exp.loss = state.lastLoss;
+      state.losses.push(state.lastLoss);
+      if (state.losses.length > 150) state.losses.shift();
+    }
+
+    function evaluatePolicy(net = state.net) {
+      const scores = state.evalSeeds.map((seed) => {
+        let game = makeGameFromRng(seededRandom(seed), false);
+        let done = false;
+        let guard = 0;
+        while (!done && guard < pong.maxEpisodeSteps) {
+          const action = chooseAction(game, net, 0);
+          const result = pongStep(game, action);
+          game = result.next;
+          done = result.done;
+          guard += 1;
+        }
+        return game.hits;
+      });
+      const total = scores.reduce((sum, value) => sum + value, 0);
+      return {
+        min: Math.min(...scores),
+        mean: total / scores.length,
+        max: Math.max(...scores),
+        scores
+      };
+    }
+
+    function evaluateAndCheckpoint() {
+      state.evalResult = evaluatePolicy(state.net);
+      if (
+        state.evalResult.min > state.bestEvalMin ||
+        (state.evalResult.min === state.bestEvalMin && state.evalResult.mean > state.bestEvalMean)
+      ) {
+        state.bestEvalMin = state.evalResult.min;
+        state.bestEvalMean = state.evalResult.mean;
+        state.bestEvalStep = state.steps;
+        state.bestEvalNet = cloneNet(state.net);
+      }
+      state.metricHistory.push({
+        step: state.steps,
+        evalMin: state.evalResult.min,
+        evalMean: state.evalResult.mean,
+        bestMin: state.bestEvalMin
+      });
+      if (state.metricHistory.length > 80) state.metricHistory.shift();
+    }
+
+    function resetDemoEpisode(seedIndex = state.demoSeedIndex) {
+      state.demoSeedIndex = seedIndex % state.evalSeeds.length;
+      state.demoSeed = state.evalSeeds[state.demoSeedIndex];
+      state.game = makeGameFromRng(seededRandom(state.demoSeed), false);
+      state.score = 0;
+      state.demoWait = 0;
+      state.lastAction = null;
+      state.lastDone = false;
+      state.lastForward = forward(state.game, state.bestEvalNet || state.net);
+    }
+
+    function startBestDemo() {
+      if (!state.bestEvalNet) return;
+      setRunning(false);
+      stopDemo(false);
+      state.net = cloneNet(state.bestEvalNet);
+      state.targetNet = cloneNet(state.bestEvalNet);
+      state.evalResult = evaluatePolicy(state.net);
+      state.demoMode = true;
+      resetDemoEpisode(0);
+      render();
+      demoTick();
+    }
+
+    function stopDemo(shouldRender = true) {
+      state.demoMode = false;
+      state.demoSeed = null;
+      state.demoWait = 0;
+      if (state.demoFrame) {
+        window.cancelAnimationFrame(state.demoFrame);
+        state.demoFrame = null;
+      }
+      if (shouldRender) render();
+    }
+
+    function demoStep() {
+      if (!state.demoMode || !state.bestEvalNet) return;
+      if (state.demoWait > 0) {
+        state.demoWait -= 1;
+        if (state.demoWait === 0) resetDemoEpisode(state.demoSeedIndex + 1);
+        return;
+      }
+      const action = chooseAction(state.game, state.bestEvalNet, 0);
+      const result = pongStep(state.game, action);
+      const willTruncate = result.next.age >= pong.maxEpisodeSteps;
+      state.game = result.next;
+      state.score = result.next.hits;
+      state.lastAction = action;
+      state.lastReward = result.reward;
+      state.lastDone = result.done || willTruncate;
+      state.lastForward = forward(state.game, state.bestEvalNet);
+      if (result.done || willTruncate) {
+        state.demoWait = 18;
+      }
+    }
+
+    function demoTick() {
+      if (!state.demoMode) return;
+      for (let i = 0; i < 4; i += 1) demoStep();
+      render();
+      state.demoFrame = window.requestAnimationFrame(demoTick);
+    }
+
+    function softUpdateTarget(tau) {
+      state.targetNet.layers.forEach((targetLayer, layerIndex) => {
+        const sourceLayer = state.net.layers[layerIndex];
+        targetLayer.biases = targetLayer.biases.map((bias, neuron) =>
+          bias * (1 - tau) + sourceLayer.biases[neuron] * tau
+        );
+        targetLayer.weights = targetLayer.weights.map((row, neuron) =>
+          row.map((weight, inputIndex) =>
+            weight * (1 - tau) + sourceLayer.weights[neuron][inputIndex] * tau
+          )
+        );
+      });
+    }
+
+    function diffWeights(before, after) {
+      return {
+        layers: after.layers.map((layer, layerIndex) =>
+          layer.weights.map((row, r) => row.map((weight, c) => Math.abs(weight - before.layers[layerIndex].weights[r][c])))
+        )
+      };
+    }
+
+    function trainStep(shouldRender = true) {
+      const s = { ...state.game };
+      const action = chooseAction(s);
+      const result = pongStep(s, action);
+      const willTruncate = result.next.age >= pong.maxEpisodeSteps;
+      const exp = { s, action, reward: result.reward, next: result.next, done: result.done, truncated: willTruncate };
+      remember(exp);
+      sampleReplay(5).forEach((oldExp) => trainOne(oldExp));
+      trainOne(exp);
+      state.game = result.next;
+      state.steps += 1;
+      state.score = result.next.hits;
+      state.best = Math.max(state.best, state.score);
+      state.lastAction = action;
+      state.memory.unshift(exp);
+      if (state.memory.length > 10) state.memory.pop();
+      decayExploration();
+      if (state.steps % state.evalInterval === 0) evaluateAndCheckpoint();
+
+      if (result.done || willTruncate) {
+        state.episodes += 1;
+        // 记录回合分数
+        state.episodeScores.push(state.score);
+        if (state.episodeScores.length > 10) {
+          state.episodeScores.shift();
+        }
+        // 计算最近10回合平均和最低
+        if (state.episodeScores.length > 0) {
+          state.avgScore = state.episodeScores.reduce((a, b) => a + b, 0) / state.episodeScores.length;
+          state.minScore = Math.min(...state.episodeScores);
+        }
+        resetGame();
+      }
+
+      state.lastForward = forward(state.game);
+      if (shouldRender) render();
+    }
+
+    function remember(exp) {
+      state.replay.push(exp);
+      if (state.replay.length > 1000) state.replay.shift();
+    }
+
+    function sampleReplay(count) {
+      const batch = [];
+      const max = Math.min(count, state.replay.length);
+      for (let i = 0; i < max; i += 1) {
+        batch.push(state.replay[Math.floor(Math.random() * state.replay.length)]);
+      }
+      return batch;
+    }
+
+    function decayExploration() {
+      const current = Number(els.epsilonRange.value);
+      if (current <= 0.05) return;
+      els.epsilonRange.value = String(Math.max(0.05, current * 0.9995));
+    }
+
+    function trainBurst(count) {
+      for (let i = 0; i < count; i += 1) trainStep(false);
+      render();
+    }
+
+    function drawScene() {
+      const ctx = cartCtx;
+      const w = cartCanvas.width;
+      const h = cartCanvas.height;
+
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#dce4ea";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 12);
+      ctx.lineTo(w / 2, h - 12);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const g = state.game;
+      ctx.fillStyle = "#176f63";
+      ctx.fillRect(pong.playerX, g.playerY, pong.paddleW, pong.paddleH);
+      ctx.fillStyle = "#66737d";
+      ctx.fillRect(pong.opponentX, g.opponentY, pong.paddleW, pong.paddleH);
+
+      ctx.fillStyle = "#0f1720";
+      ctx.beginPath();
+      ctx.arc(g.ballX, g.ballY, pong.ballR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#285c9c";
+      ctx.font = "700 11px Microsoft YaHei, Arial";
+      ctx.textAlign = "left";
+      const actionText = state.lastAction == null ? "等待" : ["上移", "不动", "下移"][state.lastAction];
+      ctx.fillText(`动作：${actionText}`, 12, h - 10);
+      ctx.fillStyle = "#66737d";
+      ctx.textAlign = "right";
+      ctx.fillText(`回击：${state.score}`, w - 12, h - 10);
+      ctx.textAlign = "left";
+    }
+
+    function nodeColor(value) {
+      const v = Math.max(-1, Math.min(1, value));
+      if (v >= 0) {
+        const t = v;
+        return `rgb(${230 - t * 70}, ${244 - t * 80}, ${240 - t * 78})`;
+      }
+      const t = -v;
+      return `rgb(${255 - t * 40}, ${236 - t * 92}, ${210 - t * 104})`;
+    }
+
+    function drawNetwork() {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.getElementById("networkSvg");
+      svg.innerHTML = "";
+
+      const w = boardCanvas.width;
+      const h = boardCanvas.height;
+      const f = state.lastForward || forward(state.game);
+      const layers = [
+        { values: f.input, labels: ["bx", "by", "vx", "vy", "py", "oy"] },
+        ...state.net.layers.slice(0, -1).map((layer, i) => ({
+          values: f.activations[i + 1],
+          labels: f.activations[i + 1].map((_, j) => `h${i + 1}.${j + 1}`)
+        })),
+        { values: f.output, labels: ["上", "停", "下"] }
+      ];
+      const nodes = [];
+      const left = 340;
+      const right = w - 140;
+      const top = 160;
+      const bottom = h - 140;
+      const gap = (right - left) / (layers.length - 1);
+
+      // 清空画布
+      const ctx = boardCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const nodeW = 36;
+      const nodeH = 36;
+      
+      layers.forEach((layer, layerIndex) => {
+        const count = layer.values.length;
+        const totalHeight = (count - 1) * 56;
+        const start = (top + bottom - totalHeight) / 2;
+        nodes[layerIndex] = layer.values.map((value, i) => ({
+          x: left + gap * layerIndex - nodeW / 2,
+          y: start + 56 * i - nodeH / 2,
+          value,
+          label: layer.labels[i]
+        }));
+      });
+
+      // 为每个隐藏层计算激活值范围
+      const layerValuesMap = {};
+      layers.forEach((layer, layerIndex) => {
+        if (layerIndex > 0 && layerIndex < layers.length - 1) {
+          layerValuesMap[layerIndex] = layer.values;
+        }
+      });
+
+      state.net.layers.forEach((layer, layerIndex) => {
+        drawConnectionsSvg(svg, ns, nodes[layerIndex], nodes[layerIndex + 1], layer.weights, state.weightDelta?.layers?.[layerIndex]);
+      });
+
+      layers.forEach((layer, layerIndex) => {
+        const isOutput = layerIndex === layers.length - 1;
+        const isInput = layerIndex === 0;
+        const outputVals = isOutput ? f.output : null;
+        nodes[layerIndex].forEach((node) => drawNodeSvg(svg, ns, node, isOutput, isInput, outputVals, layerIndex, layerValuesMap));
+      });
+    }
+
+    function drawConnectionsSvg(svg, ns, fromNodes, toNodes, weights, deltas) {
+      const nodeW = 36;
+      const nodeH = 36;
+      
+      toNodes.forEach((to, toIndex) => {
+        fromNodes.forEach((from, fromIndex) => {
+          const weight = weights[toIndex][fromIndex];
+          const strength = Math.min(1, Math.abs(weight) / 1.4);
+          const changed = deltas ? Math.min(1, deltas[toIndex][fromIndex] / 0.02) : 0;
+          
+          const path = document.createElementNS(ns, "path");
+          // 连接线从右侧边缘到左侧边缘
+          const x1 = from.x + nodeW;
+          const y1 = from.y + nodeH / 2;
+          const x2 = to.x;
+          const y2 = to.y + nodeH / 2;
+          const cx1 = x1 + (x2 - x1) * 0.35;
+          const cy1 = y1;
+          const cx2 = x2 - (x2 - x1) * 0.35;
+          const cy2 = y2;
+          
+          path.setAttribute("d", `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", weight >= 0 ? "#285c9c" : "#e8912d");
+          path.setAttribute("stroke-width", String(0.3 + strength * 3.5 + changed * 1.2));
+          path.setAttribute("opacity", String(0.1 + strength * 0.45));
+          if (weight < 0) {
+            path.setAttribute("stroke-dasharray", "3, 2");
+          }
+          svg.insertBefore(path, svg.firstChild);
+        });
+      });
+    }
+
+    function drawNodeSvg(svg, ns, node, isOutput, isInput, outputValues, layerIndex, layerValuesMap) {
+      const w = 36;
+      const h = 36;
+      const inset = 4;
+      
+      // 圆角矩形节点
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", String(node.x));
+      rect.setAttribute("y", String(node.y));
+      rect.setAttribute("width", String(w));
+      rect.setAttribute("height", String(h));
+      rect.setAttribute("rx", "7");
+      rect.setAttribute("fill", "#f8fafb");
+      rect.setAttribute("stroke", "#172026");
+      rect.setAttribute("stroke-width", "1.4");
+      svg.appendChild(rect);
+      
+      // 计算激活值 (归一化到 0-1)
+      let activation;
+      if (isInput) {
+        // 输入层不显示黑色块
+        activation = 0;
+      } else if (isOutput && outputValues) {
+        const idx = ["上", "停", "下"].indexOf(node.label);
+        const greedyAction = outputValues.indexOf(Math.max(...outputValues));
+        const sorted = [...outputValues].sort((a, b) => b - a);
+        const qGap = Math.abs(sorted[0] - sorted[1]);
+        activation = idx === greedyAction ? 0.72 + Math.min(0.28, qGap / 4) : 0.12;
+      } else if (!isInput) {
+        // 隐藏层使用相对归一化（相对于该层最大值）
+        const layerValues = layerValuesMap[layerIndex] || [1];
+        const maxInLayer = Math.max(...layerValues.map(Math.abs), 0.1);
+        activation = Math.max(0, Math.min(1, Math.abs(node.value) / maxInLayer));
+      }
+      
+      // 内部黑色块表示激活程度（输入层不显示）
+      if (activation > 0) {
+        const innerW = w - inset * 2;
+        const innerH = h - inset * 2;
+        const barH = Math.max(2, innerH * activation);
+        
+        const bar = document.createElementNS(ns, "rect");
+        bar.setAttribute("x", String(node.x + inset));
+        bar.setAttribute("y", String(node.y + h - inset - barH));
+        bar.setAttribute("width", String(innerW));
+        bar.setAttribute("height", String(barH));
+        bar.setAttribute("rx", "4");
+        bar.setAttribute("ry", "4");
+        bar.setAttribute("fill", "#05070a");
+        svg.appendChild(bar);
+      }
+      
+      // 输入层：标签在左侧，方块内只显示数值
+      if (isInput) {
+        const label = node.label;
+        const value = node.value.toFixed(2);
+        
+        // 标签在方块左侧（带中文注释）
+        let labelText = label;
+        if (label === "bx") labelText = "球 x";
+        else if (label === "by") labelText = "球 y";
+        else if (label === "vx") labelText = "球 vx";
+        else if (label === "vy") labelText = "球 vy";
+        else if (label === "py") labelText = "己方 y";
+        else if (label === "oy") labelText = "对手 y";
+        
+        const text = document.createElementNS(ns, "text");
+        text.setAttribute("x", String(node.x - 10));
+        text.setAttribute("y", String(node.y + h / 2 + 4));
+        text.setAttribute("text-anchor", "end");
+        text.setAttribute("font-size", "11");
+        text.setAttribute("font-weight", "700");
+        text.setAttribute("fill", "#172026");
+        text.textContent = labelText;
+        svg.appendChild(text);
+        
+        // 数值在方块内部居中
+        const valueText = document.createElementNS(ns, "text");
+        valueText.setAttribute("x", String(node.x + w / 2));
+        valueText.setAttribute("y", String(node.y + h / 2 + 4));
+        valueText.setAttribute("text-anchor", "middle");
+        valueText.setAttribute("font-size", "12");
+        valueText.setAttribute("font-weight", "700");
+        valueText.setAttribute("fill", "#66737d");
+        valueText.textContent = value;
+        svg.appendChild(valueText);
+      }
+      
+      // 输出层：右侧显示 Q 值和当前贪心动作。DQN 的输出不是动作概率。
+      if (isOutput && outputValues) {
+        const idx = ["上", "停", "下"].indexOf(node.label);
+        const greedyAction = outputValues.indexOf(Math.max(...outputValues));
+        const selected = idx === greedyAction;
+        const qValue = outputValues[idx];
+        const sorted = [...outputValues].sort((a, b) => b - a);
+        const qGap = Math.abs(sorted[0] - sorted[1]);
+        const label = node.label;
+        
+        // 左侧/右侧标签
+        const text = document.createElementNS(ns, "text");
+        text.setAttribute("x", String(node.x + w + 14));
+        text.setAttribute("y", String(node.y + 15));
+        text.setAttribute("text-anchor", "start");
+        text.setAttribute("font-size", "14");
+        text.setAttribute("font-weight", "700");
+        text.setAttribute("fill", selected ? "#176f63" : "#172026");
+        text.textContent = selected ? `${label} ← 执行` : label;
+        svg.appendChild(text);
+        
+        const qText = document.createElementNS(ns, "text");
+        qText.setAttribute("x", String(node.x + w + 14));
+        qText.setAttribute("y", String(node.y + 33));
+        qText.setAttribute("text-anchor", "start");
+        qText.setAttribute("font-size", "12");
+        qText.setAttribute("font-weight", selected ? "700" : "600");
+        qText.setAttribute("fill", selected ? "#176f63" : "#66737d");
+        qText.textContent = `Q=${qValue.toFixed(2)}  Δ=${qGap.toFixed(2)}`;
+        svg.appendChild(qText);
+      }
+    }
+
+    function drawBoard() {
+      drawNetwork();
+    }
+
+    function drawMetricChart() {
+      const ctx = metricCtx;
+      const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+      const cssW = metricCanvas.clientWidth || 292;
+      const cssH = metricCanvas.clientHeight || 80;
+      const targetW = Math.floor(cssW * dpr);
+      const targetH = Math.floor(cssH * dpr);
+      if (metricCanvas.width !== targetW || metricCanvas.height !== targetH) {
+        metricCanvas.width = targetW;
+        metricCanvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = cssW;
+      const h = cssH;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, w, h);
+      const rows = state.metricHistory;
+      const padLeft = 34;
+      const padRight = 10;
+      const padTop = 12;
+      const padBottom = 18;
+      ctx.strokeStyle = "#dce4ea";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, padTop);
+      ctx.lineTo(padLeft, h - padBottom);
+      ctx.lineTo(w - padRight, h - padBottom);
+      ctx.stroke();
+      if (rows.length < 2) {
+        ctx.fillStyle = "#66737d";
+        ctx.font = "11px Microsoft YaHei, Arial";
+        ctx.fillText("等待训练评估...", padLeft, h - 12);
+        return;
+      }
+      const maxY = Math.max(4, ...rows.map((row) => Math.max(row.evalMean, row.bestMin)));
+      const xFor = (i) => padLeft + (w - padLeft - padRight) * (i / Math.max(1, rows.length - 1));
+      const yFor = (value) => h - padBottom - (h - padTop - padBottom) * (value / maxY);
+      function line(key, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        rows.forEach((row, i) => {
+          const x = xFor(i);
+          const y = yFor(row[key]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      line("evalMean", "#285c9c");
+      line("evalMin", "#a54232");
+      line("bestMin", "#176f63");
+      ctx.fillStyle = "#66737d";
+      ctx.font = "10px Microsoft YaHei, Arial";
+      ctx.fillText("0", 12, h - padBottom + 3);
+      ctx.fillText(String(Math.round(maxY)), 8, padTop + 4);
+      [
+        ["平均", "#285c9c", w - 184],
+        ["最差", "#a54232", w - 126],
+        ["最佳最差", "#176f63", w - 68]
+      ].forEach(([label, color, x]) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, 8, 8, 8);
+        ctx.fillStyle = "#66737d";
+        ctx.fillText(label, x + 12, 16);
+      });
+    }
+
+    function render() {
+      els.lrLabel.textContent = Number(els.lrRange.value).toFixed(3);
+      els.gammaLabel.textContent = Number(els.gammaRange.value).toFixed(2);
+      els.epsilonLabel.textContent = Number(els.epsilonRange.value).toFixed(2);
+      els.stepValue.textContent = state.steps;
+      els.episodeValue.textContent = state.episodes;
+      els.scoreValue.textContent = state.score;
+      els.avgValue.textContent = Math.round(state.avgScore);
+      els.evalMeanValue.textContent = Math.round(state.evalResult.mean);
+      els.evalMinValue.textContent = state.evalResult.min;
+      els.bestMinValue.textContent = state.bestEvalMin;
+      els.checkpointValue.textContent = state.bestEvalStep;
+      els.demoSeedValue.textContent = state.demoMode ? state.demoSeed : "-";
+      els.restoreBestBtn.disabled = !state.bestEvalNet;
+      els.restoreBestBtn.textContent = state.demoMode ? "停止演示" : "演示最佳模型";
+      state.lastForward = forward(state.game, state.demoMode && state.bestEvalNet ? state.bestEvalNet : state.net);
+      drawBoard();
+      drawScene();
+      drawMetricChart();
+    }
+
+    function setRunning(next) {
+      if (next) stopDemo(false);
+      state.running = next;
+      els.runBtn.textContent = next ? "暂停" : "连续训练";
+      if (!next) return;
+      const tick = () => {
+        if (!state.running) return;
+        for (let i = 0; i < 4; i += 1) trainStep(false);
+        render();
+        window.setTimeout(tick, 35);
+      };
+      tick();
+    }
+
+    els.runBtn.addEventListener("click", () => setRunning(!state.running));
+    els.resetBtn.addEventListener("click", resetNetwork);
+    els.restoreBestBtn.addEventListener("click", () => {
+      if (state.demoMode) stopDemo();
+      else startBestDemo();
+    });
+    els.lrRange.addEventListener("input", render);
+    els.gammaRange.addEventListener("input", render);
+    els.epsilonRange.addEventListener("input", render);
+
+    resetNetwork();
+  </script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+模型 D:\brilliant\capstone\bev-poc\model\bev10.pt 已载入 cuda | 参数 0.773M | 输入 128x1024 距离图像 | 类别 10 | 相机分支 无
+监听 127.0.0.1:8845 | 协议 /bev2 = 语义65536+占据65536，/bev = 语义65536
+推理开关：inference_mode=on | fp16=off | az=1024/1024 | threads=4 | profile=on
+流式循环已就绪：POST /push 提交最新帧，GET /latest?since=<seq> 取结果
+  PROF decode=3.7 pillar=20.9 prep=4.4 forward=317.7 post=11.5 occ_gate=25.2 total=383.4
+  /bev2 327680B(cam 0B) -> 131072B  384 ms
+  PROF decode=3.3 pillar=19.9 prep=3.5 forward=13.5 post=0.5 occ_gate=22.5 total=63.1
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.4 pillar=19.6 prep=3.7 forward=13.7 post=0.5 occ_gate=22.6 total=63.5
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.3 pillar=19.2 prep=3.5 forward=10.5 post=0.5 occ_gate=22.5 total=59.3
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.3 pillar=19.0 prep=3.7 forward=10.7 post=0.5 occ_gate=22.6 total=59.7
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.5 pillar=19.4 prep=3.5 forward=11.0 post=0.5 occ_gate=22.9 total=60.8
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.4 pillar=20.7 prep=3.5 forward=10.5 post=0.5 occ_gate=22.8 total=61.3
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.3 pillar=19.7 prep=3.6 forward=10.6 post=0.5 occ_gate=23.7 total=61.3
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.4 pillar=19.6 prep=3.7 forward=10.3 post=0.5 occ_gate=22.8 total=60.3
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=4.9 pillar=19.2 prep=3.5 forward=11.5 post=0.5 occ_gate=23.0 total=62.5
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=5.9 pillar=23.0 prep=3.8 forward=10.6 post=0.4 occ_gate=24.0 total=67.8
+  /bev2 327680B(cam 0B) -> 131072B  69 ms
+  PROF decode=3.4 pillar=21.0 prep=3.6 forward=10.4 post=0.4 occ_gate=23.2 total=62.0
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.4 pillar=21.1 prep=3.5 forward=10.6 post=0.5 occ_gate=26.0 total=65.1
+  /bev2 327680B(cam 0B) -> 131072B  67 ms
+  PROF decode=7.3 pillar=25.7 prep=3.4 forward=11.2 post=0.5 occ_gate=23.2 total=71.4
+  /bev2 327680B(cam 0B) -> 131072B  73 ms
+  PROF decode=3.5 pillar=20.5 prep=3.5 forward=10.4 post=0.7 occ_gate=22.8 total=61.5
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.8 pillar=20.4 prep=3.6 forward=10.8 post=0.5 occ_gate=24.0 total=63.0
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.3 pillar=19.5 prep=3.6 forward=13.9 post=0.4 occ_gate=22.3 total=63.0
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.2 pillar=22.6 prep=3.7 forward=14.1 post=0.5 occ_gate=23.1 total=67.3
+  /bev2 327680B(cam 0B) -> 131072B  68 ms
+  PROF decode=3.2 pillar=22.2 prep=3.7 forward=11.0 post=0.5 occ_gate=26.7 total=67.3
+  /bev2 327680B(cam 0B) -> 131072B  68 ms
+  PROF decode=4.1 pillar=28.2 prep=3.9 forward=10.9 post=0.5 occ_gate=23.9 total=71.4
+  /bev2 327680B(cam 0B) -> 131072B  72 ms
+  PROF decode=3.2 pillar=21.8 prep=3.6 forward=10.7 post=0.5 occ_gate=23.3 total=63.1
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.2 pillar=22.0 prep=3.8 forward=10.7 post=0.5 occ_gate=24.2 total=64.3
+  /bev2 327680B(cam 0B) -> 131072B  65 ms
+  PROF decode=3.8 pillar=20.8 prep=3.6 forward=10.5 post=0.4 occ_gate=22.3 total=61.5
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.1 pillar=20.9 prep=3.7 forward=10.5 post=0.4 occ_gate=22.3 total=61.0
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.1 pillar=28.5 prep=8.1 forward=14.3 post=0.7 occ_gate=23.4 total=78.1
+  /bev2 327680B(cam 0B) -> 131072B  79 ms
+  PROF decode=3.1 pillar=19.8 prep=3.7 forward=10.4 post=0.4 occ_gate=21.8 total=59.2
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.3 pillar=20.9 prep=3.7 forward=10.7 post=0.5 occ_gate=22.3 total=61.4
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.0 pillar=20.2 prep=3.8 forward=10.4 post=0.4 occ_gate=22.0 total=59.9
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=2.9 pillar=19.7 prep=3.5 forward=10.5 post=0.4 occ_gate=21.8 total=58.8
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=2.8 pillar=19.8 prep=4.0 forward=10.6 post=0.4 occ_gate=22.4 total=60.0
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=2.9 pillar=19.7 prep=3.6 forward=11.0 post=0.4 occ_gate=21.9 total=59.5
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.3 pillar=21.2 prep=3.7 forward=11.3 post=0.4 occ_gate=21.8 total=61.8
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=2.9 pillar=20.5 prep=3.6 forward=10.7 post=0.4 occ_gate=22.8 total=61.0
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.0 pillar=22.1 prep=3.9 forward=10.7 post=0.4 occ_gate=22.2 total=62.2
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=2.8 pillar=20.7 prep=3.6 forward=10.6 post=0.4 occ_gate=22.3 total=60.5
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.0 pillar=20.6 prep=3.5 forward=10.7 post=0.4 occ_gate=22.1 total=60.3
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.0 pillar=20.5 prep=3.7 forward=11.4 post=0.4 occ_gate=22.2 total=61.2
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.9 pillar=30.4 prep=8.0 forward=16.5 post=0.6 occ_gate=23.0 total=81.4
+  /bev2 327680B(cam 0B) -> 131072B  83 ms
+  PROF decode=2.9 pillar=21.3 prep=3.6 forward=10.8 post=0.4 occ_gate=21.8 total=60.8
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.9 pillar=20.1 prep=3.7 forward=11.5 post=0.4 occ_gate=23.0 total=61.5
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.0 pillar=25.9 prep=3.9 forward=11.2 post=0.5 occ_gate=22.0 total=66.4
+  /bev2 327680B(cam 0B) -> 131072B  67 ms
+  PROF decode=2.8 pillar=20.4 prep=3.9 forward=11.5 post=0.5 occ_gate=22.0 total=61.1
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.0 pillar=20.6 prep=3.6 forward=14.9 post=0.6 occ_gate=30.5 total=73.2
+  /bev2 327680B(cam 0B) -> 131072B  74 ms
+  PROF decode=2.9 pillar=20.9 prep=3.7 forward=10.7 post=0.4 occ_gate=22.3 total=60.9
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.8 pillar=20.3 prep=3.7 forward=10.6 post=0.4 occ_gate=22.3 total=60.0
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.1 pillar=20.3 prep=3.6 forward=10.5 post=0.4 occ_gate=21.8 total=59.6
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=2.9 pillar=20.5 prep=3.7 forward=10.4 post=0.4 occ_gate=22.1 total=60.0
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=2.8 pillar=20.5 prep=3.6 forward=11.3 post=0.4 occ_gate=22.5 total=61.2
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.9 pillar=23.3 prep=3.7 forward=10.4 post=0.4 occ_gate=22.0 total=62.7
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=5.2 pillar=32.5 prep=4.0 forward=11.8 post=0.4 occ_gate=21.4 total=75.4
+  /bev2 327680B(cam 0B) -> 131072B  76 ms
+  PROF decode=2.9 pillar=20.6 prep=3.6 forward=10.3 post=0.4 occ_gate=21.5 total=59.4
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=2.9 pillar=20.1 prep=3.8 forward=11.3 post=0.5 occ_gate=22.5 total=61.0
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.9 pillar=20.7 prep=3.8 forward=10.7 post=0.4 occ_gate=21.8 total=60.2
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.1 pillar=21.2 prep=3.7 forward=11.9 post=0.4 occ_gate=21.7 total=62.1
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=2.9 pillar=21.1 prep=3.7 forward=10.9 post=0.5 occ_gate=22.4 total=61.6
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.5 pillar=20.7 prep=3.7 forward=10.4 post=0.4 occ_gate=22.7 total=61.5
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.4 pillar=20.9 prep=3.5 forward=10.5 post=0.4 occ_gate=22.3 total=61.1
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.0 pillar=22.3 prep=3.7 forward=10.6 post=0.5 occ_gate=22.7 total=62.7
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.0 pillar=20.6 prep=3.7 forward=10.8 post=0.4 occ_gate=22.3 total=60.8
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.0 pillar=21.6 prep=3.9 forward=10.6 post=0.4 occ_gate=23.4 total=62.9
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.0 pillar=21.4 prep=3.7 forward=11.2 post=0.5 occ_gate=22.6 total=62.4
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.0 pillar=23.2 prep=3.9 forward=11.5 post=0.4 occ_gate=23.0 total=65.0
+  /bev2 327680B(cam 0B) -> 131072B  67 ms
+  PROF decode=4.0 pillar=20.3 prep=3.7 forward=11.5 post=0.5 occ_gate=21.8 total=61.8
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.0 pillar=19.9 prep=3.8 forward=11.6 post=0.5 occ_gate=21.6 total=60.3
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.9 pillar=20.3 prep=3.8 forward=11.7 post=0.5 occ_gate=22.6 total=61.8
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=4.6 pillar=20.5 prep=3.8 forward=12.6 post=0.5 occ_gate=22.0 total=64.0
+  /bev2 327680B(cam 0B) -> 131072B  65 ms
+  PROF decode=2.8 pillar=17.6 prep=3.5 forward=11.5 post=0.4 occ_gate=21.9 total=57.8
+  /bev2 327680B(cam 0B) -> 131072B  59 ms
+  PROF decode=3.0 pillar=18.2 prep=3.5 forward=11.4 post=0.5 occ_gate=21.8 total=58.4
+  /bev2 327680B(cam 0B) -> 131072B  59 ms
+  PROF decode=2.8 pillar=17.4 prep=3.6 forward=12.4 post=0.4 occ_gate=21.6 total=58.2
+  /bev2 327680B(cam 0B) -> 131072B  59 ms
+  PROF decode=2.9 pillar=18.1 prep=3.5 forward=11.6 post=0.5 occ_gate=22.5 total=59.1
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=2.8 pillar=17.7 prep=3.6 forward=12.9 post=0.5 occ_gate=21.9 total=59.3
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.1 pillar=18.6 prep=3.6 forward=12.7 post=0.5 occ_gate=22.4 total=60.9
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.9 pillar=20.8 prep=3.7 forward=12.0 post=0.5 occ_gate=22.5 total=62.4
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.8 pillar=18.0 prep=3.7 forward=12.2 post=0.5 occ_gate=22.6 total=60.8
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.8 pillar=20.5 prep=3.6 forward=12.2 post=0.5 occ_gate=31.7 total=71.3
+  /bev2 327680B(cam 0B) -> 131072B  73 ms
+  PROF decode=2.9 pillar=20.5 prep=3.6 forward=12.2 post=0.4 occ_gate=21.5 total=61.3
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.9 pillar=17.8 prep=3.6 forward=12.2 post=0.5 occ_gate=21.6 total=58.7
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=2.9 pillar=17.9 prep=3.6 forward=12.4 post=0.5 occ_gate=22.3 total=59.6
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=2.8 pillar=17.6 prep=3.2 forward=12.4 post=0.4 occ_gate=21.5 total=58.0
+  /bev2 327680B(cam 0B) -> 131072B  59 ms
+  PROF decode=3.0 pillar=17.8 prep=3.9 forward=12.6 post=0.5 occ_gate=22.1 total=60.0
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=2.9 pillar=18.3 prep=3.8 forward=12.6 post=0.5 occ_gate=22.2 total=60.4
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.0 pillar=20.7 prep=3.6 forward=12.6 post=0.5 occ_gate=22.3 total=62.7
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=2.8 pillar=18.5 prep=3.8 forward=12.7 post=0.5 occ_gate=22.4 total=60.7
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.0 pillar=22.9 prep=3.6 forward=12.7 post=0.5 occ_gate=22.2 total=64.8
+  /bev2 327680B(cam 0B) -> 131072B  66 ms
+  PROF decode=3.0 pillar=17.9 prep=3.7 forward=12.8 post=0.5 occ_gate=24.1 total=62.0
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=2.8 pillar=18.7 prep=3.8 forward=13.5 post=0.5 occ_gate=22.3 total=61.7
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=2.9 pillar=18.5 prep=3.7 forward=12.9 post=0.5 occ_gate=22.6 total=61.0
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.9 pillar=20.8 prep=3.7 forward=12.9 post=0.4 occ_gate=22.9 total=63.6
+  /bev2 327680B(cam 0B) -> 131072B  65 ms
+  PROF decode=6.3 pillar=24.4 prep=4.2 forward=12.9 post=0.5 occ_gate=21.7 total=70.1
+  /bev2 327680B(cam 0B) -> 131072B  71 ms
+  PROF decode=2.8 pillar=17.8 prep=3.8 forward=14.0 post=0.5 occ_gate=21.8 total=60.6
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=2.8 pillar=17.3 prep=3.6 forward=12.9 post=0.5 occ_gate=22.2 total=59.2
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=2.8 pillar=17.6 prep=3.6 forward=14.2 post=0.5 occ_gate=21.8 total=60.6
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=2.8 pillar=17.5 prep=3.6 forward=12.8 post=0.8 occ_gate=21.5 total=59.0
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=2.9 pillar=18.4 prep=3.6 forward=12.8 post=0.5 occ_gate=22.2 total=60.3
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=2.8 pillar=17.7 prep=3.8 forward=12.9 post=0.5 occ_gate=22.0 total=59.5
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.7 pillar=21.3 prep=2.6 forward=12.3 post=0.5 occ_gate=20.9 total=61.5
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.4 pillar=20.0 prep=3.1 forward=11.6 post=0.5 occ_gate=22.4 total=61.0
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.4 pillar=18.9 prep=2.9 forward=12.7 post=0.5 occ_gate=22.4 total=60.9
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=6.4 pillar=28.5 prep=2.9 forward=15.8 post=0.7 occ_gate=25.6 total=80.0
+  /bev2 327680B(cam 0B) -> 131072B  80 ms
+  PROF decode=4.0 pillar=23.0 prep=2.4 forward=11.8 post=0.5 occ_gate=20.8 total=62.5
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.9 pillar=27.2 prep=5.6 forward=14.0 post=0.5 occ_gate=22.9 total=74.2
+  /bev2 327680B(cam 0B) -> 131072B  75 ms
+  PROF decode=3.5 pillar=19.2 prep=2.8 forward=12.6 post=0.6 occ_gate=22.9 total=61.6
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.2 pillar=19.7 prep=3.1 forward=11.9 post=0.5 occ_gate=22.5 total=60.9
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.6 pillar=19.4 prep=2.9 forward=11.9 post=0.4 occ_gate=22.2 total=60.5
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.5 pillar=19.5 prep=3.0 forward=11.7 post=0.6 occ_gate=22.4 total=60.9
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.5 pillar=19.3 prep=2.6 forward=11.8 post=0.7 occ_gate=23.1 total=61.1
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.5 pillar=19.4 prep=3.0 forward=12.2 post=0.6 occ_gate=22.5 total=61.3
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.5 pillar=19.1 prep=2.9 forward=11.6 post=0.6 occ_gate=22.6 total=60.3
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.4 pillar=20.6 prep=3.2 forward=12.9 post=0.8 occ_gate=22.7 total=63.5
+  /bev2 327680B(cam 0B) -> 131072B  65 ms
+  PROF decode=3.4 pillar=18.6 prep=2.9 forward=12.1 post=0.6 occ_gate=22.0 total=59.6
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.5 pillar=20.0 prep=3.0 forward=11.4 post=0.7 occ_gate=23.7 total=62.3
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.7 pillar=19.1 prep=2.7 forward=11.9 post=0.6 occ_gate=28.2 total=66.3
+  /bev2 327680B(cam 0B) -> 131072B  67 ms
+  PROF decode=3.4 pillar=19.6 prep=3.3 forward=16.3 post=1.5 occ_gate=32.5 total=76.7
+  /bev2 327680B(cam 0B) -> 131072B  78 ms
+  PROF decode=3.9 pillar=20.8 prep=2.4 forward=11.6 post=0.8 occ_gate=22.7 total=62.2
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.5 pillar=19.3 prep=3.0 forward=11.7 post=0.7 occ_gate=21.6 total=59.8
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.9 pillar=21.2 prep=2.5 forward=12.2 post=0.8 occ_gate=21.0 total=61.5
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.3 pillar=18.9 prep=2.7 forward=11.8 post=0.6 occ_gate=21.8 total=59.1
+  /bev2 327680B(cam 0B) -> 131072B  59 ms
+  PROF decode=4.1 pillar=20.8 prep=2.2 forward=11.6 post=0.5 occ_gate=20.3 total=59.5
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.5 pillar=19.2 prep=3.2 forward=11.6 post=0.7 occ_gate=22.2 total=60.5
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.2 pillar=19.4 prep=3.2 forward=11.6 post=0.6 occ_gate=22.5 total=60.6
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.3 pillar=19.2 prep=3.1 forward=11.4 post=1.0 occ_gate=23.0 total=61.0
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.3 pillar=19.5 prep=3.1 forward=12.3 post=0.8 occ_gate=22.5 total=61.5
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.5 pillar=20.6 prep=3.2 forward=11.7 post=0.6 occ_gate=23.2 total=63.0
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.6 pillar=21.2 prep=2.9 forward=11.7 post=0.6 occ_gate=23.7 total=63.8
+  /bev2 327680B(cam 0B) -> 131072B  65 ms
+  PROF decode=3.6 pillar=19.3 prep=3.2 forward=11.8 post=0.4 occ_gate=22.4 total=60.7
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.4 pillar=19.5 prep=3.1 forward=12.6 post=1.2 occ_gate=38.0 total=77.9
+  /bev2 327680B(cam 0B) -> 131072B  79 ms
+  PROF decode=5.7 pillar=28.2 prep=3.4 forward=12.0 post=0.7 occ_gate=22.3 total=72.2
+  /bev2 327680B(cam 0B) -> 131072B  73 ms
+  PROF decode=3.3 pillar=19.2 prep=3.3 forward=12.1 post=0.6 occ_gate=21.9 total=60.3
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.7 pillar=20.3 prep=2.9 forward=12.1 post=0.6 occ_gate=22.1 total=61.7
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.2 pillar=19.4 prep=3.2 forward=11.7 post=0.6 occ_gate=22.2 total=60.4
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.4 pillar=19.3 prep=3.0 forward=12.4 post=0.7 occ_gate=22.8 total=61.6
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.2 pillar=19.1 prep=3.1 forward=11.6 post=0.5 occ_gate=22.2 total=59.8
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.3 pillar=19.1 prep=2.9 forward=11.7 post=0.4 occ_gate=22.0 total=59.4
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.3 pillar=19.4 prep=3.3 forward=12.1 post=0.5 occ_gate=22.7 total=61.3
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.6 pillar=20.5 prep=2.7 forward=11.6 post=0.5 occ_gate=23.1 total=62.0
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.5 pillar=20.3 prep=3.1 forward=12.3 post=0.6 occ_gate=22.9 total=62.7
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.6 pillar=20.0 prep=3.4 forward=12.1 post=0.5 occ_gate=23.2 total=62.7
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.5 pillar=19.7 prep=3.0 forward=11.5 post=0.5 occ_gate=22.5 total=60.7
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=7.6 pillar=30.3 prep=2.7 forward=11.7 post=0.5 occ_gate=21.2 total=74.0
+  /bev2 327680B(cam 0B) -> 131072B  75 ms
+  PROF decode=4.2 pillar=20.9 prep=2.1 forward=11.8 post=0.5 occ_gate=22.4 total=61.8
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.8 pillar=20.6 prep=2.3 forward=11.9 post=0.5 occ_gate=21.4 total=60.6
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.9 pillar=20.7 prep=2.2 forward=11.7 post=0.5 occ_gate=22.6 total=61.7
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.9 pillar=20.9 prep=2.0 forward=12.3 post=0.4 occ_gate=20.7 total=60.2
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.9 pillar=21.1 prep=2.2 forward=12.3 post=0.5 occ_gate=21.1 total=61.1
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.9 pillar=21.1 prep=2.2 forward=11.6 post=0.4 occ_gate=23.2 total=62.4
+  /bev2 327680B(cam 0B) -> 131072B  63 ms
+  PROF decode=3.3 pillar=19.9 prep=3.0 forward=12.9 post=0.5 occ_gate=27.2 total=66.7
+  /bev2 327680B(cam 0B) -> 131072B  68 ms
+  PROF decode=5.1 pillar=24.1 prep=2.2 forward=12.8 post=0.5 occ_gate=21.3 total=66.0
+  /bev2 327680B(cam 0B) -> 131072B  66 ms
+  PROF decode=3.9 pillar=21.0 prep=1.9 forward=11.9 post=0.4 occ_gate=20.8 total=59.9
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=4.1 pillar=20.5 prep=2.0 forward=11.5 post=0.4 occ_gate=21.1 total=59.6
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=4.0 pillar=20.9 prep=2.2 forward=12.4 post=0.5 occ_gate=20.7 total=60.7
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.9 pillar=23.4 prep=2.2 forward=12.4 post=0.5 occ_gate=33.5 total=75.9
+  /bev2 327680B(cam 0B) -> 131072B  77 ms
+  PROF decode=3.4 pillar=19.2 prep=3.2 forward=12.3 post=0.5 occ_gate=21.5 total=60.0
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=4.1 pillar=21.0 prep=2.2 forward=11.7 post=0.5 occ_gate=22.0 total=61.5
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=4.3 pillar=21.0 prep=2.5 forward=11.6 post=0.5 occ_gate=23.7 total=63.5
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.8 pillar=20.8 prep=2.2 forward=11.7 post=0.5 occ_gate=22.6 total=61.7
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=4.4 pillar=20.8 prep=2.1 forward=12.4 post=0.5 occ_gate=21.0 total=61.2
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.9 pillar=20.4 prep=2.1 forward=12.1 post=0.5 occ_gate=20.6 total=59.5
+  /bev2 327680B(cam 0B) -> 131072B  60 ms
+  PROF decode=3.9 pillar=20.7 prep=2.1 forward=12.0 post=0.5 occ_gate=21.0 total=60.2
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.9 pillar=20.5 prep=1.9 forward=14.8 post=0.5 occ_gate=21.9 total=63.5
+  /bev2 327680B(cam 0B) -> 131072B  64 ms
+  PROF decode=3.9 pillar=21.1 prep=2.2 forward=11.6 post=0.4 occ_gate=21.0 total=60.2
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.9 pillar=21.7 prep=2.2 forward=11.8 post=0.5 occ_gate=21.2 total=61.2
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=3.9 pillar=20.6 prep=2.2 forward=11.7 post=0.5 occ_gate=21.9 total=60.7
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.9 pillar=21.9 prep=2.1 forward=11.7 post=0.5 occ_gate=20.8 total=60.9
+  /bev2 327680B(cam 0B) -> 131072B  62 ms
+  PROF decode=4.0 pillar=27.5 prep=3.8 forward=18.0 post=0.6 occ_gate=22.4 total=76.3
+  /bev2 327680B(cam 0B) -> 131072B  77 ms
+  PROF decode=3.4 pillar=19.0 prep=3.0 forward=11.6 post=0.5 occ_gate=22.8 total=60.4
+  /bev2 327680B(cam 0B) -> 131072B  61 ms
+  PROF decode=3.8 pillar=20.6 prep=2.8 forward=28.0 post=0.6 occ_gate=20.6 total=76.3
+  /bev2 327680B(cam 0B) -> 131072B  77 ms
+  PROF decode=4.0 pillar=20.6 prep=2.9 forward=30.4 post=0.6 occ_gate=20.8 total=79.3
+  /bev2 327680B(cam 0B) -> 131072B  80 ms
+  PROF decode=3.5 pillar=20.2 prep=4.4 forward=45.3 post=0.6 occ_gate=22.5 total=96.6
+  /bev2 327680B(cam 0B) -> 131072B  97 ms
+  PROF decode=3.4 pillar=20.0 prep=4.5 forward=49.9 post=0.6 occ_gate=23.2 total=101.6
+  /bev2 327680B(cam 0B) -> 131072B  103 ms
+  PROF decode=3.3 pillar=19.3 prep=4.6 forward=49.4 post=0.6 occ_gate=22.3 total=99.6
+  /bev2 327680B(cam 0B) -> 131072B  100 ms
+  PROF decode=3.4 pillar=19.9 prep=4.3 forward=50.2 post=0.5 occ_gate=22.8 total=101.2
+  /bev2 327680B(cam 0B) -> 131072B  102 ms
+  PROF decode=3.6 pillar=20.3 prep=4.1 forward=45.6 post=0.6 occ_gate=23.1 total=97.4
+  /bev2 327680B(cam 0B) -> 131072B  98 ms
+  PROF decode=3.4 pillar=18.8 prep=4.2 forward=45.2 post=0.6 occ_gate=23.1 total=95.2
+  /bev2 327680B(cam 0B) -> 131072B  97 ms
+  PROF decode=3.5 pillar=19.8 prep=4.4 forward=47.9 post=0.6 occ_gate=23.3 total=99.4
+  /bev2 327680B(cam 0B) -> 131072B  100 ms
+  PROF decode=3.3 pillar=19.9 prep=4.3 forward=48.4 post=0.6 occ_gate=22.6 total=99.1
+  /bev2 327680B(cam 0B) -> 131072B  100 ms
+  PROF decode=3.3 pillar=19.1 prep=4.6 forward=48.9 post=0.7 occ_gate=22.6 total=99.3
+  /bev2 327680B(cam 0B) -> 131072B  100 ms
+  PROF decode=3.3 pillar=19.0 prep=4.5 forward=48.6 post=0.7 occ_gate=22.1 total=98.3
+  /bev2 327680B(cam 0B) -> 131072B  99 ms
+  PROF decode=3.4 pillar=19.8 prep=4.6 forward=48.8 post=0.8 occ_gate=24.1 total=101.5
+  /bev2 327680B(cam 0B) -> 131072B  103 ms
+  PROF decode=3.4 pillar=19.5 prep=4.5 forward=49.4 post=0.8 occ_gate=22.9 total=100.6
+  /bev2 327680B(cam 0B) -> 131072B  101 ms
+  PROF decode=3.6 pillar=20.1 prep=4.4 forward=50.1 post=0.8 occ_gate=23.8 total=102.9
+  /bev2 327680B(cam 0B) -> 131072B  104 ms
+  PROF decode=3.4 pillar=18.5 prep=4.2 forward=45.1 post=0.8 occ_gate=22.9 total=94.9
+  /bev2 327680B(cam 0B) -> 131072B  96 ms
+  PROF decode=3.4 pillar=19.8 prep=4.5 forward=50.5 post=0.8 occ_gate=22.7 total=101.8
+  /bev2 327680B(cam 0B) -> 131072B  103 ms
+  PROF decode=3.4 pillar=19.3 prep=4.1 forward=44.6 post=0.7 occ_gate=22.8 total=95.0
+  /bev2 327680B(cam 0B) -> 131072B  96 ms
+  PROF decode=3.4 pillar=19.3 prep=4.3 forward=45.6 post=1.0 occ_gate=21.8 total=95.5
+  /bev2 327680B(cam 0B) -> 131072B  97 ms
+  PROF decode=3.5 pillar=19.7 prep=3.9 forward=44.2 post=0.9 occ_gate=22.5 total=94.6
+  /bev2 327680B(cam 0B) -> 131072B  95 ms
+  PROF decode=3.5 pillar=20.2 prep=4.1 forward=44.1 post=0.7 occ_gate=21.7 total=94.2
+  /bev2 327680B(cam 0B) -> 131072B  95 ms
+  PROF decode=3.4 pillar=19.9 prep=4.2 forward=44.0 post=0.7 occ_gate=21.1 total=93.3
+  /bev2 327680B(cam 0B) -> 131072B  95 ms
+  PROF decode=3.9 pillar=21.2 prep=2.9 forward=31.1 post=1.6 occ_gate=21.0 total=81.7
+  /bev2 327680B(cam 0B) -> 131072B  82 ms
+  PROF decode=3.9 pillar=21.4 prep=2.9 forward=32.4 post=1.3 occ_gate=21.3 total=83.1
+  /bev2 327680B(cam 0B) -> 131072B  83 ms
+  PROF decode=3.5 pillar=19.6 prep=3.7 forward=41.8 post=1.6 occ_gate=31.7 total=101.9
+  /bev2 327680B(cam 0B) -> 131072B  103 ms
+  PROF decode=3.5 pillar=18.9 prep=4.0 forward=43.5 post=0.7 occ_gate=22.1 total=92.6
+  /bev2 327680B(cam 0B) -> 131072B  93 ms
+  PROF decode=3.3 pillar=19.3 prep=3.9 forward=43.9 post=0.8 occ_gate=22.0 total=93.3
+  /bev2 327680B(cam 0B) -> 131072B  94 ms
+  PROF decode=3.2 pillar=17.8 prep=4.9 forward=57.8 post=0.8 occ_gate=22.2 total=106.7
+  /bev2 327680B(cam 0B) -> 131072B  108 ms
+  PROF decode=3.4 pillar=19.1 prep=3.7 forward=41.2 post=0.7 occ_gate=23.7 total=91.9
+  /bev2 327680B(cam 0B) -> 131072B  93 ms
+  PROF decode=3.7 pillar=19.3 prep=3.3 forward=31.9 post=0.9 occ_gate=23.0 total=82.1
+  /bev2 327680B(cam 0B) -> 131072B  83 ms
+  PROF decode=3.4 pillar=20.0 prep=3.5 forward=43.0 post=0.8 occ_gate=22.7 total=93.5
+  /bev2 327680B(cam 0B) -> 131072B  95 ms
+  PROF decode=3.8 pillar=20.4 prep=2.6 forward=30.3 post=0.8 occ_gate=21.7 total=79.6
+  /bev2 327680B(cam 0B) -> 131072B  80 ms
+  PROF decode=3.2 pillar=18.4 prep=5.0 forward=56.8 post=0.8 occ_gate=22.7 total=106.9
+  /bev2 327680B(cam 0B) -> 131072B  108 ms
+  PROF decode=3.4 pillar=19.0 prep=5.0 forward=57.7 post=0.9 occ_gate=22.2 total=108.1
+  /bev2 327680B(cam 0B) -> 131072B  109 ms
+  PROF decode=3.2 pillar=17.8 prep=4.5 forward=55.5 post=0.9 occ_gate=21.5 total=103.3
+  /bev2 327680B(cam 0B) -> 131072B  104 ms
+  PROF decode=3.1 pillar=18.9 prep=4.9 forward=54.2 post=0.8 occ_gate=22.6 total=104.7
+  /bev2 327680B(cam 0B) -> 131072B  106 ms
+  PROF decode=3.3 pillar=19.5 prep=3.8 forward=43.7 post=0.7 occ_gate=29.9 total=101.0
+  /bev2 327680B(cam 0B) -> 131072B  102 ms
+  PROF decode=3.4 pillar=19.1 prep=4.0 forward=43.3 post=0.5 occ_gate=21.9 total=92.3
+  /bev2 327680B(cam 0B) -> 131072B  93 ms
+  PROF decode=3.9 pillar=21.0 prep=4.7 forward=68.8 post=0.7 occ_gate=20.6 total=119.7
+  /bev2 327680B(cam 0B) -> 131072B  120 ms
+  PROF decode=3.4 pillar=19.4 prep=6.0 forward=92.7 post=0.7 occ_gate=22.4 total=144.6
+  /bev2 327680B(cam 0B) -> 131072B  145 ms

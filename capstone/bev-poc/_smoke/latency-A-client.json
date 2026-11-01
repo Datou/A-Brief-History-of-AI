@@ -1,0 +1,25 @@
+{
+ "label": "A-client",
+ "frames": 134,
+ "rtt_p50": 31.833200016990304,
+ "rtt_p95": 47.44070000015199,
+ "server_total_p50": 18.0,
+ "breakdown": {
+  "gpu_total": 18.0,
+  "h2d_kb": 320.0,
+  "d2h_kb": 128.0,
+  "transfers": 1.0
+ },
+ "miou": 0.707,
+ "iou": {
+  "free": 0.9865,
+  "vehicle": 0.8536,
+  "motorcycle": 0.6319,
+  "pedestrian": 0.3856,
+  "lane_dashed": 0.754,
+  "lane_solid": 0.8348,
+  "traffic_light": 0.6043,
+  "structure": 0.7401,
+  "vegetation": 0.5724
+ }
+}

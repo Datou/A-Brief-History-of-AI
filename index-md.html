@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>人工智能简史：高中生课程</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+  <style>
+    /* Markdown 渲染样式补充 */
+    #content h2 {
+      margin-top: 2em;
+      margin-bottom: 1em;
+      border-bottom: 2px solid #ddd;
+      padding-bottom: 0.5em;
+    }
+    #content h3 {
+      margin-top: 1.5em;
+      margin-bottom: 0.8em;
+      color: #333;
+    }
+    #content p {
+      line-height: 1.8;
+      margin-bottom: 1em;
+      color: #555;
+    }
+    #content table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1.5em 0;
+      background-color: #fafafa;
+    }
+    #content table th,
+    #content table td {
+      border: 1px solid #ddd;
+      padding: 0.75em;
+      text-align: left;
+    }
+    #content table th {
+      background-color: #f0f0f0;
+      font-weight: bold;
+    }
+    #content table tr:hover {
+      background-color: #f5f5f5;
+    }
+    #content ul, #content ol {
+      margin-bottom: 1em;
+      padding-left: 2em;
+    }
+    #content li {
+      margin-bottom: 0.5em;
+      line-height: 1.6;
+    }
+    #content a {
+      color: #0066cc;
+      text-decoration: none;
+    }
+    #content a:hover {
+      text-decoration: underline;
+    }
+    #content code {
+      background-color: #f4f4f4;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+    #content blockquote {
+      border-left: 4px solid #ccc;
+      margin-left: 0;
+      padding-left: 1em;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="topbar" aria-label="课程导航">
+      <a href="#overview">总览</a>
+      <a href="#unit1">学习</a>
+      <a href="#unit2">感知</a>
+      <a href="#unit3">规划</a>
+      <a href="#unit4">匹配</a>
+      <a href="#unit5">生成</a>
+      <a href="#unit6">智能体</a>
+      <a href="#unit7">具身</a>
+    </nav>
+    <section class="hero">
+      <h1>人工智能简史</h1>
+      <p class="lead">最近几年，人工智能呈现出快速爆发式的发展。这些看起来神奇的能力到底是怎样实现的？《人工智能简史》不只会讲清楚人工智能的工作原理，也会带领大家搭建和训练一批简化版主流模型，在动手实践中真正理解 AI。</p>
+    </section>
+  </header>
+
+  <main>
+    <section class="section" id="overview">
+      <div class="section-title">
+        <p class="kicker">Course Map</p>
+        <h2>课程总览</h2>
+      </div>
+      <div id="content">
+        <!-- Markdown 内容将在这里渲染 -->
+        <p>正在加载内容...</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>人工智能简史 · 高中生中文课程 · 由 Markdown 驱动</p>
+  </footer>
+
+  <script>
+    // 配置 marked
+    marked.setOptions({
+      breaks: true,
+      gfm: true,
+    });
+
+    // 加载并渲染 Markdown 文件
+    function loadMarkdown() {
+      // 尝试多种方式加载文件
+      const loadViaXHR = () => {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', 'content.md', true);
+          xhr.onload = () => {
+            if (xhr.status === 200) {
+              resolve(xhr.responseText);
+            } else {
+              reject(new Error(`HTTP ${xhr.status}: ${xhr.statusText}`));
+            }
+          };
+          xhr.onerror = () => reject(new Error('XMLHttpRequest 加载失败'));
+          xhr.onabort = () => reject(new Error('XMLHttpRequest 被中止'));
+          xhr.send();
+        });
+      };
+
+      const loadViaFetch = () => {
+        return fetch('content.md')
+          .then(response => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.text();
+          });
+      };
+
+      // 首先尝试 XMLHttpRequest，失败后尝试 fetch
+      loadViaXHR()
+        .catch(() => loadViaFetch())
+        .then(markdown => {
+          // 使用 marked 转换为 HTML，然后用 DOMPurify 清理
+          let html = marked.parse(markdown);
+          html = DOMPurify.sanitize(html, { 
+            ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'strong', 'em', 'u', 'code', 'pre', 'ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'hr', 'article', 'section', 'div'],
+            ALLOWED_ATTR: ['href', 'title', 'target', 'rel', 'class', 'id']
+          });
+          
+          document.getElementById('content').innerHTML = html;
+          
+          // 为外部链接添加 target="_blank"
+          document.querySelectorAll('#content a').forEach(link => {
+            if (link.hostname && link.hostname !== window.location.hostname) {
+              link.setAttribute('target', '_blank');
+              link.setAttribute('rel', 'noopener noreferrer');
+            }
+          });
+        })
+        .catch(error => {
+          console.error('加载错误:', error);
+          document.getElementById('content').innerHTML = `
+            <div style="padding: 20px; background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; color: #856404;">
+              <p><strong>💡 加载提示</strong></p>
+              <p style="margin: 10px 0;">若要完整加载课程内容，请用以下方式之一打开此文件：</p>
+              <ol style="margin: 10px 0;">
+                <li><strong>推荐方式</strong>：用本地服务器打开
+                  <ul>
+                    <li>Python: <code>python -m http.server 8000</code></li>
+                    <li>Node.js: <code>npx http-server</code></li>
+                    <li>VS Code: 用 Live Server 扩展打开</li>
+                  </ul>
+                </li>
+                <li>或直接编辑器中预览此文件</li>
+              </ol>
+              <p style="margin: 10px 0; font-size: 0.9em;">技术原因：浏览器安全策略限制了本地文件的跨文件读取。</p>
+              <p style="margin: 10px 0; color: #666;">原始错误：${error.message}</p>
+            </div>
+          `;
+        });
+    }
+
+    // 页面加载完成后加载 Markdown
+    document.addEventListener('DOMContentLoaded', loadMarkdown);
+  </script>
+</body>
+</html>

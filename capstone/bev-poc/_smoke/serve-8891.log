@@ -1,0 +1,14 @@
+警告：checkpoint 的类别表 (9 类) 与代码的 10 类不一致：['masked', 'free', 'vehicle', 'motorcycle', 'pedestrian', 'lane_line', 'traffic_light', 'structure', 'vegetation']
+      /health 会按 ckpt 实际类别返回；面板侧的颜色表要对得上这个数。
+模型 D:\brilliant\capstone\bev-poc\model\smoke-fusion-v2b.pt 已载入 cuda | 参数 1.090M | 输入 128x1024 距离图像 | 类别 9 | 相机分支 有
+监听 127.0.0.1:8891 | 协议 /bev2 = 语义65536+占据65536，/bev = 语义65536
+预处理：gpu_prep=on（gpu_prep=on 时每帧 H2D 320 KB / D2H 128 KB，中间不下车）
+推理开关：inference_mode=on | fp16=off | az=1024/1024 | threads=8 | profile=off
+效率开关：occ_fast=on（门控只算证据，默认开、零精度代价） | pillar_pts=32 | pillar_minpts=1 | pillar_sort=stable | decode_f32=on | cudnn_bench=off
+流式循环已就绪：POST /push 提交最新帧，GET /latest?since=<seq> 取结果
+D:\brilliant\capstone\bev-poc\bev-serve.py:235: UserWarning: The given buffer is not writable, and PyTorch does not support non-writable tensors. This means you can write to the underlying (supposedly non-writable) buffer using the tensor. You may want to copy the buffer to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_new.cpp:1584.)
+  rng_t = torch.frombuffer(range_bytes, dtype=torch.uint16)
+  /bev2 327680B(cam 0B) -> 131072B  491 ms
+  /bev 327680B(cam 0B) -> 65536B  18 ms
+  /bev2 327680B(cam 0B) -> 131072B  17 ms
+  /bev2 349271B(cam 21591B+融合) -> 131072B  124 ms
