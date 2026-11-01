@@ -3,7 +3,7 @@
 import argparse, importlib.util, json, os, sys
 import numpy as np
 import torch
-from bev_common import CLS_NAMES, N, direction_table, load_shard, frame_points, load_labels, pillarize, BEVNet
+from bev_common import CLS_NAMES, N, direction_table, load_shard, frame_points, load_labels, pillarize, make_bevnet
 from scipy import ndimage
 
 def load_tb():
@@ -24,14 +24,20 @@ def main():
     ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
     lidar = ck["lidar"]; nch, az = lidar["channels"], lidar["azimuths"]
     tab = direction_table(lidar)
-    model = BEVNet(len(CLS_NAMES)).to(dev).eval(); model.load_state_dict(ck["state"])
+    # make_bevnet 按 ckpt 的实际形状建（含/不含占据头），strict 载入才能过；原来写死 BEVNet(10)、
+    # 无占据头，新旧 ckpt 都载不进来。类别表不一致时直接拒绝，不按下标硬算。
+    if ck.get("classes") != CLS_NAMES:
+        raise SystemExit(f"ckpt 类别表与代码不一致：{a.ckpt}\n  ckpt {ck.get('classes')}\n  代码 {CLS_NAMES}")
+    model = make_bevnet(ck["state"]).to(dev).eval(); model.load_state_dict(ck["state"])
+    # 容差统计看车辆与建筑（按名字取下标：6 类表时代写死的 (2, 4) 在 10 类表下是 vehicle/pedestrian）
+    VEH, STRUCT = CLS_NAMES.index("vehicle"), CLS_NAMES.index("structure")
     for d in a.data:
         if not os.path.exists(os.path.join(d, "index.json")):
             print(f"{d}: 缺 index.json"); continue
         idx, mm = load_shard(d)
         items = [(m, mm) for m in idx["frames"]]
         agg = {c: [0, 0, 0, 0] for c in range(1, len(CLS_NAMES))}
-        tolstat = {(c, t): [0, 0] for c in (2, 4) for t in (1, 2)}
+        tolstat = {(c, t): [0, 0] for c in (VEH, STRUCT) for t in (1, 2)}
         gtc = lambda c, g: (g == c)
         obj = None; hall_mask = hall_occ = n = 0
         with torch.no_grad():
@@ -44,7 +50,7 @@ def main():
                     coords.append(c.to(dev)); feats.append(f.to(dev)); masks.append(mk.to(dev))
                     pas.append(torch.from_numpy(p.astype(np.float32) / 8.0)[None])
                     labs.append(torch.from_numpy(lab.astype(np.int64)))
-                pred = model(coords, feats, masks, torch.stack(pas).to(dev)).argmax(1)
+                pred = model(coords, feats, masks, torch.stack(pas).to(dev))[0].argmax(1)   # forward 返回 (sem, occ)
                 for b in range(pred.shape[0]):
                     pr = pred[b].cpu().numpy(); gt = labs[b].numpy()
                     # 关键：指标只在**可观测域**上算（gt > 0）。
@@ -59,14 +65,15 @@ def main():
                     mv = gt == 0
                     hall_mask += int(mv.sum()); hall_occ += int(((pr > 1) & mv).sum())
                     # 容差统计：判断某个类是不是"预测对了但偏了 1-2 格"
-                    for c in (2, 4):
+                    for c in (VEH, STRUCT):
                         pm = (pr == c) & (gt > 0)
                         if pm.any():
                             for tol in (1, 2):
                                 dm = ndimage.binary_dilation(pm, iterations=tol)
                                 tolstat[(c, tol)][0] += int((dm & gtc(c, gt)).sum())
                                 tolstat[(c, tol)][1] += int((dm | gtc(c, gt)).sum())
-                    om = tb.object_metrics(pr == 2, gt == 2)
+                    # 实例指标同样只认可观测域里的预测（与推理服务的门控一致，见 train-bev 同处注释）
+                    om = tb.object_metrics((pr == VEH) & obs, gt == VEH)
                     if om:
                         if obj is None: obj = {k: 0 for k in ("tp", "fp", "fn", "gt_objects", "pred_objects")}
                         for k in obj: obj[k] += om[k]
@@ -82,7 +89,7 @@ def main():
                                     "precision": round(inter / max(1, p), 4),
                                     "recall": round(inter / max(1, g), 4)}
         iou_tol = {f"{CLS_NAMES[c]}±{t}": round(tolstat[(c, t)][0] / max(1, tolstat[(c, t)][1]), 4)
-                   for c in (2, 4) for t in (1, 2)}
+                   for c in (VEH, STRUCT) for t in (1, 2)}
         res = {"shard": d, "frames": n, "miou": round(sum(ious.values()) / len(ious), 4), "iou": ious,
                "per_class": pr_rec, "iou_tolerant": iou_tol,
                "hallucination_rate": round(hall_occ / max(1, hall_mask), 5),

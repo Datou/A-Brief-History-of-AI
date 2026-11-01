@@ -14,7 +14,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { Simulation } from "../../_audit/jev/src/simulation.js";
 import { heading, dist, pointAt, rng } from "../../_audit/jev/src/math.js";
-import { makeSensors, buildColliders, scanMount, classifyPoint, objectLocal, encodeRangeImage, encodePassage, rasterizeLabels, CLASS, CLASS_NAME, LIDAR_CORE_CFG, LIDAR_WIDE_CFG } from "../../_audit/jev/src/sensors.js";
+import { makeSensors, buildColliders, scanMount, classifyPoint, objectLocal, encodeRangeImage, decodeRangeImage, encodePassage, rasterizeLabels, CLASS, CLASS_NAME, LIDAR_CORE_CFG, LIDAR_WIDE_CFG } from "../../_audit/jev/src/sensors.js";
 import { laneLines } from "../../_audit/jev/src/road-geometry.js";
 // --noise 打开时用一套接近真实车规雷达的参数：2cm 距离噪声 + 随距离增长 + 丢点 + 方位抖动。
 // 为什么要有这一档：理想雷达的墙是"绝对平的"、回波一个不丢，模型会过拟合这个捷径；
@@ -34,7 +34,14 @@ const aheadOf = (r) => HALF - r * G - G / 2;
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")));
 const OUT = args.out || "data/shard-000";
 const TARGET = +(args.frames || 6);
-const SEEDS = (args.seeds || "42,7,99").split(",").map(Number);
+// 支持 "1000..1059" 区间写法（11-bev-training-results.md 的复现命令就是这么写的）。原来只按逗号切：
+// "1000..1059" -> [NaN]，而 rng(NaN) = rng(0)，于是静默地只生成**同一个世界**、index.json 里 seed 记成 null。
+const SEEDS = (args.seeds || "42,7,99").split(",").flatMap((s) => {
+  const m = /^(\d+)\.\.(\d+)$/.exec(s.trim());
+  if (m) return Array.from({ length: Math.max(0, +m[2] - +m[1] + 1) }, (_, i) => +m[1] + i);
+  return [Number(s)];
+});
+if (!SEEDS.length || !SEEDS.every(Number.isInteger)) throw new Error(`--seeds 解析失败：${args.seeds} -> ${SEEDS}`);
 const TYPES = (args.types || "city,town").split(",");
 const START_S = +(args.start || 40), STEP_S = +(args.step || 30);
 // 采样模式：
@@ -75,7 +82,10 @@ function encodeFrame(sim, pts) {
   const tl = Date.now();
   // 与面板共用同一份编码实现（sensors.js），避免训练/推理输入分叉
   const range = encodeRangeImage(pts, NCH, AZ, CH_CORE);
-  const passage = encodePassage(pts, N, G, HALF);
+  // passage 必须从**距离图像解码出的点**算，不能从原始点算：线上服务（bev-serve passage_torch）
+  // 与浏览器抓取端（capture-fusion.js）都是"range -> 解码 -> passage"。原始点的距离没有量化，
+  // ceil(d/0.125) 会让整圈地面环跳一格：实测每帧 2.7k~3.7k 格不同、最大差 54 计数（训练/推理偏斜）。
+  const passage = encodePassage(decodeRangeImage(range, [], NCH, AZ, CH_CORE, RANGE), N, G, HALF);
   // 与浏览器抓取端共用同一份标签栅格化（sensors.js）；车道线折线同样来自
   // road-geometry.laneLines()（唯一真源，标签与渲染网格的线位不可能漂移）
   const lanes = laneLines(sim.world);

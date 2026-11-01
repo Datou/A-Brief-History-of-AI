@@ -18,7 +18,8 @@
 # 协议 v3（流式第一阶段：传输/调度流式，不改模型）：
 #   POST /push  body 同上（含可选相机图）。**立即 202 空体**，不做推理、不等待：
 #               只是把这一帧放进"最新帧槽"（容量 1，新帧覆盖旧帧 = drop-stale，绝不排队）。
-#   GET  /latest?since=<seq> -> seq(uint32 LE) | t_ms(uint32, 服务端收到该帧的毫秒时间戳低位)
+#   GET  /latest?since=<seq> -> seq(uint32 LE) | t_ms(uint32, /push 带 ?t= 时为客户端扫描时刻原样回显，
+#                               否则为服务端收到该帧的毫秒时间戳低位)
 #                               | sem(65536) | occ(65536)；没有比 since 更新的结果时回 204。
 #   设计要点：常驻推理线程 + 条件变量，任何时刻最多一帧在算；HTTP 线程绝不持锁做推理，
 #   所以"提交速率 > 推理能力"时表现为**丢帧**而不是**排队**：延迟不随时间增长。
@@ -108,6 +109,7 @@ if HAS_CAM:                                        # 融合 ckpt：相机分支 
     nocc = len(OCC_NAMES) if any(k.endswith("occ_head.weight") for k in ck["state"]) else 0
     model = tf.FusionNet(len(CLASSES), nd=nd, stride=stride, nocc=nocc).to(DEV).eval()
     model.frustum_idx = fidx.to(DEV)
+    model.frustum_ok = fok.to(DEV, torch.float32)   # 与 train-fusion 同一份掩码（栅格外视锥点不进 BEV）
     model.load_state_dict(ck["state"])
     CAM_W, CAM_H = int(ck["camera"]["w"]), int(ck["camera"]["h"])
     IMG_MEAN, IMG_STD = tf.IMG_MEAN, tf.IMG_STD
@@ -438,9 +440,22 @@ def stream_loop():
             time.sleep(0.05)
 
 
+# 跨源只放行本机开发页面（vite :5173）；不带 Origin 的本地脚本照常可用。
+# 原来回 ACAO: * 且不看 Origin：浏览器里打开的**任何网页**都能往 /push 注入帧（Blob 体是"简单请求"，
+# 不触发预检）、读走 /latest 的感知结果。换了主机名/端口时用 BEV_ALLOWED_ORIGINS 显式加上。
+ALLOWED_ORIGINS = {o for o in os.environ.get(
+    "BEV_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o}
+# 请求体上限：range 256KB + passage 64KB + 相机 JPEG，8MB 绰绰有余。原来按 Content-Length 原样读，
+# 一个伪造的超大/负数长度就能吃光内存或卡住线程。
+MAX_BODY = int(os.environ.get("BEV_MAX_BODY", str(8 << 20)))
+
+
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def log_message(self, *a): pass
+    def _origin_ok(self):
+        o = self.headers.get("Origin")
+        return o is None or o in ALLOWED_ORIGINS
     def _send(self, code, body: bytes, ctype="application/octet-stream"):
         # 客户端（浏览器）在响应写完前断开是常态（刷新页面、切走、fetch 被中止）。
         # socketserver 会把它当成"处理请求时发生异常"打一整段回溯，把日志刷满 —— 这里直接吞掉。
@@ -448,12 +463,26 @@ class H(BaseHTTPRequestHandler):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Headers", "*")
+            o = self.headers.get("Origin")
+            if o in ALLOWED_ORIGINS:
+                self.send_header("Access-Control-Allow-Origin", o)
+                self.send_header("Access-Control-Allow-Headers", "*")
+                self.send_header("Vary", "Origin")
             self.end_headers()
             self.wfile.write(body)
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
             self.close_connection = True
+    def _read_body(self):
+        """按 Content-Length 读请求体；越界/非法时已回 4xx，返回 None。"""
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            n = -1
+        if n < 0 or n > MAX_BODY:
+            self.close_connection = True      # 没读走的请求体不能留在连接上被当成下一个请求
+            self._send(413 if n > MAX_BODY else 400, f"bad Content-Length (max {MAX_BODY})".encode())
+            return None
+        return self.rfile.read(n)
     def do_OPTIONS(self): self._send(204, b"")
     def do_GET(self):
         path = self.path.split("?")[0]
@@ -492,19 +521,35 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         q = parse_qs(urlparse(self.path).query)
+        if not self._origin_ok():
+            print(f"  拒绝来自 {self.headers.get('Origin')} 的 POST {path}（不在 BEV_ALLOWED_ORIGINS）", flush=True)
+            self.close_connection = True
+            return self._send(403, b"origin not allowed")
         if path.startswith("/push"):                # 流式：只入槽，立即 202，不推理不等待
-            n = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(n)
+            body = self._read_body()
+            if body is None:
+                return
             if len(body) < RANGE_BYTES:             # 现在最小只要 range（passage 服务端自己算）
                 return self._send(400, f"short body {len(body)} < {RANGE_BYTES}".encode())
             rg, pas, cam = split_body(body, q)
-            STREAM.push((rg, pas, cam, int(time.time() * 1000)))
+            # ?t=<客户端扫描时刻，毫秒> 原样回显到 /latest 的 t_ms：与面板同一个时钟，龄期直接可算。
+            # 原来回显的是"服务端收到的时刻"，面板拿它估时钟偏移时会把推理+排队时间吃进偏移里，
+            # 龄期因此系统性偏小。不带 t 的旧客户端保持原行为；t 不是数字 -> 400，不静默替换。
+            if "t" in q:
+                try:
+                    t_ms = int(float(q["t"][0]))
+                except ValueError:
+                    return self._send(400, b"bad t")
+            else:
+                t_ms = int(time.time() * 1000)
+            STREAM.push((rg, pas, cam, t_ms))
             return self._send(202, b"")
         if path.startswith("/light"):               # 灯色：body = n 张 24x24 RGB，回 n*4 个 float32 概率
             if light_net is None:
                 return self._send(503, f"灯色模型未加载: {LIGHT_ERR}".encode())
-            n = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(n)
+            body = self._read_body()
+            if body is None:
+                return
             try:
                 k = max(1, int(q.get("n", ["1"])[0]))
                 x = LC.crops_to_tensor(body, k)
@@ -519,8 +564,9 @@ class H(BaseHTTPRequestHandler):
         want_occ = path.startswith("/bev2")
         if not (want_occ or path.startswith("/bev")):
             return self._send(404, b"")
-        n = int(self.headers.get("Content-Length", 0))
-        body = self.rfile.read(n)
+        body = self._read_body()
+        if body is None:
+            return
         if len(body) < RANGE_BYTES:
             return self._send(400, f"short body {len(body)} < {RANGE_BYTES}".encode())
         rg, pas, cam = split_body(body, q)          # 纯雷达 ckpt 时相机字节直接忽略（面板不用改）

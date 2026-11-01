@@ -16,17 +16,25 @@ import torch
 import torch.nn.functional as F
 from bev_common import (G, N, HALF, CLS_NAMES, OCC_NAMES, OCC_STEP, OCC_MIN_HEIGHT, OCC_FREE, OCC_OCCUPIED,
                         load_shard, direction_table, decode_range, load_labels, frame_range,
-                        frame_points, pillarize, occupancy_from_range, list_shards, BEVNet, OccCache)
+                        frame_points, pillarize, occupancy_from_range, list_shards, BEVNet, OccCache,
+                        decode_range_torch, pillarize_torch)
 
 LAMBDA_OCC = 1.0
 OBJECT_CLASSES = (2, 3, 4)          # vehicle / motorcycle / pedestrian：实例级指标只算这三类
 OCC_CLASSES = (OCC_FREE, OCC_OCCUPIED)
 
+def spread(items, k=200):
+    """在整个列表上**均匀间隔**取 k 个（确定性）。不能取前 k 个：列表按分片名排序，前 200 帧在 v4 上
+    全是 hw-9601 + pd-*，类别权重因此偏向高速/行人场景（vehicle 11.39 vs 全量 7.45）。"""
+    if len(items) <= k:
+        return list(items)
+    return [items[i] for i in np.linspace(0, len(items) - 1, k).round().astype(int)]
+
 def class_weights(pairs, nch, az, ncls, cap=50.0):
     """pairs = [(meta, memmap)] 必须成对传：偏移量相对各自分片，
     拿 A 分片的 memmap 读 B 分片的 off 会静默读到垃圾（类别权重是稀有类能否学会的关键）。"""
     cnt = np.zeros(ncls, np.float64)
-    for m, mm in pairs[:200]:
+    for m, mm in spread(pairs):
         lab, _ = load_labels(mm, m["off"], nch, az)
         cnt += np.bincount(lab.ravel(), minlength=ncls)
     obs = cnt[1:].sum()
@@ -115,9 +123,10 @@ def occ_pos_weight(pairs, nch, az, tab, lidar, cache, cap=10.0):
     """占据的 free/occupied 极度不平衡（实测 occupied 只占可观测域的 2~4%），不加权的话网络
     "全预测 free"就能拿到 96%+ 的像素准确率，occupied recall=0 —— 而"能不能把认不出的东西
     显示成占据"完全取决于 occupied。权重沿用语义那套 sqrt 平衡：w_pos = sqrt(n_neg/n_pos)，封顶 cap。
-    返回 (w_pos, n_pos, n_neg)。副作用：顺手把前 200 帧的占据目标算进缓存，第一轮训练直接命中。"""
+    返回 (w_pos, n_pos, n_neg)。副作用：顺手把这 200 帧的占据目标算进缓存，第一轮训练直接命中。
+    取样同 class_weights（spread：均匀间隔，不取前 200 帧）。"""
     pos = neg = 0
-    for m, mm in pairs[:200]:
+    for m, mm in spread(pairs):
         o = cache.get((mm.filename, m["off"]),
                       lambda mm=mm, m=m: occupancy_from_range(frame_range(mm, m, nch, az), tab, lidar))
         pos += int((o == OCC_OCCUPIED).sum()); neg += int((o == OCC_FREE).sum())
@@ -132,9 +141,12 @@ def main():
     ap.add_argument("--test", default="data/v3")
     ap.add_argument("--test2", default="data/v3")
     ap.add_argument("--train-prefix", nargs="+", default=["tr-", "pd-", "hw-"])
-    ap.add_argument("--val-prefix", nargs="+", default=["va-", "hw-"])
-    ap.add_argument("--test-prefix", nargs="+", default=["te-", "hw-"])
-    ap.add_argument("--test2-prefix", nargs="+", default=["tt-", "pd-"])
+    # 评测前缀**不能**与训练前缀重叠：hw-（只有 hw-9601 一个分片）和 pd- 原来同时出现在训练与
+    # 验证/测试默认值里，v4 上 val 165 帧中 90 帧、test 144 帧中 90 帧就是训练帧。下面另有硬断言。
+    # 代价：默认评测不再覆盖高速场景，需要单独采一个 held-out 的 hw- 分片再显式传进来。
+    ap.add_argument("--val-prefix", nargs="+", default=["va-"])
+    ap.add_argument("--test-prefix", nargs="+", default=["te-"])
+    ap.add_argument("--test2-prefix", nargs="+", default=["tt-"])
     ap.add_argument("--epochs", type=int, default=24)
     ap.add_argument("--bs", type=int, default=12)
     ap.add_argument("--lr", type=float, default=3e-3)
@@ -148,6 +160,8 @@ def main():
     ap.add_argument("--test-limit", type=int, default=0, help="0=全部测试帧")
     ap.add_argument("--allow-legacy-classes", action="store_true",
                     help="允许类别表不匹配的分片（旧 6 类数据）——默认禁止：那会静默训出乱七八糟的模型")
+    ap.add_argument("--cpu-prep", action="store_true",
+                    help="解码 + pillar 化走 CPU（旧路径，A/B 用）。默认有 CUDA 时走 GPU：逐元素相同、快 7.5 倍")
     ap.add_argument("--out", default="model/bev.pt")
     a = ap.parse_args()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -217,12 +231,22 @@ def main():
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.epochs * steps_per_epoch)
 
+    # GPU 预处理：decode_range_torch(f32=False，对应 CPU 的 float64 方向表) + pillarize_torch。
+    # 训练原来是 CPU 瓶颈（一批 12 帧准备 540~1035 ms，GPU 一步 152 ms）。实测 v4 43 帧
+    # coords/mask 0 差异、feats max|Δ| = 0（逐位相同），12 帧一批 310 -> 41 ms。--cpu-prep 退回旧路径。
+    tab_t = None if (dev != "cuda" or a.cpu_prep) else torch.from_numpy(np.ascontiguousarray(tab)).to(dev)
+    print(f"预处理：{'GPU（decode_range_torch + pillarize_torch）' if tab_t is not None else 'CPU'}", flush=True)
+
     def batch_of(items):
         coords, feats, masks, pas, labs, occs = [], [], [], [], [], []
         for m, mm in items:
             rng = frame_range(mm, m, nch, az)
-            pts = decode_range(rng, tab, lidar)
-            c, f, mk = pillarize(pts)
+            if tab_t is not None:
+                rt = torch.from_numpy(rng.view(np.int16).copy()).view(torch.uint16).to(dev)
+                c, f, mk = pillarize_torch(decode_range_torch(rt, tab_t, lidar, f32=False))
+            else:
+                pts = decode_range(rng, tab, lidar)
+                c, f, mk = pillarize(pts)
             lab, p = load_labels(mm, m["off"], nch, az)
             coords.append(c.to(dev)); feats.append(f.to(dev)); masks.append(mk.to(dev))
             pas.append(torch.from_numpy(p.astype(np.float32) / 8.0)[None])
@@ -261,7 +285,9 @@ def main():
                         conf += occ_confusion(o3, ot)
                         h = (o3 == OCC_OCCUPIED) & mv
                         hall_occ += int(h.sum()); hall_any += int((h | ((pr > 1) & mv)).sum())
-                    for name, om in object_counts(pr, gt).items():
+                    # 实例指标只认可观测域里的预测：推理服务返回前会把 gt==0（无证据）格置 0，
+                    # 不门控的话那些格里的"编造"会被算成假阳性实例（bev10 车辆 F1 实测 0.43 vs 门控后 0.89）。
+                    for name, om in object_counts(np.where(gt > 0, pr, 0), gt).items():
                         for k in OBJECT_KEYS: objacc[name][k] += om[k]
                     n += 1
         ious = {}
@@ -279,6 +305,13 @@ def main():
         m["vehicle_object"] = m["objects"]["vehicle"]      # 兼容旧字段名
         return m
 
+    # 训练分片与任何评测分片必须不相交（按真实路径比），否则指标是在训练帧上量的。
+    train_set = {os.path.realpath(d) for d in resolve(a.train, a.train_prefix)}
+    for name, specs, pre in (("val", a.val, a.val_prefix), ("test", a.test, a.test_prefix),
+                             ("test2", a.test2, a.test2_prefix)):
+        both = train_set & {os.path.realpath(d) for d in resolve([specs] if isinstance(specs, str) else specs, pre)}
+        if both:
+            raise SystemExit(f"{name} 与训练集共用分片（数据泄漏）：{sorted(both)}")
     val_items = load_items(a.val, a.val_limit, a.val_prefix)
     test_items = load_items(a.test, a.test_limit, a.test_prefix)
     test2_items = load_items(a.test2, a.test_limit, a.test2_prefix)

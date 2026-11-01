@@ -5,6 +5,7 @@
 // 浏览器把 sim 的物体状态发过来，这里调 sensors.js 的 rasterizeLabels（与数据生成器同一份）。
 import { createServer } from "node:http";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { rasterizeLabels, LIDAR_COMMON, LIDAR_CORE_CFG, LIDAR_WIDE_CFG, CLASS_NAME } from "../../_audit/jev/src/sensors.js";
 
 // 传感器几何一律从 sensors.js 取，不要在接收端抄一份数字。
@@ -20,18 +21,43 @@ const PORT = +(process.env.PORT || 8766);
 
 let S = null;   // 当前分片状态
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+// 安全边界（原来 ACAO: * + 客户端随便给 out 目录）：浏览器里打开的任何网页都能发一个不触发预检的
+// text/plain POST，让这里在磁盘任意位置建目录、写文件。现在：
+//   ① 只接受本机 vite 页面的 Origin（不带 Origin 的本地脚本照常），换主机名用 RECV_ALLOWED_ORIGINS；
+//   ② out 必须落在接收端工作目录之内；③ 请求体上限 RECV_MAX_BODY（默认 64MB，一帧 JSON 约 0.5MB）。
+const ALLOWED_ORIGINS = new Set((process.env.RECV_ALLOWED_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173").split(",").filter(Boolean));
+const MAX_BODY = +(process.env.RECV_MAX_BODY || 64 * 1024 * 1024);
+const ROOT = resolve(process.cwd());
+const corsFor = (req) => {
+  const o = req.headers.origin;
+  return o && ALLOWED_ORIGINS.has(o)
+    ? { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" }
+    : {};
+};
 const server = createServer((req, res) => {
+  const CORS = corsFor(req);
+  if (req.headers.origin && !ALLOWED_ORIGINS.has(req.headers.origin)) {
+    console.warn(`拒绝来自 ${req.headers.origin} 的 ${req.method} ${req.url}（不在 RECV_ALLOWED_ORIGINS）`);
+    res.writeHead(403, { Connection: "close" }).end(); req.destroy(); return;
+  }
   if (req.method === "OPTIONS") { res.writeHead(204, CORS).end(); return; }
   if (req.method !== "POST") { res.writeHead(404, CORS).end(); return; }
   const chunks = [];
-  req.on("data", (c) => chunks.push(c));
+  let size = 0;
+  req.on("data", (c) => {
+    size += c.length;
+    if (size > MAX_BODY) { res.writeHead(413, { ...CORS, Connection: "close" }).end(); req.destroy(); return; }
+    chunks.push(c);
+  });
   req.on("end", () => {
+    if (size > MAX_BODY) return;
     let out = { ok: true };
     try {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
       if (req.url.startsWith("/start")) {
-        const { out: dir, seed, type, objects, lanes, meta } = body;
+        const { out: rel, seed, type, objects, lanes, meta } = body;
+        const dir = resolve(ROOT, String(rel));
+        if (!dir.startsWith(ROOT + sep)) throw new Error(`out 必须在接收端工作目录 ${ROOT} 之内：${rel}`);
         // 防静默覆盖：同一目录二次 /start 且已有 index 时直接报错（这个坑真踩过，代价是整类世界的数据）
         if (existsSync(dir + "/index.json")) throw new Error(`目录 ${dir} 已有 index.json，拒绝覆盖（请换目录或先删除）`);
         mkdirSync(dir + "/images", { recursive: true });

@@ -44,7 +44,10 @@ def build_frustum(cam, dmin=1.0, dmax=60.0, nd=32, stride=8):
     vs = (np.arange(Hp) * stride + stride / 2 - cy) / f
     depths = np.linspace(dmin, dmax, nd).astype(np.float32)
     uu, vv, dd = np.meshgrid(us, vs, depths, indexing="ij")      # [Wp,Hp,nd]
-    right = uu * dd + (-0.3); ahead = dd + 0.15; up = -vv * dd + 1.27
+    # 相机位置取数据集 index.json 里记录的外参（eyeLeft 向左为正 -> right = -eyeLeft）。
+    # 原来写死 (-0.3, 0.15, 1.27)，那是旧相机（data/fusion*）；v3/v4 及之后的相机与雷达共址在
+    # (0, 0.4, 1.52)，写死的值让投影与深度监督整体错开 0.3/0.25/0.25 m。
+    right = uu * dd - cam["eyeLeft"]; ahead = dd + cam["eyeForward"]; up = -vv * dd + cam["eyeHeight"]
     col = np.floor((right + HALF) / G).astype(np.int64)
     row = np.floor((HALF - ahead) / G).astype(np.int64)
     ok = (col >= 0) & (col < N) & (row >= 0) & (row < N)
@@ -52,9 +55,10 @@ def build_frustum(cam, dmin=1.0, dmax=60.0, nd=32, stride=8):
     return (torch.from_numpy(idx).long(), torch.from_numpy(np.transpose(ok, (2, 1, 0)).copy()),
             torch.from_numpy(depths), f, cx, cy, Hp, Wp)
 
-def depth_targets(pts, f, cx, cy, nd, stride, Hp, Wp, dmin=1.0, dmax=60.0):
-    """雷达点投到图像 -> 每个特征格的深度分箱（取最近的）。返回 [Hp*Wp] 的 long，-1 表示无监督。"""
-    x = pts[:, 0] + 0.3; y = pts[:, 2] - 1.27; z = pts[:, 1] - 0.15     # 相机系
+def depth_targets(pts, cam, f, cx, cy, nd, stride, Hp, Wp, dmin=1.0, dmax=60.0):
+    """雷达点投到图像 -> 每个特征格的深度分箱（取最近的）。返回 [Hp*Wp] 的 long，-1 表示无监督。
+    cam = index.json 的 camera 段；外参与 build_frustum 必须是同一份（见那里的注释）。"""
+    x = pts[:, 0] + cam["eyeLeft"]; y = pts[:, 2] - cam["eyeHeight"]; z = pts[:, 1] - cam["eyeForward"]     # 相机系
     m = (z > dmin) & (z < dmax)
     x, y, z = x[m], y[m], z[m]
     if x.size == 0:
@@ -102,12 +106,16 @@ class FusionNet(nn.Module):
         # 之后每一步训练只能在基线上加修正 —— 结构上不可能比单雷达更差。
         nn.init.zeros_(self.head.weight); nn.init.zeros_(self.head.bias)
         self.register_buffer("frustum_idx", torch.zeros(nd, 1, 1, dtype=torch.long), persistent=False)
+        # 视锥点是否落在 BEV 栅格内（build_frustum 的 ok）。调用方必须与 frustum_idx 一起设置：
+        # 栅格外的点在 frustum_idx 里被写成 0，不乘这个掩码的话它们的特征全部堆进第 0 格。
+        self.register_buffer("frustum_ok", torch.ones(nd, 1, 1), persistent=False)
 
     def lift(self, img):
         x = self.cam_bb(img)
         feat, depth = x[:, : self.cfeat], x[:, self.cfeat:]
         w = F.softmax(depth, dim=1)
-        outer = feat.unsqueeze(2) * w.unsqueeze(1)                  # [B,C,nd,Hp,Wp]
+        assert self.frustum_ok.shape == self.frustum_idx.shape, "frustum_ok 必须与 frustum_idx 一起设置"
+        outer = feat.unsqueeze(2) * (w * self.frustum_ok).unsqueeze(1)   # [B,C,nd,Hp,Wp]
         B, C = feat.shape[0], self.cfeat
         bev = torch.zeros(B, C, N * N, device=img.device, dtype=outer.dtype)
         bev.scatter_add_(2, self.frustum_idx.reshape(1, 1, -1).expand(B, C, -1), outer.reshape(B, C, -1))
@@ -186,10 +194,14 @@ def shift_cols(x, k):
         out[:, :, :, :k] = x[:, :, :, -k:]
     return out
 
-def merge_late(llogit, clogit, prio=(2, 3, 4, 5)):
+def merge_late(llogit, clogit, prio=None):
     """晚期融合：输出级按类别优先级合并。
     规则：雷达报 free/unknown 而相机报了硬类别 -> 采纳相机；否则以雷达为准。
-    这就是"晚期融合"的典型形态：两个分支各自成图，再在结果上凑。"""
+    这就是"晚期融合"的典型形态：两个分支各自成图，再在结果上凑。
+    prio 默认 = 所有硬类别（masked/free 之外的全部）。原来写死 (2,3,4,5)，那是 6 类表的"全部硬类别"；
+    10 类表下它只覆盖 vehicle/motorcycle/pedestrian/lane_dashed，structure 等四类永远不被采纳。"""
+    if prio is None:
+        prio = range(2, len(CLS_NAMES))
     pl, pc = llogit.argmax(1), clogit.argmax(1)
     out = pl.clone()
     for c in prio:
@@ -250,7 +262,7 @@ class FusionData:
             coords.append(c.to(dev)); feats.append(fe.to(dev)); masks.append(mk.to(dev))
             pas.append(_t.from_numpy(p.astype(np.float32) / 8.0)[None])
             labs.append(_t.from_numpy(lab.astype(np.int64)))
-            dtgt.append(_t.from_numpy(depth_targets(pts, f, cx, cy, nd, stride, Hp, Wp)))
+            dtgt.append(_t.from_numpy(depth_targets(pts, self.cam, f, cx, cy, nd, stride, Hp, Wp)))
             o = self.occ_cache.get((mm.filename, m["off"]),
                                    lambda rng=rng: occupancy_from_range(rng, tab, self.lidar))
             occt.append(_t.from_numpy(o.astype(np.int64)))
@@ -263,13 +275,17 @@ def iou_and_objects(pred, gt, tb, want_objects=True):
         obs = gt > 0
         p, g = (pred == c) & obs, gt == c
         acc[c] = (int((p & g).sum()), int((p | g).sum()), int(g.sum()), int(p.sum()))
-    om = tb.object_counts(pred, gt) if want_objects else None
+    # 与 train-bev 同一口径：实例指标只认可观测域里的预测（推理服务也是这么门控的）
+    om = tb.object_counts(np.where(gt > 0, pred, 0), gt) if want_objects else None
     return acc, om
 
 def run_epoch_data(model, data, items, dev, fr, tab, bs, mode, opt=None, w=None, lam_depth=1.0,
                    lam_occ=LAMBDA_OCC, wocc=None, skew=0):
     train = opt is not None
     model.train(train)
+    # 雷达分支是冻结的（requires_grad=False），但 model.train() 会把它的 BatchNorm 也切到 train 模式，
+    # 运行均值/方差照样被融合数据改写 —— 冻结的基线就不再等于载入的 ckpt。
+    model.lidar.eval()
     tot = totd = toto = 0.0; nb = 0
     order = np.random.permutation(len(items)) if train else np.arange(len(items))
     for i in range(0, len(order) - (bs if train else 1) + 1, bs):
@@ -356,7 +372,8 @@ def main():
     ap.add_argument("--train", nargs="+", required=True)
     ap.add_argument("--test", nargs="+", required=True)
     ap.add_argument("--train-prefix", nargs="+", default=["tr-", "pd-", "hw-"])
-    ap.add_argument("--test-prefix", nargs="+", default=["te-", "va-", "tt-", "hw-"])
+    # 不含 hw-：它同时在训练前缀里（只有 hw-9601 一个分片），留着就是在训练帧上评测。下面另有硬断言。
+    ap.add_argument("--test-prefix", nargs="+", default=["te-", "va-", "tt-"])
     ap.add_argument("--lidar-ckpt", default="model/bev.pt")
     ap.add_argument("--ep-cam", type=int, default=10)
     ap.add_argument("--ep-fuse", type=int, default=10)
@@ -375,6 +392,9 @@ def main():
     cache = OccCache(cap=a.occ_cache)
     data = FusionData(a.train, debug=True, prefixes=a.train_prefix, limit=a.limit, occ_cache=cache)
     test = FusionData(a.test, debug=True, prefixes=a.test_prefix, occ_cache=cache)
+    leak = {os.path.realpath(d) for d, _, _, _ in data.items} & {os.path.realpath(d) for d, _, _, _ in test.items}
+    if leak:
+        raise SystemExit(f"测试集与训练集共用分片（数据泄漏）：{sorted(leak)}")
     if a.limit:
         test.items = test.items[:max(8, a.limit // 4)]
     print(f"设备 {dev} | 训练帧 {len(data.items)} | 测试帧 {len(test.items)} | 相机 {data.cam['w']}x{data.cam['h']} fov {data.cam['fov']}", flush=True)
@@ -391,8 +411,13 @@ def main():
     nocc = len(OCC_NAMES) if a.lambda_occ > 0 else 0
     model = FusionNet(len(CLS_NAMES), nd=nd, stride=stride, nocc=nocc).to(dev)
     model.frustum_idx = fidx.to(dev)
-    # 雷达分支按 ckpt 的实际形状建（旧 ckpt 没有占据头就用 nocc=0 的等价结构），再 strict 载入
+    model.frustum_ok = fok.to(dev, torch.float32)
+    # 雷达分支按 ckpt 的实际形状建（旧 ckpt 没有占据头就用 nocc=0 的等价结构），再 strict 载入。
+    # 【必须先 load ckpt】make_bevnet 只按形状**建**网络、权重是随机初始化的；原来这里直接把这份
+    # 随机权重拷进 model.lidar，下面的"集成自检"拿随机对随机比，于是恒为 100%（fusion9.pt 的
+    # 雷达分支因此是随机的：自带消融里 lidar mIoU 0.0096）。
     ref_net = make_bevnet(ck["state"]).to(dev).eval()
+    ref_net.load_state_dict(ck["state"])
     model.lidar.load_state_dict(ref_net.state_dict())
     print(f"雷达 ckpt {a.lidar_ckpt}：{len(ck['classes'])} 类"
           f"{'（含占据头）' if nocc_ck else '（无占据头：lidar 模式的占据指标将跳过）'}", flush=True)
@@ -402,7 +427,7 @@ def main():
 
     # 权重：从训练标签统计
     cnt = np.zeros(len(CLS_NAMES), np.int64)
-    for d, m, mm, idx in data.items[:200]:
+    for d, m, mm, idx in tb.spread(data.items):     # 均匀间隔取样，理由见 train-bev.spread
         lab, _ = load_labels(mm, m["off"], nch, az)
         cnt += np.bincount(lab.ravel(), minlength=len(CLS_NAMES))
     obs = cnt[1:].sum()
