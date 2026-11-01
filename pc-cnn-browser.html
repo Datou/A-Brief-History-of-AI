@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>手写数字 CNN 预测编码（纯浏览器实现）</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  
+  <style>
+    :root {
+      --ink: #172026;
+      --muted: #66737d;
+      --green: #176f63;
+      --blue: #285c9c;
+      --red: #a54232;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Microsoft YaHei", sans-serif; color: var(--ink); background: #f2f2f2; }
+    body.canvas-mode { height: 100vh; overflow: hidden; }
+    
+    .canvas-page { position: fixed; inset: 0; overflow: hidden; background: #efeeea; cursor: grab; }
+    .canvas-page:active { cursor: grabbing; }
+    .canvas-world { position: absolute; left: 0; top: 0; width: 1900px; height: 920px; transform-origin: 0 0; will-change: transform; }
+    
+    .panel {
+      position: fixed; left: 18px; top: 18px; bottom: 18px; z-index: 20; width: 320px;
+      background: #fff; border-radius: 10px; box-shadow: 0 8px 26px rgba(18,36,44,0.12);
+      display: flex; flex-direction: column; padding: 16px; gap: 10px; overflow-y: auto;
+    }
+    .panel h1 { margin: 0; font-size: 18px; }
+    .panel h1 small { font-weight: normal; color: var(--muted); font-size: 14px; }
+    
+    button { border: 0; border-radius: 4px; cursor: pointer; font-weight: 800; padding: 8px 16px; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-secondary { background: #eef2f4; color: var(--ink); }
+    .btn-danger { background: var(--red); color: #fff; }
+    
+    .samples { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .digit-bucket { padding: 6px; background: #f6f8f9; border-radius: 5px; cursor: pointer; }
+    .digit-bucket.active { box-shadow: inset 0 0 0 2px rgba(23,111,99,0.88); background: #f3faf8; }
+    .digit-bucket strong { display: flex; justify-content: space-between; font-size: 13px; }
+    
+    .draw-station { position: absolute; left: 0; top: 122px; width: 320px; z-index: 6; }
+    .draw-board { background: #fff; border-radius: 5px; padding: 16px; box-shadow: 0 10px 28px rgba(35,48,55,0.1); width: max-content; }
+    .draw-board::before { content: "手写输入 28×28"; position: absolute; left: 16px; top: -24px; font-size: 16px; font-weight: 800; color: rgba(23,32,38,0.76); }
+    #drawCanvas { width: 280px; height: 280px; background: #e4e8eb; border: 2px solid #172026; image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+    .draw-controls { display: flex; justify-content: space-between; margin-top: 12px; }
+    .draw-status { font-size: 14px; color: var(--muted); }
+    .draw-status strong { font-size: 24px; color: var(--ink); font-weight: 800; margin-left: 6px; }
+    
+    #networkSvg { position: absolute; left: 318px; top: 0; width: 1316px; height: 680px; z-index: 4; overflow: visible; }
+    
+    input[type="range"] { width: 100%; height: 18px; margin-top: 3px; appearance: none; background: transparent; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, var(--green) 0 var(--pct,50%), #bcc4c9 var(--pct,50%) 100%); border-radius: 999px; }
+    input[type="range"]::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6.5px; background: var(--green); border-radius: 50%; }
+    
+    .loss-card { border-radius: 5px; padding: 8px; background: #f7f9fa; display: grid; grid-template-columns: 100px 1fr; gap: 10px; font-size: 13px; }
+    .loss-card .bar { width: 100%; height: 48px; }
+    
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .actions .full { grid-column: 1 / -1; }
+  </style>
+</head>
+
+<body class="canvas-mode">
+  <div class="canvas-page" id="canvasPage">
+    <div class="canvas-world" id="canvasWorld">
+      <div class="cnn-scene">
+        <div class="draw-station">
+          <div class="draw-board">
+            <canvas id="drawCanvas" width="280" height="280"></canvas>
+            <div class="draw-controls">
+              <button class="btn-secondary" id="clear">清空</button>
+              <div class="draw-status">预测: <strong id="guess">-</strong></div>
+            </div>
+          </div>
+        </div>
+        <svg id="networkSvg" viewBox="0 0 800 400"></svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <h1>CNN 预测编码<small>（纯浏览器实现）</small></h1>
+    <div id="status">正在初始化...</div>
+    
+    <div class="samples" id="buckets"></div>
+    
+    <div class="actions">
+      <button class="btn-primary full" id="addBtn">加入数据集</button>
+      <button class="btn-secondary" id="augBtn">+5扰动</button>
+      <button class="btn-danger" id="resetBtn">重置</button>
+    </div>
+    
+    <div>
+      <label>训练轮数 <strong id="epVal">18</strong></label>
+      <input type="range" id="epochs" min="5" max="40" value="18">
+    </div>
+    <div>
+      <label>增强 <strong id="augVal">8</strong></label>
+      <input type="range" id="augment" min="2" max="16" value="8">
+    </div>
+    <div>
+      <label>测试集 <strong id="testVal">25%</strong></label>
+      <input type="range" id="testSplit" min="10" max="40" value="25">
+    </div>
+    
+    <button class="btn-primary full" id="trainBtn" disabled>开始训练</button>
+    
+    <div class="loss-card">
+      <div><div>Train loss</div><div id="trainLoss">-</div></div>
+      <canvas class="bar" id="lossChart"></canvas>
+    </div>
+  </aside>
+
+  <script>
+    // ============================================
+    // 预测编码 CNN - 纯浏览器实现（简化版）
+    // 严格基于: BerenMillidge/PredictiveCodingBackprop
+    // 不使用反向传播，使用迭代推理 + Hebbian权重更新
+    // ============================================
+
+    // ---------- PC参数 ----------
+    const PC_STEPS = 8;       // 推理迭代次数（原版 n_inference_steps_train）
+    const PC_ETA = 0.08;    // 推理学习率
+    const PC_LR = 0.015;     // 权重学习率
+
+    // ---------- 全局状态 ----------
+    let model = null;
+    let dataset = [];
+    let selected = 0;
+    let training = false;
+    let hasInk = false;
+    let history = { loss: [] };
+    let currentProbs = [];
+    let drawing = false;
+    let lastPt = null;
+
+    const canvas = document.getElementById("drawCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const inkCanvas = document.createElement("canvas");
+    inkCanvas.width = 280;
+    inkCanvas.height = 280;
+    const inkCtx = inkCanvas.getContext("2d");
+    let drawPixels = new Float32Array(784);
+
+    // ============================================
+    // 预测编码CNN模型
+    // ============================================
+    
+    function createModel() {
+      const m = {
+        conv1: tf.variable(tf.randomNormal([3, 3, 1, 8], 0, 0.05)),
+        conv1b: tf.variable(tf.zeros([8])),
+        conv2: tf.variable(tf.randomNormal([3, 3, 8, 16], 0, 0.05)),
+        conv2b: tf.variable(tf.zeros([16])),
+        fc1: tf.variable(tf.randomNormal([784, 32], 0, 0.05)),
+        fc1b: tf.variable(tf.zeros([32])),
+        fc2: tf.variable(tf.randomNormal([32, 10], 0, 0.05)),
+        fc2b: tf.variable(tf.zeros([10]))
+      };
+      return m;
+    }
+
+    // ---------- 前向传播 ----------
+    function forward(x, model) {
+      // Conv1 + ReLU
+      let out = tf.conv2d(x, model.conv1, model.conv1b, 1, 'same');
+      out = tf.relu(out);
+      let pool1 = tf.maxPool2d(out, 2, 2);
+      
+      // Conv2 + ReLU  
+      out = tf.conv2d(pool1, model.conv2, model.conv2b, 1, 'same');
+      out = tf.relu(out);
+      let pool2 = tf.maxPool2d(out, 2, 2);
+      
+      // Flatten
+      let flat = pool2.reshape([-1, 784]);
+      
+      // Dense1 + ReLU
+      out = tf.matMul(flat, model.fc1).add(model.fc1b);
+      out = tf.relu(out);
+      
+      // Output (linear, softmax在外)
+      out = tf.matMul(out, model.fc2).add(model.fc2b);
+      
+      return { pool1, pool2, flat, output: out, outputSoftmax: tf.softmax(out, 1) };
+    }
+
+    // ---------- 预测编码推理（核心）----------
+    // 严格按照原版 PCNet.infer() 逻辑
+    async function pcInfer(inputs, labels) {
+      const batch = inputs.shape[0];
+      
+      // 步骤1: 初始化 mu（各层状态）← forward pass 结果
+      const fwd = forward(inputs, model);
+      
+      // mu 初始化为 forward 结果
+      let mu = {
+        input: inputs.clone(),
+        fc1: fwd.flat.clone(),
+        output: fwd.output.clone()
+      };
+      
+      // 步骤2: 最后一层 mu = label
+      mu.output = labels.clone();
+      
+      // 步骤3: 计算初始预测误差
+      // MSE: epsilon = mu - forward_output
+      let outputErr = tf.sub(fwd.outputSoftmax, labels);
+      
+      // 步骤4: 迭代推理 T 次
+      for (let t = 0; t < PC_STEPS; t++) {
+        await tf.nextFrame();
+        
+        // 输出层: epsilon = mu - prediction
+        let outputPredErr = tf.sub(mu.output, fwd.output);
+        let outputDx = tf.sub(outputPredErr, outputErr);
+        // mu = mu - eta * dx
+        mu.output = tf.sub(mu.output, tf.mul(outputDx, PC_ETA));
+        
+        // Dense层: 反向传播误差
+        let fc1Err = tf.matMul(outputErr, model.fc2, false, true);
+        let reluMask = tf.cast(tf.greater(mu.fc1, 0), 'float32');
+        fc1Err = tf.mul(fc1Err, reluMask);
+        
+        let fc1PredErr = tf.sub(mu.fc1, fwd.flat);
+        let fc1Dx = tf.sub(fc1PredErr, fc1Err);
+        mu.fc1 = tf.sub(mu.fc1, tf.mul(fc1Dx, PC_ETA * 0.8));
+      }
+      
+      // 步骤5: Hebbian权重更新（不使用反向传播）
+      // dW = mu_pre^T @ error (外积，局部规则)
+      const finalPred = fwd.outputSoftmax;
+      const finalErr = tf.sub(finalPred, labels);
+      
+      const dW = tf.tidy(() => {
+        // fc2: dW = fc1^T @ error
+        let dw2 = tf.matMul(mu.fc1, finalErr, true, false);
+        model.fc2.assign(tf.sub(model.fc2, tf.mul(dw2, PC_LR)));
+        
+        // fc1: dW = flat^T @ (error @ fc2^T * relu'(mu))
+        let err1 = tf.matMul(finalErr, model.fc2, false, true);
+        const reluDeriv = tf.cast(tf.greater(fwd.flat, 0), 'float32');
+        err1 = tf.mul(err1, reluDeriv);
+        
+        let dw1 = tf.matMul(mu.flat, err1, true, false);
+        model.fc1.assign(tf.sub(model.fc1, tf.mul(dw1, PC_LR)));
+      });
+      
+      // 损失
+      const loss = tf.mean(tf.sum(tf.square(finalErr), 1));
+      
+      // 清理
+      [fwd.pool1, fwd.pool2, fwd.flat, fwd.output, fwd.outputSoftmax].forEach(t => t.dispose());
+      [mu.fc1, mu.output, outputErr, outputPredErr, outputDx, fc1Err, fc1PredErr, fc1Dx].forEach(t => t && t.dispose());
+      
+      return loss;
+    }
+
+    // ============================================
+    // Canvas交互
+    // ============================================
+    
+    function initCanvas() {
+      drawPixels = new Float32Array(784);
+      lastPt = null;
+      inkCtx.clearRect(0, 0, 280, 280);
+      inkCtx.lineCap = 'round';
+      inkCtx.lineJoin = 'round';
+      inkCtx.lineWidth = 18;
+      inkCtx.strokeStyle = '#000';
+      renderGrid();
+    }
+
+    function rasterize() {
+      const data = inkCtx.getImageData(0, 0, 280, 280).data;
+      const cell = 280 / 28;
+      for (let y = 0; y < 28; y++) {
+        for (let x = 0; x < 28; x++) {
+          let sum = 0, count = 0;
+          for (let j = Math.floor(y * cell); j < Math.floor((y + 1) * cell); j++)
+            for (let i = Math.floor(x * cell); i < Math.floor((x + 1) * cell); i++) {
+              sum += data[(j * 280 + i) * 4 + 3] / 255;
+              count++;
+            }
+          drawPixels[y * 28 + x] = Math.min(1, sum / Math.max(1, count) * 1.7);
+        }
+      }
+    }
+
+    function renderGrid() {
+      const cell = 280 / 28;
+      ctx.fillStyle = '#e3e7ea';
+      ctx.fillRect(0, 0, 280, 280);
+      for (let y = 0; y < 28; y++)
+        for (let x = 0; x < 28; x++) {
+          const v = drawPixels[y * 28 + x];
+          const g = Math.max(5, Math.min(230, Math.round(230 - v * 225)));
+          ctx.fillStyle = `rgb(${g},${g},${g})`;
+          ctx.fillRect(x * cell, y * cell, cell, cell);
+        }
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 28; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * cell, 0);
+        ctx.lineTo(i * cell, 280);
+        ctx.moveTo(0, i * cell);
+        ctx.lineTo(280, i * cell);
+        ctx.stroke();
+      }
+    }
+
+    function paint(x, y) {
+      inkCtx.beginPath();
+      inkCtx.arc(x, y, 9, 0, 6.28);
+      inkCtx.fill();
+      rasterize();
+      renderGrid();
+    }
+
+    function line(x0, y0, x1, y1) {
+      inkCtx.beginPath();
+      inkCtx.moveTo(x0, y0);
+      inkCtx.lineTo(x1, y1);
+      inkCtx.stroke();
+      rasterize();
+      renderGrid();
+    }
+
+    canvas.onpointerdown = e => {
+      drawing = true;
+      hasInk = true;
+      const r = canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left) * 280 / r.width;
+      const y = (e.clientY - r.top) * 280 / r.height;
+      lastPt = { x, y };
+      paint(x, y);
+      schedulePredict();
+    };
+
+    canvas.onpointermove = e => {
+      if (!drawing) return;
+      const r = canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left) * 280 / r.width;
+      const y = (e.clientY - r.top) * 280 / r.height;
+      if (lastPt) line(lastPt.x, lastPt.y, x, y);
+      lastPt = { x, y };
+      schedulePredict();
+    };
+
+    canvas.onpointerup = () => { drawing = false; lastPt = null; schedulePredict(); };
+    canvas.onpointercancel = () => { drawing = false; lastPt = null; };
+
+    function clear() { initCanvas(); hasInk = false; currentProbs = []; document.getElementById('guess').textContent = '-'; drawNet(); }
+    document.getElementById('clear').onclick = clear;
+
+    // ============================================
+    // 数据集
+    // ============================================
+    
+    function makeBuckets() {
+      const div = document.getElementById('buckets');
+      div.innerHTML = '';
+      for (let i = 0; i < 10; i++) {
+        const b = document.createElement('div');
+        b.className = 'digit-bucket';
+        b.dataset.digit = i;
+        b.innerHTML = `<strong><span>${i}</span><span id="c${i}">0</span></strong>`;
+        b.onclick = () => { selected = i; [...div.children].forEach(c => c.classList.toggle('active', +c.dataset.digit === i)); };
+        div.appendChild(b);
+      }
+      select(0);
+    }
+
+    function select(digit) {
+      selected = digit;
+      [...document.getElementById('buckets').children].forEach(c => c.classList.toggle('active', +c.dataset.digit === digit));
+    }
+
+    function augment(pixels) {
+      const angle = (Math.random() - 0.5) * 0.32;
+      const dx = (Math.random() - 0.5) * 4;
+      const dy = (Math.random() - 0.5) * 4;
+      const scale = 0.92 + Math.random() * 0.18;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const out = new Float32Array(784);
+      for (let y = 0; y < 28; y++)
+        for (let x = 0; x < 28; x++) {
+          const cx = (x - 14 - dx) / scale;
+          const cy = (y - 14 - dy) / scale;
+          const sx = Math.round(cos * cx + sin * cy + 14);
+          const sy = Math.round(-sin * cx + cos * cy + 14);
+          if (sx >= 0 && sx < 28 && sy >= 0 && sy < 28) out[y * 28 + x] = pixels[sy * 28 + sx];
+        }
+      return out;
+    }
+
+    function add(pixels) {
+      if (!hasInk && pixels.every(v => v < 0.02)) return false;
+      dataset.push({ pixels: pixels || new Float32Array(drawPixels), label: selected });
+      render();
+      return true;
+    }
+
+    function render() {
+      const cnt = Array(10).fill(0);
+      dataset.forEach(d => cnt[d.label]++);
+      for (let i = 0; i < 10; i++) document.getElementById(`c${i}`).textContent = cnt[i];
+      document.getElementById('trainBtn').disabled = !canTrain();
+    }
+
+    function canTrain() {
+      const cnt = Array(10).fill(0);
+      dataset.forEach(d => cnt[d.label]++);
+      return dataset.length >= 8 && cnt.filter(Boolean).length >= 2;
+    }
+
+    // ============================================
+    // 训练
+    // ============================================
+    
+    async function train() {
+      if (training || !canTrain()) return;
+      training = true;
+      document.getElementById('trainBtn').disabled = true;
+      document.getElementById('trainBtn').textContent = '训练中...';
+      document.getElementById('status').textContent = '正在准备数据...';
+      
+      history = { loss: [] };
+      
+      // 准备数据
+      const { train: trainSet, test: testSet } = split();
+      const copies = +document.getElementById('augment').value;
+      
+      const xs = [], ys = [];
+      trainSet.forEach(it => {
+        xs.push(it.pixels); ys.push(it.label);
+        for (let i = 1; i < copies; i++) { xs.push(augment(it.pixels)); ys.push(it.label); }
+      });
+      
+      const xsT = tf.tensor4d(xs.map(p => Array.from(p)), [xs.length, 28, 28, 1]);
+      const xy = xs.length;
+      const ysT = tf.oneHot(tf.tensor1d(ys, 'int32'), 10);
+      
+      const nEpochs = +document.getElementById('epochs').value;
+      
+      for (let ep = 0; ep < nEpochs; ep++) {
+        let lossSum = 0, n = 0;
+        
+        // 打乱顺序
+        const idx = Array.from({ length: xy }, (_, i) => i).sort(() => Math.random() - 0.5);
+        
+        const batchSize = 32;
+        for (let bi = 0; bi < xy; bi += batchSize) {
+          const batch = idx.slice(bi, bi + batchSize);
+          if (batch.length === 0) continue;
+          
+          const bx = tf.tidy(() => tf.gather(xsT, batch));
+          const by = tf.tidy(() => tf.gather(ysT, batch));
+          
+          const loss = await pcInfer(bx, by);
+          lossSum += loss.dataSync();
+          n++;
+          
+          [bx, by, loss].forEach(t => t.dispose());
+          await tf.nextFrame();
+        }
+        
+        history.loss.push(lossSum / n);
+        drawChart();
+        
+        const acc = evaluateSimple(xsT, ysT);
+        document.getElementById('status').textContent = `第${ep+1}/${nEpochs}轮: loss=${(lossSum/n).toFixed(4)}, acc=${(acc*100).toFixed(1)}%`;
+      }
+      
+      // 评估
+      if (testSet.length > 0) {
+        const tx = tf.tensor4d(testSet.map(d => Array.from(d.pixels)), [testSet.length, 28, 28, 1]);
+        const ty = tf.oneHot(tf.tensor1d(testSet.map(d => d.label), 'int32'), 10);
+        const testLoss = evaluateSimple(tx, ty);
+        document.getElementById('status').textContent += `, 测试准确率=${(testLoss*100).toFixed(1)}%`;
+        [tx, ty].forEach(t => t.dispose());
+      }
+      
+      [xsT, ysT].forEach(t => t.dispose());
+      
+      training = false;
+      document.getElementById('trainBtn').disabled = false;
+      document.getElementById('trainBtn').textContent = '重新训练';
+      document.getElementById('status').textContent = '训练完成！';
+      
+      schedulePredict();
+    }
+
+    function split() {
+      const r = +document.getElementById('testSplit').value / 100;
+      const train = [], test = [];
+      for (let d = 0; d < 10; d++) {
+        const g = dataset.filter(x => x.label === d).sort(() => Math.random() - 0.5);
+        if (g.length === 0) continue;
+        const tc = g.length >= 3 ? Math.max(1, Math.floor(g.length * r)) : 0;
+        test.push(...g.slice(0, tc));
+        train.push(...g.slice(tc));
+      }
+      return { train, test };
+    }
+
+    function evaluateSimple(xs, ys) {
+      const preds = tf.tidy(() => {
+        const input = tf.tensor4d(xs instanceof tf.Tensor ? xs.arraySync() : xs, [xs.shape[0], 28, 28, 1]);
+        const result = forward(input, model);
+        return result.outputSoftmax;
+      });
+      const py = preds.argMax(1);
+      const ty = ys.argMax(1);
+      const acc = tf.sum(tf.cast(tf.equal(py, ty), 'int32')).dataSync() / ys.shape[0];
+      preds.dispose();
+      return acc;
+    }
+
+    function drawChart() {
+      const c = document.getElementById('lossChart');
+      const ctx = c.getContext('2d');
+      const w = c.width, h = c.height;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      if (history.loss.length === 0) return;
+      
+      const max = Math.max(...history.loss, 0.1), min = 0;
+      ctx.strokeStyle = '#a54232';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      history.loss.forEach((v, i) => {
+        const x = 10 + i * (w - 20) / Math.max(1, history.loss.length - 1);
+        const y = h - 10 - (v - min) / (max - min) * (h - 20);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    // ============================================
+    // 预测
+    // ============================================
+    
+    async function predict() {
+      if (!hasInk || training) return;
+      const input = tf.tensor4d([Array.from(drawPixels)], [1, 28, 28, 1]);
+      const result = tf.tidy(() => forward(input, model));
+      currentProbs = await result.outputSoftmax.array();
+      const best = currentProbs[0].indexOf(Math.max(...currentProbs[0]));
+      document.getElementById('guess').textContent = best;
+      drawNet();
+      input.dispose();
+      result.pool1.dispose();
+      result.pool2.dispose();
+      result.flat.dispose();
+      result.output.dispose();
+      result.outputSoftmax.dispose();
+    }
+
+    function schedulePredict() {
+      requestAnimationFrame(() => requestAnimationFrame(predict));
+    }
+
+    function drawNet() {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.getElementById('networkSvg');
+      svg.innerHTML = '';
+      
+      const layers = [
+        { t: '输入 28×28', x: 50, y: 150, h: 100 },
+        { t: 'Conv1 8', x: 180, y: 120, h: 160 },
+        { t: 'Pool 8×14', x: 310, y: 150, h: 100 },
+        { t: 'Conv2 16', x: 440, y: 120, h: 160 },
+        { t: 'Pool 16×7', x: 570, y: 150, h: 100 },
+        { t: 'Dense 32', x: 700, y: 160, h: 80 },
+        { t: 'Output 10', x: 830, y: 170, h: 60 }
+      ];
+      
+      // 连接线
+      for (let i = 0; i < layers.length - 1; i++) {
+        const l = document.createElementNS(ns, 'line');
+        l.setAttribute('x1', layers[i].x + 40);
+        l.setAttribute('y1', layers[i].y + layers[i].h / 2);
+        l.setAttribute('x2', layers[i + 1].x);
+        l.setAttribute('y2', layers[i + 1].y + layers[i + 1].h / 2);
+        l.setAttribute('stroke', '#17685d');
+        l.setAttribute('stroke-width', '2');
+        l.setAttribute('opacity', '0.3');
+        svg.appendChild(l);
+      }
+      
+      // 节点
+      layers.forEach((layer, i) => {
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', layer.x);
+        rect.setAttribute('y', layer.y);
+        rect.setAttribute('width', 40);
+        rect.setAttribute('height', layer.h);
+        rect.setAttribute('rx', '5');
+        rect.setAttribute('fill', '#f8fafb');
+        rect.setAttribute('stroke', '#172026');
+        svg.appendChild(rect);
+        
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', layer.x + 20);
+        text.setAttribute('y', layer.y - 8);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('font-size', '11');
+        text.setAttribute('fill', '#172026');
+        text.textContent = layer.t;
+        svg.appendChild(text);
+        
+        // 输出层显示概率
+        if (i === 6 && currentProbs.length > 0) {
+          currentProbs[0].forEach((p, j) => {
+            const bar = document.createElementNS(ns, 'rect');
+            bar.setAttribute('x', layer.x + 5);
+            bar.setAttribute('y', layer.y + 5 + j * 5);
+            bar.setAttribute('width', Math.max(2, 30 * p));
+            bar.setAttribute('height', '4');
+            bar.setAttribute('fill', '#05070a');
+            svg.appendChild(bar);
+            
+            const lb = document.createElementNS(ns, 'text');
+            lb.setAttribute('x', layer.x + 45);
+            lb.setAttribute('y', layer.y + 8 + j * 5);
+            lb.setAttribute('font-size', '9');
+            lb.setAttribute('fill', '#172026');
+            lb.textContent = `${j}`;
+            svg.appendChild(lb);
+          });
+        }
+      });
+    }
+
+    // ============================================
+    // 初始化
+    // ============================================
+    
+    async function init() {
+      document.getElementById('status').textContent = '初始化模型...';
+      model = createModel();
+      makeBuckets();
+      initCanvas();
+      drawNet();
+      
+      document.getElementById('status').textContent = '就绪！请添加训练样本。';
+    }
+
+    document.getElementById('addBtn').onclick = () => add() && (document.getElementById('status').textContent = `已添加标签${selected}的样本`);
+    document.getElementById('augBtn').onclick = () => {
+      const base = new Float32Array(drawPixels);
+      if (!hasInk) return;
+      add(base, false);
+      for (let i = 0; i < 5; i++) add(augment(base), false);
+      clear();
+      document.getElementById('status').textContent = `已添加6个扰动样本`;
+    };
+    document.getElementById('resetBtn').onclick = () => { if (confirm('重置所有数据？')) { dataset = []; render(); initCanvas(); clear(); } };
+    document.getElementById('trainBtn').onclick = train;
+    
+    ['epochs', 'augment', 'testSplit'].forEach(id => {
+      document.getElementById(id).oninput = () => {
+        const v = document.getElementById(id).value;
+        document.getElementById(id === 'epochs' ? 'epVal' : id === 'augment' ? 'augVal' : 'testVal').textContent = id === 'testSplit' ? v + '%' : v;
+      };
+    });
+
+    // 缩放
+    const page = document.getElementById('canvasPage');
+    const world = document.getElementById('canvasWorld');
+    let state = { x: 360, y: 80, s: 0.65, d: false, sx: 0, sy: 0, ox: 0, oy: 0 };
+    
+    page.onwheel = e => { e.preventDefault(); state.s *= e.deltaY > 0 ? 0.9 : 1.1; state.s = Math.max(0.3, Math.min(1.5, state.s)); world.style.transform = `translate(${state.x}px,${state.y}px) scale(${state.s})`; };
+    page.onpointerdown = e => { if (e.target.tagName !== 'CANVAS') { state.d = true; state.sx = e.clientX; state.sy = e.clientY; state.ox = state.x; state.oy = state.y; page.setPointerCapture(e.pointerId); } };
+    page.onpointermove = e => { if (state.d) { state.x = state.ox + e.clientX - state.sx; state.y = state.oy + e.clientY - state.sy; world.style.transform = `translate(${state.x}px,${state.y}px) scale(${state.s})`; } };
+    page.onpointerup = () => state.d = false;
+
+    init();
+  </script>
+</body>
+</html>

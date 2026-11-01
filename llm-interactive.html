@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiny LLM 训练</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172026;
+      --muted: #66737d;
+      --line: #dce4ea;
+      --panel: #ffffff;
+      --soft: #f4f7f8;
+      --green: #176f63;
+      --blue: #285c9c;
+      --red: #a54232;
+      --amber: #c1841a;
+      --violet: #6f5bb5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { border: 0; border-radius: 4px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .canvas-page {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #efeeea;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .canvas-page:active { cursor: grabbing; }
+
+    .canvas-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1900px;
+      height: 940px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .training-panel,
+    .inspect-panel {
+      position: fixed;
+      top: 18px;
+      bottom: 18px;
+      z-index: 24;
+      width: 326px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+    }
+
+    .training-panel { left: 18px; }
+    .inspect-panel { right: 18px; }
+
+    .panel-head {
+      padding: 16px 16px 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .panel-head h1,
+    .panel-head h2 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .primary,
+    .secondary,
+    .danger,
+    .blue-btn {
+      min-height: 38px;
+      padding: 0 12px;
+      font-weight: 800;
+    }
+
+    .primary { color: #fff; background: var(--green); }
+    .secondary { color: var(--ink); background: #eef2f4; }
+    .blue-btn { color: #fff; background: var(--blue); }
+    .danger { color: #fff; background: var(--red); }
+    .full { grid-column: 1 / -1; }
+
+    .control {
+      display: grid;
+      gap: 8px;
+    }
+
+    .control label,
+    .field-label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .control label strong {
+      float: right;
+      color: var(--blue);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 18px;
+      margin-top: 4px;
+      appearance: none;
+      background: transparent;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -6.5px;
+      background: var(--green);
+      border-radius: 50%;
+    }
+
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    select {
+      min-height: 36px;
+      padding: 0 9px;
+    }
+
+    textarea {
+      min-height: 94px;
+      padding: 9px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      padding: 8px 10px;
+      background: #f7f9fa;
+      border-radius: 5px;
+      min-width: 0;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 18px;
+    }
+
+    .loss-card {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #f7f9fa;
+      border-radius: 5px;
+    }
+
+    .loss-values {
+      display: grid;
+      gap: 3px;
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--muted);
+    }
+
+    .loss-values strong {
+      color: var(--ink);
+    }
+
+    .chart {
+      display: block;
+      width: 100%;
+      height: 54px;
+      background: #fff;
+      border-radius: 4px;
+    }
+
+    .formula {
+      padding: 10px 12px;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .formula code {
+      color: var(--blue);
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 700;
+    }
+
+    .llm-scene {
+      position: absolute;
+      left: 0;
+      top: 76px;
+      width: 1120px;
+      height: 760px;
+    }
+
+    .network-board {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1120px;
+      height: 300px;
+      background: rgba(255, 255, 255, 0.82);
+      border-radius: 8px;
+      box-shadow: 0 12px 32px rgba(35, 48, 55, 0.12);
+    }
+
+    #networkCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sample-board {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 324px;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .sample-card {
+      min-width: 0;
+      min-height: 180px;
+      padding: 13px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(216, 224, 230, 0.9);
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(35, 48, 55, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sample-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 0 8px;
+      color: #fff;
+      background: var(--green);
+      border-radius: 999px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .sample-text {
+      margin: 0;
+      flex: 1;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .ability-grid {
+      display: grid;
+      gap: 7px;
+    }
+
+    .ability {
+      display: grid;
+      grid-template-columns: 76px 1fr 28px;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+    }
+
+    .bar {
+      height: 7px;
+      overflow: hidden;
+      background: #e7edf0;
+      border-radius: 999px;
+    }
+
+    .bar i {
+      display: block;
+      width: var(--score, 0%);
+      height: 100%;
+      background: var(--green);
+      border-radius: inherit;
+    }
+
+    .preview {
+      max-height: 170px;
+      padding: 10px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f7f9fa;
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .drop-zone {
+      display: grid;
+      place-items: center;
+      min-height: 64px;
+      padding: 10px;
+      border: 1px dashed #aab7bf;
+      border-radius: 5px;
+      color: var(--muted);
+      background: #fbfcfc;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .drop-zone.dragging {
+      color: var(--green);
+      border-color: var(--green);
+      background: #f2faf7;
+    }
+
+    @media (max-width: 1180px) {
+      body.canvas-assignment {
+        overflow: auto;
+      }
+
+      .canvas-page,
+      .canvas-world,
+      .training-panel,
+      .inspect-panel,
+      .llm-scene {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+      }
+
+      .canvas-page {
+        padding: 12px;
+        overflow: visible;
+        cursor: auto;
+      }
+
+      .canvas-world {
+        display: grid;
+        gap: 12px;
+      }
+
+      .training-panel,
+      .inspect-panel {
+        box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      }
+
+      .llm-scene {
+        display: grid;
+        gap: 12px;
+      }
+
+      .network-board {
+        position: static;
+        width: 100%;
+        height: 260px;
+      }
+
+      .sample-board {
+        position: static;
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <link rel="stylesheet" href="interactive-theme.css">
+</head>
+
+<body class="canvas-mode canvas-assignment llm-assignment">
+  <div class="canvas-page" id="canvasPage" aria-label="可缩放 tiny LLM 画布">
+    <div class="canvas-world" id="canvasWorld">
+      <section class="llm-scene">
+        <div class="network-board">
+          <canvas id="networkCanvas" width="1120" height="300" aria-label="Tiny LLM 网络结构图"></canvas>
+        </div>
+        <div class="sample-board" id="sampleBoard"></div>
+      </section>
+    </div>
+  </div>
+
+  <aside class="training-panel">
+    <div class="panel-head">
+      <a href="../index.html">返回课程页</a>
+      <h1>Tiny LLM 训练</h1>
+    </div>
+    <div class="panel-body">
+      <div class="stats">
+        <div class="stat"><span>字符表</span><strong id="vocabStat">-</strong></div>
+        <div class="stat"><span>训练片段</span><strong id="seqStat">-</strong></div>
+        <div class="stat"><span>阶段</span><strong id="phaseStat">未开始</strong></div>
+        <div class="stat"><span>参数量</span><strong id="paramStat">-</strong></div>
+      </div>
+
+      <div class="control">
+        <label>数据阶段
+          <select id="phaseSelect">
+            <option value="story">单语故事：先学会说话</option>
+            <option value="translation">故事 + 翻译：学习跨语言映射</option>
+          </select>
+        </label>
+        <label>故事数量 <strong id="storyCountLabel">60</strong>
+          <input type="range" id="storyCount" min="12" max="180" step="12" value="60">
+        </label>
+        <label>上下文长度 <strong id="seqLenLabel">64</strong>
+          <input type="range" id="seqLen" min="32" max="128" step="16" value="64">
+        </label>
+        <label>隐藏维度 <strong id="hiddenLabel">48</strong>
+          <input type="range" id="hiddenSize" min="16" max="112" step="16" value="48">
+        </label>
+        <label>训练轮数 <strong id="epochLabel">8</strong>
+          <input type="range" id="epochs" min="2" max="28" step="2" value="8">
+        </label>
+        <label>采样温度 <strong id="tempLabel">0.72</strong>
+          <input type="range" id="temperature" min="35" max="110" step="5" value="72">
+        </label>
+      </div>
+
+      <div class="button-row">
+        <button class="secondary" id="buildDataBtn">重建语料</button>
+        <button class="danger" id="resetBtn">重置模型</button>
+        <button class="primary full" id="trainBtn">开始训练</button>
+      </div>
+
+      <div class="loss-card">
+        <div class="loss-values">
+          <div>Loss <strong id="lossValue">-</strong></div>
+          <div>Epoch <strong id="epochValue">0</strong></div>
+        </div>
+        <canvas class="chart" id="lossChart" width="300" height="100"></canvas>
+      </div>
+
+      <div class="formula">
+        <div><code>token</code> = 单个汉字、字母或标点</div>
+        <div><code>Embedding</code> 把离散字符变成向量</div>
+        <div><code>浏览器轻量版</code> 用 GRU 快速演示局部训练</div>
+        <div><code>GPU 标准版</code> 用 causal Transformer 训练完整 run</div>
+        <div><code>Dense + Softmax</code> 预测下一个字符</div>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="inspect-panel">
+    <div class="panel-head">
+      <h2>观察与数据</h2>
+    </div>
+    <div class="panel-body">
+      <label class="field-label">固定观察题
+        <select id="promptSelect"></select>
+      </label>
+      <textarea id="promptInput" spellcheck="false"></textarea>
+      <div class="button-row">
+        <button class="blue-btn" id="sampleBtn" disabled>生成一次</button>
+        <button class="secondary" id="scoreBtn">重新评分</button>
+      </div>
+
+      <div class="ability-grid" id="abilityGrid"></div>
+
+      <button class="secondary" id="loadTinyStoriesBtn">加载 TinyStories 3000</button>
+
+      <div class="drop-zone" id="dropZone">
+        拖入 llm-corpus.generated.json，或点击选择外部语料
+        <input id="fileInput" type="file" accept="application/json" hidden>
+      </div>
+
+      <div class="preview" id="corpusPreview"></div>
+    </div>
+  </aside>
+
+  <script>
+    const PAD = "□";
+    const SEP = "\n---\n";
+    const DEFAULT_PROMPTS = [
+      { label: "乱字到词组", value: "小兔子在森林里发现了一个" },
+      { label: "完整句子", value: "小明很想吃糖，可是妈妈说" },
+      { label: "人物保持", value: "莉莉有一只小熊。她每天都带着小熊去公园。一天，莉莉" },
+      { label: "简单因果", value: "小猫打碎了杯子，因为" },
+      { label: "故事闭环", value: "从前，有一个叫豆豆的小男孩。一天，他丢了自己最喜欢的小车。" },
+      { label: "翻译成英文", value: "从前，有一只小兔子。它在森林里发现了一个红色的球。最后，小兔子把球还给了小熊。\n翻译成英文：\n" },
+      { label: "翻译成中文", value: "Once there was a little dog named Max. One day, Max lost his blue hat. At last, Lily found the hat under the bench.\n翻译成中文：\n" }
+    ];
+
+    const PEOPLE = [
+      ["莉莉", "Lily", "她", "her"], ["小明", "Ming", "他", "his"], ["豆豆", "Doudou", "他", "his"],
+      ["安安", "Anan", "她", "her"], ["乐乐", "Lele", "他", "his"], ["娜娜", "Nana", "她", "her"]
+    ];
+    const ANIMALS = [
+      ["小兔子", "little rabbit"], ["小狗", "little dog"], ["小猫", "little cat"],
+      ["小熊", "little bear"], ["小鹿", "little deer"], ["小鸟", "little bird"]
+    ];
+    const PLACES = [
+      ["森林里", "in the forest", "the forest"], ["公园里", "in the park", "the park"], ["院子里", "in the yard", "the yard"],
+      ["教室里", "in the classroom", "the classroom"], ["河边", "by the river", "the river"], ["花园里", "in the garden", "the garden"]
+    ];
+    const OBJECTS = [
+      ["红色的球", "red ball"], ["蓝色的帽子", "blue hat"], ["小车", "toy car"],
+      ["胡萝卜", "carrot"], ["故事书", "storybook"], ["黄色的风筝", "yellow kite"]
+    ];
+    const HELPERS = [
+      ["妈妈", "mother"], ["老师", "teacher"], ["小狗", "little dog"],
+      ["小鹿", "little deer"], ["朋友", "friend"], ["哥哥", "older brother"]
+    ];
+    const TIMES = [
+      ["早上", "in the morning"], ["午后", "in the afternoon"], ["傍晚", "in the evening"],
+      ["下课后", "after class"], ["周末", "on the weekend"]
+    ];
+    const LESSONS = [
+      ["要把东西放回原处", "to put things back"],
+      ["遇到问题要先问清楚", "to ask before acting"],
+      ["朋友之间要互相帮助", "to help friends"],
+      ["跑太快容易忘东西", "running too fast can make you forget things"],
+      ["做错事要道歉并改正", "to say sorry and fix mistakes"],
+      ["找到主人比自己拿走更好", "finding the owner is better than keeping it"],
+      ["小线索也能帮上大忙", "small clues can help a lot"]
+    ];
+
+    const canvasPage = document.getElementById("canvasPage");
+    const canvasWorld = document.getElementById("canvasWorld");
+    const networkCanvas = document.getElementById("networkCanvas");
+    const networkCtx = networkCanvas.getContext("2d");
+    const sampleBoard = document.getElementById("sampleBoard");
+    const phaseSelect = document.getElementById("phaseSelect");
+    const storyCount = document.getElementById("storyCount");
+    const seqLenInput = document.getElementById("seqLen");
+    const hiddenInput = document.getElementById("hiddenSize");
+    const epochsInput = document.getElementById("epochs");
+    const tempInput = document.getElementById("temperature");
+    const buildDataBtn = document.getElementById("buildDataBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const trainBtn = document.getElementById("trainBtn");
+    const sampleBtn = document.getElementById("sampleBtn");
+    const scoreBtn = document.getElementById("scoreBtn");
+    const loadTinyStoriesBtn = document.getElementById("loadTinyStoriesBtn");
+    const promptSelect = document.getElementById("promptSelect");
+    const promptInput = document.getElementById("promptInput");
+    const lossChart = document.getElementById("lossChart");
+    const lossCtx = lossChart.getContext("2d");
+    const lossValue = document.getElementById("lossValue");
+    const epochValue = document.getElementById("epochValue");
+    const vocabStat = document.getElementById("vocabStat");
+    const seqStat = document.getElementById("seqStat");
+    const phaseStat = document.getElementById("phaseStat");
+    const paramStat = document.getElementById("paramStat");
+    const corpusPreview = document.getElementById("corpusPreview");
+    const abilityGrid = document.getElementById("abilityGrid");
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+
+    let canvasState = { x: 0, y: 0, scale: 1, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 };
+    let model = null;
+    let corpus = { pairs: [], source: "内置模板语料" };
+    let text = "";
+    let vocab = [];
+    let charToId = new Map();
+    let idToChar = [];
+    let trainXs = null;
+    let trainYs = null;
+    let history = [];
+    let snapshots = [];
+    let training = false;
+
+    function applyTransform() {
+      canvasWorld.style.transform = `translate(${canvasState.x}px, ${canvasState.y}px) scale(${canvasState.scale})`;
+    }
+
+    function resetCanvasView() {
+      if (window.innerWidth < 1180) return;
+      const availableWidth = Math.max(600, window.innerWidth - 720);
+      canvasState.scale = Math.max(0.46, Math.min(0.86, availableWidth / 1120));
+      canvasState.x = 366;
+      canvasState.y = 54;
+      applyTransform();
+    }
+
+    function zoom(delta, clientX, clientY) {
+      const rect = canvasPage.getBoundingClientRect();
+      const cx = clientX ?? rect.width / 2;
+      const cy = clientY ?? rect.height / 2;
+      const oldScale = canvasState.scale;
+      canvasState.scale = Math.max(0.42, Math.min(1.45, canvasState.scale * delta));
+      const ratio = canvasState.scale / oldScale;
+      canvasState.x = cx - (cx - canvasState.x) * ratio;
+      canvasState.y = cy - (cy - canvasState.y) * ratio;
+      applyTransform();
+    }
+
+    canvasPage.addEventListener("wheel", (event) => {
+      if (window.innerWidth < 1180) return;
+      event.preventDefault();
+      zoom(event.deltaY > 0 ? 1 / 1.15 : 1.15, event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvasPage.addEventListener("pointerdown", (event) => {
+      const interactiveTarget = event.target.closest?.("button, input, select, textarea, a, .training-panel, .inspect-panel");
+      if (interactiveTarget || window.innerWidth < 1180) return;
+      canvasState.dragging = true;
+      canvasState.startX = event.clientX;
+      canvasState.startY = event.clientY;
+      canvasState.originX = canvasState.x;
+      canvasState.originY = canvasState.y;
+      canvasPage.setPointerCapture(event.pointerId);
+    });
+
+    canvasPage.addEventListener("pointermove", (event) => {
+      if (!canvasState.dragging) return;
+      canvasState.x = canvasState.originX + event.clientX - canvasState.startX;
+      canvasState.y = canvasState.originY + event.clientY - canvasState.startY;
+      applyTransform();
+    });
+
+    canvasPage.addEventListener("pointerup", () => canvasState.dragging = false);
+    canvasPage.addEventListener("pointercancel", () => canvasState.dragging = false);
+
+    function storyPair(index) {
+      const p = PEOPLE[index % PEOPLE.length];
+      const a = ANIMALS[(index * 2 + 1) % ANIMALS.length];
+      const place = PLACES[(index * 3 + 2) % PLACES.length];
+      const obj = OBJECTS[(index * 5 + 1) % OBJECTS.length];
+      const helper = HELPERS[(index * 7 + 3) % HELPERS.length];
+      const time = TIMES[index % TIMES.length];
+      const lesson = LESSONS[index % LESSONS.length];
+      const problem = index % 4;
+      const zhStarts = [
+        `从前，有一个叫${p[0]}的孩子。${time[0]}，${p[0]}在${place[0]}发现了${obj[0]}。`,
+        `从前，有一只${a[0]}。${time[0]}，${a[0]}在${place[0]}丢了${obj[0]}。`,
+        `${p[0]}有一只${a[0]}。${time[0]}，${p[2]}带着${a[0]}去${place[0]}玩。`,
+        `${time[0]}，${p[0]}带着${obj[0]}来到${place[0]}。`
+      ];
+      const enStarts = [
+        `Once there was a child named ${p[1]}. ${capitalize(time[1])}, ${p[1]} found a ${obj[1]} ${place[1]}.`,
+        `Once there was a ${a[1]}. ${capitalize(time[1])}, the ${a[1]} lost a ${obj[1]} ${place[1]}.`,
+        `${p[1]} had a ${a[1]}. ${capitalize(time[1])}, ${p[1]} took the ${a[1]} to play ${place[1]}.`,
+        `${capitalize(time[1])}, ${p[1]} brought a ${obj[1]} to ${place[2]}.`
+      ];
+      const zhMiddles = [
+        `${p[0]}没有马上带走它，因为${p[2]}想找到主人。`,
+        `${a[0]}很着急，因为那是它最喜欢的东西。`,
+        `可是天快黑了，${p[0]}发现${obj[0]}不见了。`,
+        `${p[0]}不小心跑得太快，所以把${obj[0]}落在长椅旁边。`
+      ];
+      const enMiddles = [
+        `${p[1]} did not take it away, because ${p[1]} wanted to find the owner.`,
+        `The ${a[1]} was worried, because it was its favorite thing.`,
+        `But it was getting dark, and ${p[1]} found that the ${obj[1]} was missing.`,
+        `${p[1]} ran too fast, so the ${obj[1]} was left beside the bench.`
+      ];
+      const zhEnds = [
+        `最后，${helper[0]}说那是它的东西。${p[0]}把${obj[0]}还给了${helper[0]}，大家都很开心。`,
+        `最后，${helper[0]}在树下找到了${obj[0]}。${a[0]}说了谢谢，然后高兴地回家了。`,
+        `最后，${p[0]}在花丛旁边找到了${obj[0]}。${p[2]}学会了${lesson[0]}。`,
+        `最后，${helper[0]}帮${p[0]}找到了${obj[0]}。${p[0]}道了谢，也学会了${lesson[0]}。`
+      ];
+      const enEnds = [
+        `At last, the ${helper[1]} said it belonged to them. ${p[1]} returned the ${obj[1]}, and everyone was happy.`,
+        `At last, the ${helper[1]} found the ${obj[1]} under a tree. The ${a[1]} said thank you and went home happily.`,
+        `At last, ${p[1]} found the ${obj[1]} beside the flowers. ${p[1]} learned ${lesson[1]}.`,
+        `At last, the ${helper[1]} helped ${p[1]} find the ${obj[1]}. ${p[1]} said thanks and learned ${lesson[1]}.`
+      ];
+      return {
+        zh: `${zhStarts[problem]}${zhMiddles[problem]}${zhEnds[problem]}`,
+        en: `${enStarts[problem]} ${enMiddles[problem]} ${enEnds[problem]}`
+      };
+    }
+
+    function capitalize(text) {
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function buildTemplateCorpus(count) {
+      const pairs = [];
+      for (let i = 0; i < count; i += 1) pairs.push(storyPair(i));
+      return { pairs, source: "内置模板语料" };
+    }
+
+    function normalizeExternalCorpus(data) {
+      if (Array.isArray(data)) {
+        return { pairs: data.filter(item => item.zh && item.en), source: "外部 JSON" };
+      }
+      if (data && Array.isArray(data.pairs)) {
+        return { pairs: data.pairs.filter(item => item.zh && item.en), source: data.source || "外部 JSON" };
+      }
+      throw new Error("JSON 需要是 [{ zh, en }] 或 { pairs: [...] }");
+    }
+
+    function buildTrainingText() {
+      const useTranslation = phaseSelect.value === "translation";
+      const parts = [];
+      for (const pair of corpus.pairs) {
+        parts.push(pair.zh + SEP);
+        parts.push(pair.en + SEP);
+        if (useTranslation) {
+          parts.push(`${pair.zh}\n翻译成英文：\n${pair.en}${SEP}`);
+          parts.push(`${pair.en}\n翻译成中文：\n${pair.zh}${SEP}`);
+        }
+      }
+      return parts.join("");
+    }
+
+    function disposeData() {
+      if (trainXs) trainXs.dispose();
+      if (trainYs) trainYs.dispose();
+      trainXs = null;
+      trainYs = null;
+    }
+
+    function prepareData() {
+      disposeData();
+      const seqLen = Number(seqLenInput.value);
+      text = buildTrainingText();
+      const chars = Array.from(new Set([PAD, ...Array.from(text), ...DEFAULT_PROMPTS.flatMap(p => Array.from(p.value))]));
+      vocab = chars;
+      idToChar = chars;
+      charToId = new Map(chars.map((ch, id) => [ch, id]));
+      const ids = Array.from(text, ch => charToId.get(ch));
+      const starts = [];
+      const xs = [];
+      const ys = [];
+      const stride = Math.max(4, Math.floor(seqLen / 4));
+      for (let i = 0; i + seqLen + 1 < ids.length; i += stride) {
+        starts.push(i);
+      }
+      const maxWindows = 12000;
+      const selectedStarts = starts.length > maxWindows
+        ? Array.from({ length: maxWindows }, (_, j) => starts[Math.floor(j * starts.length / maxWindows)])
+        : starts;
+      for (const i of selectedStarts) {
+        xs.push(ids.slice(i, i + seqLen));
+        ys.push(ids[i + seqLen]);
+      }
+      trainXs = tf.tensor2d(xs, [xs.length, seqLen], "int32");
+      const yIds = tf.tensor1d(ys, "int32");
+      trainYs = tf.oneHot(yIds, vocab.length);
+      yIds.dispose();
+      vocabStat.textContent = String(vocab.length);
+      seqStat.textContent = String(xs.length);
+      corpusPreview.textContent = `${corpus.source}\n${phaseSelect.value === "translation" ? "阶段：故事 + 翻译" : "阶段：单语故事"}\n\n${text.slice(0, 760)}...`;
+    }
+
+    function buildModel() {
+      if (model) model.dispose();
+      const seqLen = Number(seqLenInput.value);
+      const hidden = Number(hiddenInput.value);
+      const embed = Math.max(16, Math.floor(hidden / 2));
+      const input = tf.input({ shape: [seqLen], dtype: "int32" });
+      const emb = tf.layers.embedding({ inputDim: vocab.length, outputDim: embed }).apply(input);
+      const gru = tf.layers.gru({
+        units: hidden,
+        returnSequences: false,
+        recurrentInitializer: "glorotUniform"
+      }).apply(emb);
+      const output = tf.layers.dense({ units: vocab.length, activation: "softmax" }).apply(gru);
+      model = tf.model({ inputs: input, outputs: output });
+      model.compile({
+        optimizer: tf.train.adam(0.008),
+        loss: "categoricalCrossentropy"
+      });
+      paramStat.textContent = compactNumber(model.countParams());
+      sampleBtn.disabled = false;
+      drawNetwork();
+    }
+
+    function compactNumber(value) {
+      if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
+      if (value >= 1000) return `${(value / 1000).toFixed(1)}K`;
+      return String(value);
+    }
+
+    function encodeContext(prompt) {
+      const seqLen = Number(seqLenInput.value);
+      const chars = Array.from(prompt).slice(-seqLen);
+      while (chars.length < seqLen) chars.unshift(PAD);
+      return chars.map(ch => charToId.get(ch) ?? 0);
+    }
+
+    function sampleFromProbs(probs, temperature) {
+      const adjusted = [];
+      let sum = 0;
+      for (const p of probs) {
+        const v = Math.pow(Math.max(p, 1e-8), 1 / temperature);
+        adjusted.push(v);
+        sum += v;
+      }
+      let r = Math.random() * sum;
+      for (let i = 0; i < adjusted.length; i += 1) {
+        r -= adjusted[i];
+        if (r <= 0) return i;
+      }
+      return adjusted.length - 1;
+    }
+
+    async function generate(prompt, maxChars = 150) {
+      if (!model) return "";
+      let out = prompt;
+      const temperature = Number(tempInput.value) / 100;
+      for (let i = 0; i < maxChars; i += 1) {
+        const ids = encodeContext(out);
+        const nextId = tf.tidy(() => {
+          const x = tf.tensor2d([ids], [1, ids.length], "int32");
+          const pred = model.predict(x);
+          const probs = Array.from(pred.reshape([vocab.length]).dataSync());
+          return sampleFromProbs(probs, temperature);
+        });
+        const ch = idToChar[nextId] || "";
+        if (ch === PAD) continue;
+        out += ch;
+        if (out.endsWith(SEP) || out.length > prompt.length + maxChars) break;
+        if (i > 40 && /[。.!?]\s*$/.test(out) && Math.random() < 0.12) break;
+      }
+      await tf.nextFrame();
+      return out.slice(prompt.length).replace(/\n---\s*$/, "").trim();
+    }
+
+    function scoreOutput(prompt, output) {
+      const whole = `${prompt}${output}`;
+      const hasEnglishTask = prompt.includes("翻译成英文");
+      const hasChineseTask = prompt.includes("翻译成中文");
+      const zhChars = (output.match(/[\u4e00-\u9fff]/g) || []).length;
+      const enChars = (output.match(/[A-Za-z]/g) || []).length;
+      const punctuation = (output.match(/[。！？.!?]/g) || []).length;
+      const commonPhrases = ["小兔子", "小狗", "妈妈", "最后", "开心", "发现", "回家", "thank", "happy", "found", "lost"];
+      const phraseHits = commonPhrases.filter(p => whole.toLowerCase().includes(p.toLowerCase())).length;
+      return [
+        ["字符合法", clampScore((zhChars + enChars) / Math.max(18, output.length * 0.55))],
+        ["常见词组", clampScore(phraseHits / 4)],
+        ["完整句子", clampScore(punctuation / 2 + output.length / 180)],
+        ["人物保持", clampScore((whole.match(/莉莉|Lily|小明|Ming|豆豆|Doudou/g) || []).length / 3)],
+        ["简单因果", clampScore((whole.includes("因为") || whole.includes("because") ? 0.55 : 0) + (whole.includes("所以") || whole.includes("so ") ? 0.45 : 0))],
+        ["故事闭环", clampScore((whole.includes("最后") || whole.includes("At last") ? 0.45 : 0) + (whole.includes("找到") || whole.includes("found") ? 0.3 : 0) + (whole.includes("谢谢") || whole.includes("thank") || whole.includes("开心") || whole.includes("happy") ? 0.25 : 0))],
+        ["翻译触发", clampScore(hasEnglishTask ? enChars / Math.max(20, output.length * 0.45) : hasChineseTask ? zhChars / Math.max(12, output.length * 0.35) : 0)]
+      ];
+    }
+
+    function clampScore(value) {
+      return Math.max(0, Math.min(1, value));
+    }
+
+    function renderScores(scores) {
+      abilityGrid.innerHTML = "";
+      for (const [label, value] of scores) {
+        const row = document.createElement("div");
+        row.className = "ability";
+        row.innerHTML = `<span>${label}</span><div class="bar"><i style="--score:${Math.round(value * 100)}%"></i></div><strong>${Math.round(value * 5)}</strong>`;
+        abilityGrid.appendChild(row);
+      }
+    }
+
+    function renderSamples() {
+      sampleBoard.innerHTML = "";
+      const visible = snapshots.slice(-6);
+      if (visible.length === 0) {
+        const initial = [
+          ["0", "乱字", "训练前模型还没有语言统计，只能随机猜下一个字符。"],
+          ["早期", "常见词组", "先出现“小兔子”“妈妈说”“很开心”这样的高频片段。"],
+          ["后期", "故事闭环", "当上下文和训练足够，开头的问题会在结尾被解决。"]
+        ];
+        for (const item of initial) addSampleCard(item[0], item[1], item[2]);
+        return;
+      }
+      for (const snap of visible) addSampleCard(`Epoch ${snap.epoch}`, snap.stage, snap.output);
+    }
+
+    function addSampleCard(epoch, stage, output) {
+      const card = document.createElement("article");
+      card.className = "sample-card";
+      card.innerHTML = `<div class="sample-head"><span>${epoch}</span><span class="stage-pill">${stage}</span></div><pre class="sample-text"></pre>`;
+      card.querySelector(".sample-text").textContent = output || "等待训练输出";
+      sampleBoard.appendChild(card);
+    }
+
+    function guessStage(output) {
+      const scores = scoreOutput(promptInput.value, output);
+      const avg = scores.slice(0, 6).reduce((sum, item) => sum + item[1], 0) / 6;
+      if (avg < 0.16) return "乱字";
+      if (avg < 0.32) return "常见词组";
+      if (avg < 0.48) return "完整句子";
+      if (avg < 0.62) return "人物保持";
+      if (avg < 0.76) return "简单因果";
+      if (scores[6][1] > 0.55) return "翻译雏形";
+      return "故事闭环";
+    }
+
+    async function takeSnapshot(epoch) {
+      const prompt = promptInput.value;
+      const output = await generate(prompt, prompt.includes("翻译") ? 180 : 150);
+      snapshots.push({ epoch, output, stage: guessStage(output) });
+      renderSamples();
+      renderScores(scoreOutput(prompt, output));
+    }
+
+    async function train() {
+      if (training) return;
+      training = true;
+      trainBtn.disabled = true;
+      buildDataBtn.disabled = true;
+      resetBtn.disabled = true;
+      phaseStat.textContent = phaseSelect.value === "translation" ? "翻译训练" : "故事训练";
+      if (!model) buildModel();
+      const epochs = Number(epochsInput.value);
+      const batchSize = Math.min(32, Math.max(8, Math.floor(trainXs.shape[0] / 4)));
+      await takeSnapshot(0);
+      for (let e = 1; e <= epochs; e += 1) {
+        const result = await model.fit(trainXs, trainYs, {
+          epochs: 1,
+          batchSize,
+          shuffle: true
+        });
+        const loss = result.history.loss[0];
+        history.push(loss);
+        lossValue.textContent = loss.toFixed(3);
+        epochValue.textContent = String(history.length);
+        drawLoss();
+        drawNetwork();
+        if (e === 1 || e === epochs || e % Math.max(2, Math.floor(epochs / 4)) === 0) {
+          await takeSnapshot(history.length);
+        }
+        await tf.nextFrame();
+      }
+      training = false;
+      trainBtn.disabled = false;
+      buildDataBtn.disabled = false;
+      resetBtn.disabled = false;
+    }
+
+    function drawLoss() {
+      const w = lossChart.width;
+      const h = lossChart.height;
+      lossCtx.clearRect(0, 0, w, h);
+      lossCtx.fillStyle = "#fff";
+      lossCtx.fillRect(0, 0, w, h);
+      lossCtx.strokeStyle = "#d8e0e6";
+      lossCtx.beginPath();
+      lossCtx.moveTo(0, h - 18);
+      lossCtx.lineTo(w, h - 18);
+      lossCtx.stroke();
+      if (history.length < 2) return;
+      const min = Math.min(...history);
+      const max = Math.max(...history);
+      const span = Math.max(0.001, max - min);
+      lossCtx.strokeStyle = "#176f63";
+      lossCtx.lineWidth = 3;
+      lossCtx.beginPath();
+      history.forEach((v, i) => {
+        const x = (i / Math.max(1, history.length - 1)) * (w - 8) + 4;
+        const y = h - 18 - ((v - min) / span) * (h - 30);
+        if (i === 0) lossCtx.moveTo(x, y);
+        else lossCtx.lineTo(x, y);
+      });
+      lossCtx.stroke();
+    }
+
+    function drawNetwork() {
+      const ctx = networkCtx;
+      const w = networkCanvas.width;
+      const h = networkCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      const columns = [
+        { x: 90, title: "输入字符", body: ["从 前 ， 有", "token id"] },
+        { x: 285, title: "Embedding", body: [`${Math.max(16, Math.floor(Number(hiddenInput.value) / 2))} 维向量`, "相似字符靠近"] },
+        { x: 500, title: "轻量序列层", body: [`hidden ${hiddenInput.value}`, "浏览器快速演示"] },
+        { x: 730, title: "Dense", body: [`${vocab.length || "-"} 类`, "每个字符得分"] },
+        { x: 940, title: "Softmax", body: ["下一个字符", "采样生成"] }
+      ];
+      ctx.strokeStyle = "#c7d2d9";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < columns.length - 1; i += 1) {
+        drawArrow(ctx, columns[i].x + 92, 150, columns[i + 1].x - 92, 150);
+      }
+      columns.forEach((col, index) => {
+        ctx.fillStyle = index === 2 ? "#f2faf7" : "#f7f9fa";
+        ctx.strokeStyle = index === 2 ? "#176f63" : "#d8e0e6";
+        roundedRect(ctx, col.x - 88, 80, 176, 140, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#172026";
+        ctx.font = "bold 22px Microsoft YaHei, Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(col.title, col.x, 120);
+        ctx.font = "16px Microsoft YaHei, Arial";
+        ctx.fillStyle = "#5f6d76";
+        col.body.forEach((line, i) => ctx.fillText(line, col.x, 158 + i * 30));
+      });
+      ctx.fillStyle = "#285c9c";
+      ctx.font = "bold 17px Microsoft YaHei, Arial";
+      ctx.fillText(`训练目标：给定前 ${seqLenInput.value} 个字符，预测后 1 个字符`, w / 2, 260);
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 12, y2 - 7);
+      ctx.lineTo(x2 - 12, y2 + 7);
+      ctx.closePath();
+      ctx.fillStyle = "#c7d2d9";
+      ctx.fill();
+    }
+
+    function roundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function updateLabels() {
+      const rangePairs = [
+        [storyCount, "storyCountLabel", Number(storyCount.value)],
+        [seqLenInput, "seqLenLabel", Number(seqLenInput.value)],
+        [hiddenInput, "hiddenLabel", Number(hiddenInput.value)],
+        [epochsInput, "epochLabel", Number(epochsInput.value)],
+        [tempInput, "tempLabel", (Number(tempInput.value) / 100).toFixed(2)]
+      ];
+      for (const [input, id, value] of rangePairs) {
+        document.getElementById(id).textContent = String(value);
+        const pct = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
+        input.style.setProperty("--range-pct", `${pct}%`);
+      }
+    }
+
+    function resetModel() {
+      if (model) model.dispose();
+      model = null;
+      history = [];
+      snapshots = [];
+      lossValue.textContent = "-";
+      epochValue.textContent = "0";
+      phaseStat.textContent = "未开始";
+      sampleBtn.disabled = true;
+      drawLoss();
+      renderSamples();
+      buildModel();
+    }
+
+    function rebuildAll() {
+      updateLabels();
+      if (corpus.source === "内置模板语料") corpus = buildTemplateCorpus(Number(storyCount.value));
+      prepareData();
+      resetModel();
+    }
+
+    async function sampleOnce() {
+      const output = await generate(promptInput.value, promptInput.value.includes("翻译") ? 180 : 150);
+      snapshots.push({ epoch: history.length, output, stage: guessStage(output) });
+      renderSamples();
+      renderScores(scoreOutput(promptInput.value, output));
+    }
+
+    async function loadFile(file) {
+      const data = JSON.parse(await file.text());
+      corpus = normalizeExternalCorpus(data);
+      storyCount.max = String(Math.max(Number(storyCount.max), corpus.pairs.length));
+      storyCount.value = String(corpus.pairs.length);
+      rebuildAll();
+    }
+
+    async function loadTinyStoriesCorpus() {
+      const response = await fetch("tinystories-3000.zh-en.json");
+      if (!response.ok) throw new Error("找不到 tinystories-3000.zh-en.json");
+      corpus = normalizeExternalCorpus(await response.json());
+      storyCount.max = String(Math.max(Number(storyCount.max), corpus.pairs.length));
+      storyCount.value = String(corpus.pairs.length);
+      rebuildAll();
+    }
+
+    for (const item of DEFAULT_PROMPTS) {
+      const option = document.createElement("option");
+      option.value = item.value;
+      option.textContent = item.label;
+      promptSelect.appendChild(option);
+    }
+    promptInput.value = DEFAULT_PROMPTS[0].value;
+
+    promptSelect.addEventListener("change", () => {
+      promptInput.value = promptSelect.value;
+      renderScores(scoreOutput(promptInput.value, sampleBoard.textContent));
+    });
+    [storyCount, seqLenInput, hiddenInput, epochsInput, tempInput].forEach(input => {
+      input.addEventListener("input", updateLabels);
+    });
+    [seqLenInput, hiddenInput].forEach(input => input.addEventListener("change", rebuildAll));
+    storyCount.addEventListener("change", () => {
+      corpus = buildTemplateCorpus(Number(storyCount.value));
+      rebuildAll();
+    });
+    phaseSelect.addEventListener("change", rebuildAll);
+    buildDataBtn.addEventListener("click", rebuildAll);
+    resetBtn.addEventListener("click", resetModel);
+    trainBtn.addEventListener("click", train);
+    sampleBtn.addEventListener("click", sampleOnce);
+    scoreBtn.addEventListener("click", () => renderScores(scoreOutput(promptInput.value, sampleBoard.textContent)));
+    loadTinyStoriesBtn.addEventListener("click", () => {
+      loadTinyStoriesCorpus().catch(error => {
+        corpusPreview.textContent = `加载失败：${error.message}`;
+      });
+    });
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      dropZone.classList.add("dragging");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragging"));
+    dropZone.addEventListener("drop", async (event) => {
+      event.preventDefault();
+      dropZone.classList.remove("dragging");
+      const file = event.dataTransfer.files[0];
+      if (file) await loadFile(file);
+    });
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (file) await loadFile(file);
+      fileInput.value = "";
+    });
+    window.addEventListener("resize", resetCanvasView);
+
+    updateLabels();
+    corpus = buildTemplateCorpus(Number(storyCount.value));
+    prepareData();
+    buildModel();
+    renderSamples();
+    renderScores(scoreOutput(promptInput.value, ""));
+    drawLoss();
+    resetCanvasView();
+  </script>
+</body>
+</html>

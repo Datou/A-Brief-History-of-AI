@@ -1,0 +1,500 @@
+:root {
+  --ia-ink: #172026;
+  --ia-muted: #5f6d76;
+  --ia-line: #d8e0e6;
+  --ia-paper: #f6f3ec;
+  --ia-panel: rgba(255, 255, 255, 0.94);
+  --ia-soft: #eef5f2;
+  --ia-green: #17685d;
+  --ia-blue: #285c9c;
+  --ia-red: #a54232;
+  --ia-amber: #c1841a;
+  --ia-violet: #6f5bb5;
+  --ia-canvas: #d8d0c3;
+  --ia-canvas-grid: rgba(23, 32, 38, 0.08);
+  --ia-shadow: 0 18px 44px rgba(22, 32, 38, 0.16);
+  --ia-float-shadow: 0 22px 60px rgba(22, 32, 38, 0.2);
+}
+
+html:has(body.canvas-assignment),
+body.canvas-assignment {
+  width: 100%;
+  height: 100%;
+}
+
+body.canvas-assignment {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--ia-ink);
+  background:
+    linear-gradient(var(--ia-canvas-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ia-canvas-grid) 1px, transparent 1px),
+    radial-gradient(circle at 18% 20%, rgba(255, 255, 255, 0.45), transparent 30%),
+    var(--ia-canvas);
+  background-size: 34px 34px, 34px 34px, auto, auto;
+}
+
+.canvas-assignment::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(120deg, rgba(23, 104, 93, 0.16), transparent 28%),
+    linear-gradient(300deg, rgba(40, 92, 156, 0.14), transparent 32%);
+}
+
+.canvas-assignment .top,
+.canvas-assignment .canvas-title {
+  position: fixed;
+  left: 18px;
+  top: 16px;
+  z-index: 40;
+  width: min(520px, calc(100vw - 36px));
+  color: #fff;
+  background: rgba(20, 63, 75, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  box-shadow: var(--ia-float-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.canvas-assignment .top-inner {
+  max-width: none;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.canvas-assignment .top a,
+.canvas-assignment .canvas-title a {
+  color: #d8edf0;
+  font-size: 12px;
+}
+
+.canvas-assignment .top h1,
+.canvas-assignment .canvas-title h1 {
+  font-size: 17px;
+}
+
+.canvas-assignment .lead,
+.canvas-assignment .canvas-title p {
+  display: none;
+}
+
+.canvas-assignment main,
+.canvas-assignment .shell {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.canvas-assignment .panel,
+.canvas-assignment .step,
+.canvas-assignment .tab-surface,
+.canvas-assignment .draw-wrap,
+.canvas-assignment .chart-box,
+.canvas-assignment .legend,
+.canvas-assignment .canvas-tools {
+  background: var(--ia-panel);
+  border: 1px solid rgba(216, 224, 230, 0.9);
+  border-radius: 8px;
+  box-shadow: var(--ia-shadow);
+  backdrop-filter: blur(12px);
+}
+
+.canvas-assignment .panel-head {
+  border-bottom-color: var(--ia-line);
+}
+
+.canvas-assignment .workflow {
+  position: fixed;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  z-index: 25;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 0;
+  pointer-events: auto;
+}
+
+.canvas-assignment .step {
+  min-height: 72px;
+  padding: 11px 13px;
+  min-width: 0;
+}
+
+.canvas-assignment .step span,
+.canvas-assignment .lead {
+  overflow-wrap: anywhere;
+}
+
+.canvas-assignment .grid,
+.canvas-assignment .workspace,
+.canvas-assignment .workbench {
+  display: block;
+}
+
+.canvas-assignment .btn,
+.canvas-assignment .primary,
+.canvas-assignment .tab-btn.active {
+  background: var(--ia-green);
+}
+
+.canvas-assignment .btn.blue,
+.canvas-assignment .secondary:hover {
+  background: var(--ia-blue);
+  color: #fff;
+}
+
+.canvas-assignment input[type="range"] {
+  accent-color: var(--ia-green);
+}
+
+.canvas-assignment select,
+.canvas-assignment input[type="range"] {
+  min-width: 0;
+}
+
+.canvas-assignment .stats .stat,
+.canvas-assignment .game-stats .stat,
+.canvas-assignment .stat {
+  background: rgba(238, 245, 242, 0.82);
+  border-color: rgba(216, 224, 230, 0.9);
+}
+
+.canvas-assignment.gradient-assignment .grid > .panel:first-child,
+.canvas-assignment.dqn-assignment .grid > .panel:first-child {
+  position: fixed;
+  left: 18px;
+  top: 120px;
+  z-index: 30;
+  width: 326px;
+  max-height: calc(100vh - 250px);
+  overflow: auto;
+}
+
+.canvas-assignment.gradient-assignment .side,
+.canvas-assignment.dqn-assignment .side {
+  position: fixed;
+  right: 18px;
+  top: 120px;
+  z-index: 30;
+  width: 350px;
+  max-height: calc(100vh - 156px);
+  overflow: auto;
+}
+
+.canvas-assignment.dqn-assignment .board-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 120px 384px 112px 366px;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.canvas-assignment.dqn-assignment #boardCanvas {
+  width: min(100%, 980px);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1400 / 860;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.canvas-assignment.dqn-assignment .legend,
+.canvas-assignment.gradient-assignment .legend {
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 12;
+}
+
+.canvas-assignment.dqn-assignment .workflow,
+.canvas-assignment.gradient-assignment .workflow {
+  left: 366px;
+  right: 384px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.canvas-assignment.dqn-assignment .workflow .step,
+.canvas-assignment.gradient-assignment .workflow .step {
+  min-height: 0;
+  padding: 10px 12px;
+}
+
+.canvas-assignment.dqn-assignment .workflow .step strong,
+.canvas-assignment.gradient-assignment .workflow .step strong {
+  margin: 0;
+}
+
+.canvas-assignment.dqn-assignment .workflow .step span,
+.canvas-assignment.gradient-assignment .workflow .step span {
+  display: none;
+}
+
+.canvas-assignment.gradient-assignment .stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
+
+.canvas-assignment.gradient-assignment .canvas-wrap {
+  position: fixed;
+  left: 366px;
+  right: 384px;
+  top: 116px;
+  bottom: 372px;
+  z-index: 2;
+  min-height: 360px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--ia-line);
+  border-radius: 8px;
+  box-shadow: var(--ia-float-shadow);
+  pointer-events: auto;
+}
+
+.canvas-assignment.gradient-assignment #plotCanvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.canvas-assignment.gradient-assignment .network-panel {
+  position: fixed;
+  left: 366px;
+  right: 384px;
+  bottom: 112px;
+  z-index: 20;
+  min-height: 0;
+  max-height: 250px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.canvas-assignment.gradient-assignment .network-panel .panel-head {
+  display: none;
+}
+
+.canvas-assignment.gradient-assignment .network-canvas {
+  height: 190px;
+}
+
+.canvas-assignment.cnn-assignment .workflow {
+  grid-template-columns: repeat(3, minmax(190px, 1fr));
+}
+
+.canvas-assignment.cnn-assignment .workbench {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.canvas-assignment.cnn-assignment .tabs {
+  position: fixed;
+  right: 18px;
+  top: 16px;
+  z-index: 42;
+  width: min(520px, calc(100vw - 560px));
+  min-height: 0;
+  padding: 10px;
+  background: var(--ia-panel);
+  border: 1px solid var(--ia-line);
+  border-radius: 8px;
+  box-shadow: var(--ia-float-shadow);
+}
+
+.canvas-assignment.cnn-assignment .input-stage {
+  position: fixed;
+  left: 18px;
+  top: 128px;
+  z-index: 30;
+  width: 330px;
+  max-height: calc(100vh - 260px);
+  overflow: auto;
+}
+
+.canvas-assignment.cnn-assignment #drawCanvas {
+  width: 292px;
+  height: 292px;
+  background: #f8faf9;
+  border: 2px solid var(--ia-ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+}
+
+.canvas-assignment.cnn-assignment .tab-surface {
+  position: fixed;
+  left: 366px;
+  right: 18px;
+  top: 84px;
+  bottom: 112px;
+  z-index: 20;
+  padding: 16px;
+  overflow: auto;
+}
+
+.canvas-assignment.cnn-assignment .annotation-layout,
+.canvas-assignment.cnn-assignment .training-layout {
+  grid-template-columns: minmax(440px, 1fr) minmax(380px, 0.8fr);
+}
+
+.canvas-assignment.cnn-assignment #inferPanel.tab-panel.active {
+  min-height: 100%;
+}
+
+.canvas-assignment.menace-assignment .canvas-title {
+  width: 176px;
+  padding: 12px 14px;
+}
+
+.canvas-assignment.menace-assignment .canvas-title h1 {
+  font-size: 16px;
+}
+
+.canvas-assignment.menace-assignment main.hud {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  top: 18px;
+  bottom: auto;
+  width: min(820px, calc(100vw - 220px));
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  transform: translateX(-50%);
+}
+
+.canvas-assignment.menace-assignment .canvas-tools {
+  z-index: 45;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.canvas-assignment.menace-assignment .hud {
+  z-index: 35;
+}
+
+@media (max-width: 1180px) {
+  body.canvas-assignment {
+    overflow: auto;
+    overflow-x: hidden;
+  }
+
+  .canvas-assignment .top,
+  .canvas-assignment .canvas-title,
+  .canvas-assignment main,
+  .canvas-assignment .shell,
+  .canvas-assignment .workflow,
+  .canvas-assignment.gradient-assignment .grid > .panel:first-child,
+  .canvas-assignment.gradient-assignment .side,
+  .canvas-assignment.gradient-assignment .stage,
+  .canvas-assignment.gradient-assignment .canvas-wrap,
+  .canvas-assignment.gradient-assignment .network-panel,
+  .canvas-assignment.dqn-assignment .grid > .panel:first-child,
+  .canvas-assignment.dqn-assignment .side,
+  .canvas-assignment.dqn-assignment .board-wrap,
+  .canvas-assignment.cnn-assignment .workbench,
+  .canvas-assignment.cnn-assignment .tabs,
+  .canvas-assignment.cnn-assignment .input-stage,
+  .canvas-assignment.cnn-assignment .tab-surface {
+    position: static;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    transform: none;
+  }
+
+  .canvas-assignment .top,
+  .canvas-assignment .canvas-title,
+  .canvas-assignment main,
+  .canvas-assignment .shell {
+    margin: 14px;
+    width: calc(100vw - 28px);
+    max-width: calc(100vw - 28px);
+  }
+
+  .canvas-assignment .lead {
+    display: block;
+  }
+
+  .canvas-assignment main,
+  .canvas-assignment .shell {
+    padding: 0;
+  }
+
+  .canvas-assignment .top-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .canvas-assignment .grid,
+  .canvas-assignment .workspace,
+  .canvas-assignment .workbench,
+  .canvas-assignment .workflow {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: 1fr;
+  }
+
+  .canvas-assignment.dqn-assignment .workflow,
+  .canvas-assignment.gradient-assignment .workflow {
+    grid-template-columns: 1fr;
+  }
+
+  .canvas-assignment.dqn-assignment .workflow .step span,
+  .canvas-assignment.gradient-assignment .workflow .step span {
+    display: block;
+  }
+
+  .canvas-assignment.dqn-assignment .board-wrap,
+  .canvas-assignment.gradient-assignment .canvas-wrap,
+  .canvas-assignment.cnn-assignment .tab-surface {
+    padding: 0;
+    border-radius: 8px;
+  }
+
+  .canvas-assignment.dqn-assignment #boardCanvas,
+  .canvas-assignment.gradient-assignment #plotCanvas {
+    width: 100%;
+    min-height: 430px;
+  }
+
+  .canvas-assignment.gradient-assignment .network-panel {
+    max-height: none;
+  }
+
+  .canvas-assignment.gradient-assignment .network-panel .panel-head {
+    display: flex;
+  }
+
+  .canvas-assignment.gradient-assignment .network-canvas {
+    height: 320px;
+  }
+
+  .canvas-assignment.cnn-assignment .tabs {
+    min-height: 34px;
+  }
+}

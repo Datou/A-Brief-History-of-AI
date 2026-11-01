@@ -1,0 +1,1662 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>手写数字 CNN 训练</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172026;
+      --muted: #66737d;
+      --line: #dce4ea;
+      --paper: #f6f3ec;
+      --panel: #ffffff;
+      --soft: #f4f7f8;
+      --green: #176f63;
+      --blue: #285c9c;
+      --red: #a54232;
+      --amber: #c1841a;
+      --shadow: 0 10px 30px rgba(35, 48, 55, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    body.canvas-mode {
+      height: 100vh;
+      overflow: hidden;
+      background: #f2f2f2;
+    }
+
+    button, input, select { font: inherit; }
+    button { border: 0; border-radius: 4px; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .canvas-page {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #efeeea;
+      cursor: grab;
+      user-select: none;
+    }
+    .canvas-page:active { cursor: grabbing; }
+
+    .canvas-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1900px;
+      height: 920px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .table-shadow {
+      position: absolute;
+      left: 120px;
+      right: 110px;
+      bottom: 70px;
+      height: 28px;
+      background: radial-gradient(ellipse at center, rgba(45, 49, 47, 0.18), transparent 68%);
+      pointer-events: none;
+    }
+
+    .training-panel {
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 320px;
+      background: #fff;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(18, 36, 44, 0.12);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+    }
+
+    .panel-head {
+      padding: 16px 16px 8px;
+      flex-shrink: 0;
+    }
+    .panel-head a {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .panel-head h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .label-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+    .label-btn {
+      min-height: 34px;
+      color: var(--ink);
+      background: #edf2f5;
+      border: 1px solid #d4dde4;
+      font-weight: bold;
+    }
+    .label-btn.active {
+      color: #fff;
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .samples {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .digit-bucket {
+      min-width: 0;
+      min-height: 48px;
+      padding: 6px 7px;
+      background: #f6f8f9;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+    }
+    .digit-bucket.active {
+      box-shadow: inset 0 0 0 2px rgba(23, 111, 99, 0.88);
+      background: #f3faf8;
+    }
+    .digit-bucket strong {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+    .mini-list {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .thumb {
+      width: 24px;
+      height: 24px;
+      image-rendering: pixelated;
+      background: #fff;
+      border: 0;
+      border-radius: 2px;
+    }
+    .thumb-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+    }
+    .delete-sample {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      color: #fff;
+      background: var(--red);
+      border-radius: 50%;
+      font-size: 10px;
+      line-height: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dataset-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .dataset-actions .full { grid-column: 1 / -1; }
+
+    .primary,
+    .secondary,
+    .danger {
+      min-height: 38px;
+      padding: 0 14px;
+      font-weight: 800;
+      box-shadow: none;
+    }
+    .primary { color: #fff; background: var(--green); }
+    .secondary { color: var(--ink); background: #eef2f4; }
+    .danger { color: #fff; background: var(--red); }
+    .dataset-actions .primary {
+      min-height: 42px;
+      font-size: 17px;
+    }
+
+    .train-settings {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    label { display: block; color: var(--muted); font-size: 12px; }
+    input[type="range"] {
+      width: 100%;
+      height: 18px;
+      margin-top: 3px;
+      appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -6.5px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+      box-shadow: none;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green) 0 var(--range-pct, 50%), #bcc4c9 var(--range-pct, 50%) 100%);
+      border-radius: 999px;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--green);
+      border: 0;
+      border-radius: 50%;
+    }
+
+    .loss-card {
+      border: 0;
+      border-radius: 5px;
+      padding: 8px 10px;
+      background: #f7f9fa;
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .loss-values {
+      display: grid;
+      gap: 3px;
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .loss-values .train {
+      color: var(--muted);
+    }
+    .chart { width: 100%; height: 48px; display: block; }
+
+    .cnn-scene {
+      position: absolute;
+      left: 74px;
+      top: 112px;
+      width: 1640px;
+      height: 700px;
+    }
+
+    .draw-station {
+      position: absolute;
+      left: 0;
+      top: 122px;
+      width: 320px;
+      z-index: 6;
+    }
+
+    .draw-board {
+      background: #fff;
+      border: 0;
+      border-radius: 5px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(35, 48, 55, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: max-content;
+      position: relative;
+    }
+
+    .draw-board::before {
+      content: "手写输入 28×28";
+      position: absolute;
+      left: 16px;
+      top: -30px;
+      color: rgba(23, 32, 38, 0.76);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    #drawCanvas {
+      width: 280px;
+      height: 280px;
+      background: #e4e8eb;
+      border: 2px solid #172026;
+      image-rendering: pixelated;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .draw-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .draw-status {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .draw-status strong {
+      font-size: 24px;
+      color: var(--ink);
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    #networkSvg {
+      position: absolute;
+      left: 318px;
+      top: 0;
+      width: 1316px;
+      height: 680px;
+      z-index: 4;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    @media (max-width: 760px) {
+      .training-panel {
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        bottom: auto;
+        width: auto;
+        max-height: 42vh;
+      }
+
+      .panel-body {
+        gap: 12px;
+      }
+    }
+
+    .formula {
+      padding: 10px 12px;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .formula code {
+      color: var(--blue);
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 700;
+    }
+
+  </style>
+
+  <link rel="stylesheet" href="interactive-theme.css">
+</head>
+
+<body class="canvas-mode canvas-assignment cnn-assignment">
+  <div class="canvas-page" id="canvasPage" aria-label="可缩放CNN画布">
+    <div class="canvas-world" id="canvasWorld">
+      <div class="cnn-scene">
+        <div class="draw-station">
+          <div class="draw-board">
+            <canvas id="drawCanvas" width="280" height="280" aria-label="手写数字画布"></canvas>
+            <div class="draw-controls">
+              <button class="secondary" id="clearCanvas">清空画布</button>
+              <div class="draw-status">预测结果: <strong id="topGuess">-</strong></div>
+            </div>
+          </div>
+        </div>
+        <svg id="networkSvg" viewBox="0 0 1160 680" role="img" aria-label="CNN 网络结构图"></svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="training-panel">
+    <div class="panel-head">
+      <a href="../index.html">返回课程页</a>
+      <h1>手写数字 CNN 训练</h1>
+    </div>
+    <div class="panel-body">
+      <div id="statusText" hidden></div>
+      <div class="samples" id="sampleBuckets"></div>
+      
+      <div class="dataset-actions">
+        <button class="primary full" id="addSample">加入数据集</button>
+        <button class="secondary" id="addVariants">+5 扰动</button>
+        <button class="danger" id="resetData">重置</button>
+      </div>
+
+      <div class="train-settings">
+        <label>训练轮数 <strong id="epochLabel">18</strong>
+          <input type="range" id="epochs" min="5" max="40" value="18">
+        </label>
+        <label>增强倍数 <strong id="augmentLabel">8</strong>
+          <input type="range" id="augment" min="2" max="16" value="8">
+        </label>
+        <label>测试集 <strong id="testSplitLabel">25%</strong>
+          <input type="range" id="testSplit" min="10" max="40" value="25">
+        </label>
+      </div>
+      
+      <button class="primary full" id="trainBtn" disabled>开始训练</button>
+
+      <div class="loss-card">
+        <div class="loss-values">
+          <div>Test loss <strong id="testLossValue">-</strong></div>
+          <div class="train">Training loss <strong id="trainLossValue">-</strong></div>
+        </div>
+        <canvas class="chart" id="lossChart" width="300" height="100"></canvas>
+      </div>
+      <canvas id="accChart" width="1" height="1" hidden></canvas>
+
+      <div class="formula">
+        <div><code>input = 28×28×1</code> 手写图像</div>
+        <div><code>Conv1: 8 filters, 3×3, ReLU</code></div>
+        <div><code>Pool1: 2×2</code></div>
+        <div><code>Conv2: 16 filters, 3×3, ReLU</code></div>
+        <div><code>Pool2: 2×2 → Flatten</code></div>
+        <div><code>Dense: 32 → 10, Softmax</code></div>
+      </div>
+    </div>
+  </aside>
+
+
+  <script>
+    
+    // --- Canvas Pan/Zoom Logic ---
+    const canvasPage = document.getElementById("canvasPage");
+    const canvasWorld = document.getElementById("canvasWorld");
+
+    let canvasState = { x: 410, y: 106, scale: 0.72, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 };
+
+    function applyTransform() {
+      canvasWorld.style.transform = `translate(${canvasState.x}px, ${canvasState.y}px) scale(${canvasState.scale})`;
+    }
+
+    function zoom(delta, clientX, clientY) {
+      const rect = canvasPage.getBoundingClientRect();
+      const cx = clientX != null ? clientX : rect.width / 2;
+      const cy = clientY != null ? clientY : rect.height / 2;
+      const oldScale = canvasState.scale;
+      canvasState.scale = Math.max(0.26, Math.min(1.7, canvasState.scale * delta));
+      const ratio = canvasState.scale / oldScale;
+      canvasState.x = cx - (cx - canvasState.x) * ratio;
+      canvasState.y = cy - (cy - canvasState.y) * ratio;
+      applyTransform();
+    }
+
+    function resetCanvasView() {
+      const reservedUi = window.innerWidth < 760 ? 24 : 392;
+      const availableWidth = Math.max(420, window.innerWidth - reservedUi - 36);
+      canvasState.scale = window.innerWidth < 760
+        ? Math.max(0.34, Math.min(0.48, availableWidth / 1640))
+        : Math.max(0.52, Math.min(0.78, availableWidth / 1640));
+      canvasState.x = window.innerWidth < 760 ? 24 : reservedUi + 18;
+      canvasState.y = window.innerWidth < 760 ? Math.max(250, window.innerHeight * 0.42) : 108;
+      applyTransform();
+    }
+
+    canvasPage.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      zoom(event.deltaY > 0 ? 1 / 1.15 : 1.15, event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvasPage.addEventListener("pointerdown", (event) => {
+      const interactiveTarget = event.target.closest?.("#drawCanvas, button, input, select, textarea, a");
+      if (interactiveTarget) return;
+      canvasState.dragging = true;
+      canvasState.startX = event.clientX;
+      canvasState.startY = event.clientY;
+      canvasState.originX = canvasState.x;
+      canvasState.originY = canvasState.y;
+      canvasPage.setPointerCapture(event.pointerId);
+    });
+
+    canvasPage.addEventListener("pointermove", (event) => {
+      if (!canvasState.dragging) return;
+      canvasState.x = canvasState.originX + (event.clientX - canvasState.startX);
+      canvasState.y = canvasState.originY + (event.clientY - canvasState.startY);
+      applyTransform();
+    });
+
+    canvasPage.addEventListener("pointerup", () => canvasState.dragging = false);
+    canvasPage.addEventListener("pointercancel", () => canvasState.dragging = false);
+    
+    resetCanvasView();
+    // --- End Canvas Logic ---
+
+
+    const canvas = document.getElementById("drawCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const labelGrid = document.getElementById("labelGrid");
+    const sampleBuckets = document.getElementById("sampleBuckets");
+    const addSampleBtn = document.getElementById("addSample");
+    const addVariantsBtn = document.getElementById("addVariants");
+    const clearCanvasBtn = document.getElementById("clearCanvas");
+    const resetDataBtn = document.getElementById("resetData");
+    const trainBtn = document.getElementById("trainBtn");
+    const statusText = document.getElementById("statusText");
+    const sampleCount = document.getElementById("sampleCount");
+    const classCount = document.getElementById("classCount");
+    const topGuess = document.getElementById("topGuess");
+    const epochsInput = document.getElementById("epochs");
+    const augmentInput = document.getElementById("augment");
+    const testSplitInput = document.getElementById("testSplit");
+    const epochLabel = document.getElementById("epochLabel");
+    const augmentLabel = document.getElementById("augmentLabel");
+    const testSplitLabel = document.getElementById("testSplitLabel");
+    const trainLossValue = document.getElementById("trainLossValue");
+    const testLossValue = document.getElementById("testLossValue");
+    const lossChart = document.getElementById("lossChart");
+    const accChart = document.getElementById("accChart");
+    const networkSvg = document.getElementById("networkSvg");
+    
+    
+    const NETWORK_INPUT_EDGE_X = 70;
+    const NETWORK_COLUMN_GAP = 200;
+    const NETWORK_LAYER_X = {
+      conv1: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP,
+      pool1: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP * 2,
+      conv2: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP * 3,
+      dense: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP * 4,
+      output: NETWORK_INPUT_EDGE_X + NETWORK_COLUMN_GAP * 5
+    };
+
+    let selectedLabel = 0;
+    let drawing = false;
+    let hasInk = false;
+    let model = null;
+    let activationModel = null;
+    let inferenceModel = null;
+    let dataset = [];
+    let history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+    let predictTimer = null;
+    let framePending = false;
+    let training = false;
+    let currentDense = [];
+    let currentProbs = [];
+    let currentInputPixels = null;
+    let currentConv1Maps = null;
+    let currentPool1Maps = null;
+    let currentConv2Maps = null;
+    
+    let drawPixelsState = new Float32Array(784);
+    const inkCanvas = document.createElement("canvas");
+    inkCanvas.width = 280;
+    inkCanvas.height = 280;
+    const inkCtx = inkCanvas.getContext("2d", { willReadFrequently: true });
+    let lastPointer = null;
+
+    function initCanvas() {
+      drawPixelsState = new Float32Array(784);
+      lastPointer = null;
+      inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+      inkCtx.lineCap = "round";
+      inkCtx.lineJoin = "round";
+      inkCtx.lineWidth = 18;
+      inkCtx.strokeStyle = "#000";
+      inkCtx.fillStyle = "#000";
+      renderDrawGrid();
+    }
+
+    
+
+    function selectLabel(digit) {
+      selectedLabel = digit;
+      if (labelGrid) {
+        [...labelGrid.children].forEach((child) => child.classList.toggle("active", Number(child.dataset.digit) === digit));
+      }
+      [...sampleBuckets.children].forEach((child) => child.classList.toggle("active", Number(child.dataset.digit) === digit));
+      statusText.textContent = `当前标签是 ${digit}。在画布上的手写输入区书写后，加入的数据会进入 ${digit} 的训练集。`;
+      addSampleBtn.textContent = `加入 ${digit} 数据集`;
+    }
+
+    function pointerPos(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - rect.left) * canvas.width / rect.width,
+        y: (event.clientY - rect.top) * canvas.height / rect.height
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      drawing = true;
+      hasInk = true;
+      canvas.setPointerCapture(event.pointerId);
+      const pos = pointerPos(event);
+      lastPointer = pos;
+      paintHighResAt(pos.x, pos.y);
+      schedulePredict(true);
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (!drawing) return;
+      const pos = pointerPos(event);
+      paintHighResLine(lastPointer || pos, pos);
+      lastPointer = pos;
+      schedulePredict(true);
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      drawing = false;
+      lastPointer = null;
+      schedulePredict();
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+      drawing = false;
+      lastPointer = null;
+    });
+
+    function clearDrawing() {
+      initCanvas();
+      hasInk = false;
+      currentInputPixels = null;
+      currentConv1Maps = null;
+      currentPool1Maps = null;
+      currentConv2Maps = null;
+      currentDense = [];
+      currentProbs = [];
+      topGuess.textContent = "-";
+      drawNetwork();
+    }
+
+    function paintHighResAt(px, py) {
+      inkCtx.beginPath();
+      inkCtx.arc(px, py, inkCtx.lineWidth / 2, 0, Math.PI * 2);
+      inkCtx.fill();
+      rasterizeInk();
+      renderDrawGrid();
+    }
+
+    function paintHighResLine(from, to) {
+      inkCtx.beginPath();
+      inkCtx.moveTo(from.x, from.y);
+      inkCtx.lineTo(to.x, to.y);
+      inkCtx.stroke();
+      rasterizeInk();
+      renderDrawGrid();
+    }
+
+    function rasterizeInk() {
+      const data = inkCtx.getImageData(0, 0, inkCanvas.width, inkCanvas.height).data;
+      const cell = inkCanvas.width / 28;
+      const next = new Float32Array(784);
+      for (let gy = 0; gy < 28; gy += 1) {
+        for (let gx = 0; gx < 28; gx += 1) {
+          let sum = 0;
+          let count = 0;
+          const x0 = Math.floor(gx * cell);
+          const y0 = Math.floor(gy * cell);
+          const x1 = Math.floor((gx + 1) * cell);
+          const y1 = Math.floor((gy + 1) * cell);
+          for (let y = y0; y < y1; y += 1) {
+            for (let x = x0; x < x1; x += 1) {
+              sum += data[(y * inkCanvas.width + x) * 4 + 3] / 255;
+              count += 1;
+            }
+          }
+          next[gy * 28 + gx] = Math.min(1, sum / Math.max(1, count) * 1.7);
+        }
+      }
+      drawPixelsState = next;
+    }
+
+    function renderDrawGrid() {
+      const cell = canvas.width / 28;
+      ctx.fillStyle = "#e3e7ea";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < 28; y += 1) {
+        for (let x = 0; x < 28; x += 1) {
+          const value = drawPixelsState[y * 28 + x];
+          const gray = Math.max(5, Math.min(230, Math.round(230 - value * 225)));
+          ctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+          ctx.fillRect(x * cell, y * cell, cell, cell);
+        }
+      }
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 28; i += 1) {
+        const p = i * cell;
+        ctx.beginPath();
+        ctx.moveTo(p, 0);
+        ctx.lineTo(p, canvas.height);
+        ctx.moveTo(0, p);
+        ctx.lineTo(canvas.width, p);
+        ctx.stroke();
+      }
+    }
+
+    function makeLabels() {
+      if (!labelGrid) return;
+      for (let digit = 0; digit < 10; digit += 1) {
+        const btn = document.createElement("button");
+        btn.className = "label-btn";
+        btn.dataset.digit = String(digit);
+        btn.textContent = digit;
+        btn.type = "button";
+        btn.addEventListener("click", () => selectLabel(digit));
+        labelGrid.appendChild(btn);
+      }
+      labelGrid.children[0].classList.add("active");
+    }
+
+    function makeBuckets() {
+      sampleBuckets.innerHTML = "";
+      for (let digit = 0; digit < 10; digit += 1) {
+        const bucket = document.createElement("div");
+        bucket.className = "digit-bucket";
+        bucket.dataset.digit = String(digit);
+        bucket.innerHTML = `<strong><span>${digit}</span><span id="count-${digit}">0</span></strong><div class="mini-list" id="thumbs-${digit}"></div>`;
+        bucket.addEventListener("click", (event) => {
+          if (event.target.closest(".delete-sample")) return;
+          selectLabel(digit);
+        });
+        sampleBuckets.appendChild(bucket);
+      }
+      selectLabel(selectedLabel);
+    }
+
+    function preprocessCanvas() {
+      return new Float32Array(drawPixelsState);
+    }
+
+    function augmentPixels(pixels) {
+      const angle = (Math.random() - 0.5) * 0.32;
+      const shiftX = (Math.random() - 0.5) * 4;
+      const shiftY = (Math.random() - 0.5) * 4;
+      const scale = 0.92 + Math.random() * 0.18;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const out = new Float32Array(784);
+      for (let y = 0; y < 28; y += 1) {
+        for (let x = 0; x < 28; x += 1) {
+          const cx = (x - 14 - shiftX) / scale;
+          const cy = (y - 14 - shiftY) / scale;
+          const sx = Math.round(cos * cx + sin * cy + 14);
+          const sy = Math.round(-sin * cx + cos * cy + 14);
+          if (sx >= 0 && sx < 28 && sy >= 0 && sy < 28) {
+            out[y * 28 + x] = pixels[sy * 28 + sx];
+          }
+        }
+      }
+      return out;
+    }
+
+    function addSample(pixels = preprocessCanvas(), label = selectedLabel, clearAfter = true) {
+      if (!hasInk && pixels.every((v) => v < 0.02)) {
+        statusText.textContent = "画布里还没有笔迹，先写一个数字再加入数据集。";
+        return false;
+      }
+      dataset.push({ pixels, label });
+      renderDataset();
+      statusText.textContent = `已加入标签 ${label} 的样本。继续补充更多写法，模型会更稳定；故意写歪一点也有学习价值。`;
+      if (clearAfter) clearDrawing();
+      return true;
+    }
+
+    
+    function renderDataset() {
+      const counts = Array(10).fill(0);
+      for (const item of dataset) counts[item.label] += 1;
+      for (let digit = 0; digit < 10; digit += 1) {
+        sampleBuckets.children[digit]?.classList.toggle("active", digit === selectedLabel);
+        document.getElementById(`count-${digit}`).textContent = counts[digit];
+        const thumbs = document.getElementById(`thumbs-${digit}`);
+        thumbs.innerHTML = "";
+        dataset.map((item, index) => ({ ...item, index })).filter((item) => item.label === digit).slice(-2).forEach((item) => {
+          const wrap = document.createElement("div");
+          wrap.className = "thumb-wrap";
+          const c = document.createElement("canvas");
+          c.width = 24;
+          c.height = 24;
+          c.className = "thumb";
+          drawPixels(c, item.pixels);
+          const del = document.createElement("button");
+          del.className = "delete-sample";
+          del.type = "button";
+          del.title = `删除`;
+          del.textContent = "×";
+          del.addEventListener("click", () => {
+            dataset.splice(item.index, 1);
+            renderDataset();
+            statusText.textContent = `已删除一个标签 ${digit} 的样本。`;
+          });
+          wrap.appendChild(c);
+          wrap.appendChild(del);
+          thumbs.appendChild(wrap);
+        });
+      }
+      if (sampleCount) sampleCount.textContent = dataset.length;
+      if (classCount) classCount.textContent = counts.filter(Boolean).length;
+      trainBtn.disabled = training || !canTrain();
+    }
+
+
+    function drawPixels(targetCanvas, pixels, color = true) {
+      const pctx = targetCanvas.getContext("2d");
+      const img = pctx.createImageData(28, 28);
+      for (let i = 0; i < 784; i += 1) {
+        const value = Math.max(0, Math.min(255, Math.round((1 - pixels[i]) * 255)));
+        img.data[i * 4] = color ? value : 255 - value;
+        img.data[i * 4 + 1] = color ? value : 255 - value;
+        img.data[i * 4 + 2] = color ? value : 255 - value;
+        img.data[i * 4 + 3] = 255;
+      }
+      pctx.putImageData(img, 0, 0);
+    }
+
+    function splitDataset() {
+      const ratio = Number(testSplitInput.value) / 100;
+      const trainItems = [];
+      const testItems = [];
+      for (let digit = 0; digit < 10; digit += 1) {
+        const group = dataset.filter((item) => item.label === digit).sort(() => Math.random() - 0.5);
+        if (!group.length) continue;
+        const testCount = group.length >= 3 ? Math.max(1, Math.floor(group.length * ratio)) : 0;
+        testItems.push(...group.slice(0, testCount));
+        trainItems.push(...group.slice(testCount));
+      }
+      return { trainItems, testItems };
+    }
+
+    function tensorFromItems(items, augmentCopies = 1) {
+      const xs = [];
+      const ys = [];
+      for (const item of items) {
+        xs.push(item.pixels);
+        ys.push(item.label);
+        for (let i = 1; i < augmentCopies; i += 1) {
+          xs.push(augmentPixels(item.pixels));
+          ys.push(item.label);
+        }
+      }
+      return tf.tidy(() => ({
+        x: tf.tensor2d(xs.map((p) => Array.from(p)), [xs.length, 784]).reshape([xs.length, 28, 28, 1]),
+        y: tf.oneHot(tf.tensor1d(ys, "int32"), 10)
+      }));
+    }
+
+    function buildTrainingTensors() {
+      const copies = Number(augmentInput.value);
+      const { trainItems, testItems } = splitDataset();
+      return {
+        train: tensorFromItems(trainItems, copies),
+        test: testItems.length ? tensorFromItems(testItems, 1) : null,
+        trainCount: trainItems.length,
+        testCount: testItems.length
+      };
+    }
+
+    function createModel() {
+      const net = tf.sequential();
+      net.add(tf.layers.conv2d({
+        inputShape: [28, 28, 1],
+        filters: 8,
+        kernelSize: 3,
+        activation: "relu",
+        padding: "same",
+        name: "conv_first"
+      }));
+      net.add(tf.layers.maxPooling2d({ poolSize: 2, strides: 2, name: "pool_first" }));
+      net.add(tf.layers.conv2d({ filters: 16, kernelSize: 3, activation: "relu", padding: "same", name: "conv_second" }));
+      net.add(tf.layers.maxPooling2d({ poolSize: 2, strides: 2, name: "pool_second" }));
+      net.add(tf.layers.flatten({ name: "flatten_features" }));
+      net.add(tf.layers.dense({ units: 32, activation: "relu", name: "dense_features" }));
+      net.add(tf.layers.dense({ units: 10, activation: "softmax", name: "digit_output" }));
+      net.compile({
+        optimizer: tf.train.adam(0.004),
+        loss: "categoricalCrossentropy",
+        metrics: ["accuracy"]
+      });
+      return net;
+    }
+
+    function canTrain() {
+      const counts = Array(10).fill(0);
+      for (const item of dataset) counts[item.label] += 1;
+      return dataset.length >= 8 && counts.filter(Boolean).length >= 2;
+    }
+
+    function nextPaint() {
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
+    }
+
+    function disposeCurrentModels() {
+      // Auxiliary models share layers with the main Sequential model. Disposing
+      // all wrappers can mark the shared container as disposed before retrain.
+      try {
+        if (model && !model.isDisposed) model.dispose();
+      } catch (error) {
+        console.warn("模型释放时已处于 disposed 状态。", error);
+      }
+      model = null;
+      activationModel = null;
+      inferenceModel = null;
+    }
+
+    async function train() {
+      if (training) return;
+      if (!window.tf) {
+        statusText.textContent = "TensorFlow.js 没有加载成功，请确认当前网络可以访问 CDN。";
+        return;
+      }
+      if (!canTrain()) {
+        statusText.textContent = "至少需要 8 个样本，并覆盖 2 个以上数字后才能训练。";
+        return;
+      }
+      training = true;
+      trainBtn.disabled = true;
+      trainBtn.textContent = "训练中";
+      statusText.textContent = "已收到训练指令，正在准备训练数据。";
+      clearTimeout(predictTimer);
+      framePending = false;
+      await nextPaint();
+
+      let tensors = null;
+      let completed = false;
+      try {
+        history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+        drawChart(lossChart, []);
+        drawChart(accChart, [], 1);
+        updateLossReadout(null, null);
+        currentDense = [];
+        currentProbs = [];
+        currentConv1Maps = null;
+        currentPool1Maps = null;
+        currentConv2Maps = null;
+        disposeCurrentModels();
+
+        model = createModel();
+        activationModel = tf.model({ inputs: model.inputs, outputs: model.getLayer("conv_first").output });
+        inferenceModel = tf.model({
+          inputs: model.inputs,
+          outputs: [
+            model.getLayer("conv_first").output,
+            model.getLayer("pool_first").output,
+            model.getLayer("conv_second").output,
+            model.getLayer("dense_features").output,
+            model.getLayer("digit_output").output
+          ]
+        });
+        drawNetwork();
+        await tf.nextFrame();
+
+        tensors = buildTrainingTensors();
+        statusText.textContent = `训练集 ${tensors.trainCount} 张原始样本，测试集 ${tensors.testCount} 张原始样本；增强后训练图片 ${tensors.train.x.shape[0]} 张。`;
+        await tf.nextFrame();
+
+        await model.fit(tensors.train.x, tensors.train.y, {
+          epochs: Number(epochsInput.value),
+          batchSize: Math.min(32, tensors.train.x.shape[0]),
+          shuffle: true,
+          validationData: tensors.test ? [tensors.test.x, tensors.test.y] : undefined,
+          callbacks: {
+            onEpochEnd: async (epoch, logs) => {
+              const acc = logs.acc ?? logs.accuracy ?? 0;
+              const valAcc = logs.val_acc ?? logs.val_accuracy ?? null;
+              history.loss.push(logs.loss);
+              history.valLoss.push(logs.val_loss ?? null);
+              history.acc.push(acc);
+              history.valAcc.push(valAcc);
+              drawChart(lossChart, history.loss, null, history.valLoss);
+              drawChart(accChart, history.acc, 1, history.valAcc);
+              updateLossReadout(logs.loss, logs.val_loss ?? null);
+              const testText = logs.val_loss == null ? "测试集样本不足，未计算 test loss" : `test loss ${logs.val_loss.toFixed(3)}，test accuracy ${(valAcc * 100).toFixed(1)}%`;
+              statusText.textContent = `第 ${epoch + 1} 轮：training loss ${logs.loss.toFixed(3)}，training accuracy ${(acc * 100).toFixed(1)}%；${testText}。`;
+              drawNetwork();
+              await tf.nextFrame();
+            }
+          }
+        });
+        completed = true;
+        statusText.textContent = "训练完成。现在在画布上的手写输入区写数字，观察实时概率、卷积激活、Dense 神经元激活和连接强度。";
+      } catch (error) {
+        console.error(error);
+        statusText.textContent = `训练没有完成：${error.message || error}`;
+      } finally {
+        if (tensors) {
+          tensors.train.x.dispose();
+          tensors.train.y.dispose();
+          if (tensors.test) {
+            tensors.test.x.dispose();
+            tensors.test.y.dispose();
+          }
+        }
+        training = false;
+        trainBtn.disabled = !canTrain();
+        trainBtn.textContent = model ? "重新训练" : "开始训练";
+        if (completed) schedulePredict();
+      }
+    }
+
+    function updateLossReadout(trainLoss, testLoss) {
+      trainLossValue.textContent = trainLoss == null ? "-" : trainLoss.toFixed(3);
+      testLossValue.textContent = testLoss == null ? "-" : testLoss.toFixed(3);
+    }
+
+    function drawChart(chart, values, maxOverride = null, secondValues = []) {
+      if (!chart) return;
+      const c = chart.getContext("2d");
+      const w = chart.width;
+      const h = chart.height;
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = "#fff";
+      c.fillRect(0, 0, w, h);
+      if (chart === lossChart) {
+        const cleanSecond = secondValues.filter((value) => value != null);
+        const all = [...values, ...cleanSecond];
+        c.strokeStyle = "#e2e8ec";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(8, h - 12);
+        c.lineTo(w - 8, h - 12);
+        c.stroke();
+        if (!all.length) return;
+        const max = Math.max(...all, 0.1);
+        const min = Math.min(...all, 0);
+        drawLine(values, "#777f86", 3);
+        if (secondValues.some((value) => value != null)) drawLine(secondValues, "#111820", 4);
+        return;
+
+        function drawLine(series, color, width) {
+          c.strokeStyle = color;
+          c.lineWidth = width;
+          c.lineCap = "round";
+          c.lineJoin = "round";
+          c.beginPath();
+          let started = false;
+          series.forEach((value, index) => {
+            if (value == null) return;
+            const x = 8 + index * (w - 16) / Math.max(1, series.length - 1);
+            const normalized = (value - min) / Math.max(0.0001, max - min);
+            const y = h - 12 - normalized * (h - 22);
+            if (!started) {
+              c.moveTo(x, y);
+              started = true;
+            } else {
+              c.lineTo(x, y);
+            }
+          });
+          c.stroke();
+        }
+      }
+      c.strokeStyle = "#d8e0e6";
+      c.lineWidth = 1;
+      for (let i = 0; i <= 3; i += 1) {
+        const y = 10 + i * (h - 20) / 3;
+        c.beginPath();
+        c.moveTo(10, y);
+        c.lineTo(w - 10, y);
+        c.stroke();
+      }
+      const cleanSecond = secondValues.filter((value) => value != null);
+      if (!values.length && !cleanSecond.length) return;
+      const all = [...values, ...cleanSecond];
+      const max = maxOverride ?? Math.max(...all, 0.1);
+      const min = maxOverride ? 0 : Math.min(...all, 0);
+      drawLine(values, chart === lossChart ? "#a54232" : "#17685d", 3);
+      if (secondValues.some((value) => value != null)) drawLine(secondValues, "#285c9c", 2);
+
+      function drawLine(series, color, width) {
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.beginPath();
+        let started = false;
+        series.forEach((value, index) => {
+          if (value == null) return;
+        const x = 12 + index * (w - 24) / Math.max(1, values.length - 1);
+        const normalized = (value - min) / Math.max(0.0001, max - min);
+        const y = h - 12 - normalized * (h - 24);
+          if (!started) {
+            c.moveTo(x, y);
+            started = true;
+          }
+        else c.lineTo(x, y);
+        });
+        c.stroke();
+      }
+    }
+
+    function schedulePredict() {
+      clearTimeout(predictTimer);
+      if (framePending) return;
+      framePending = true;
+      requestAnimationFrame(() => {
+        framePending = false;
+        runPrediction();
+      });
+    }
+
+    async function runPrediction() {
+      const pixels = preprocessCanvas();
+      currentInputPixels = pixels;
+      if (training || !model || !inferenceModel || !hasInk) return;
+      const result = tf.tidy(() => {
+        const input = tf.tensor4d(Array.from(pixels), [1, 28, 28, 1]);
+        const [conv1, pool1, conv2, dense, pred] = inferenceModel.predict(input);
+        return {
+          probs: Array.from(pred.dataSync()),
+          activations: conv1.squeeze([0]).arraySync(),
+          pool1: pool1.squeeze([0]).arraySync(),
+          conv2: conv2.squeeze([0]).arraySync(),
+          dense: Array.from(dense.dataSync())
+        };
+      });
+      currentDense = result.dense;
+      currentProbs = result.probs;
+      currentConv1Maps = result.activations;
+      currentPool1Maps = result.pool1;
+      currentConv2Maps = result.conv2;
+      updateTopGuess(result.probs);
+      drawNetwork();
+    }
+
+    function updateTopGuess(probs) {
+      const sum = probs.reduce((total, value) => total + value, 0);
+      const best = sum > 0 ? probs.indexOf(Math.max(...probs)) : -1;
+      topGuess.textContent = best >= 0 ? best : "-";
+    }
+
+    function drawNetwork() {
+      const ns = "http://www.w3.org/2000/svg";
+      networkSvg.innerHTML = "";
+      networkSvg.setAttribute("viewBox", "0 0 1160 680");
+      networkSvg.setAttribute("preserveAspectRatio", "xMinYMid meet");
+
+      const layers = [
+        { id: "input", hidden: true, title: "", x: -2, count: 1, w: 1, h: 1, total: "" },
+        { id: "conv1", title: "Conv1", x: NETWORK_LAYER_X.conv1, count: 8, w: 50, h: 50, total: "" },
+        { id: "pool1", title: "Pool1", x: NETWORK_LAYER_X.pool1, count: 8, w: 50, h: 50, total: "" },
+        { id: "conv2", title: "Conv2", x: NETWORK_LAYER_X.conv2, count: 8, w: 58, h: 58, total: "" },
+        { id: "dense", title: "Dense 16/32", x: NETWORK_LAYER_X.dense, count: 16, w: 28, h: 28, total: "" },
+        { id: "output", title: "输出 0-9", x: NETWORK_LAYER_X.output, count: 10, w: 34, h: 34, total: "" }
+      ];
+
+      const positions = {
+        input: Array.from({ length: 8 }, (_, index) => ({ x: 0, y: 165 + index * 34, w: 1, h: 1, index })),
+        conv1: columnPositions(layers[1], 92, 65),
+        pool1: columnPositions(layers[2], 92, 65),
+        conv2: columnPositions(layers[3], 84, 72),
+        dense: columnPositions(layers[4], 62, 38),
+        output: columnPositions(layers[5], 94, 54)
+      };
+
+      drawInputConnections(positions.input, positions.conv1);
+      drawIdentityLines(positions.conv1, positions.pool1);
+      drawWeightLines(positions.pool1, positions.conv2, convWeights("conv_second", 8, 16, 8));
+      drawWeightLines(positions.conv2, positions.dense, denseWeightsFromConvToDense());
+      drawWeightLines(positions.dense, positions.output, denseWeights("digit_output", 16, 10), sampledDenseActivations());
+
+      layers.filter((layer) => !layer.hidden).forEach((layer) => {
+        drawText(layer.title, layer.x + layer.w / 2, 38, 18, "#172026", "700");
+      });
+      positions.conv1.forEach((node) => drawNode(node, "conv1"));
+      positions.pool1.forEach((node) => drawNode(node, "pool1"));
+      positions.conv2.forEach((node) => drawNode(node, "conv2"));
+      positions.dense.forEach((node) => drawNode(node, "dense"));
+      positions.output.forEach((node) => drawNode(node, "output"));
+      drawInputKernelWindow(positions.input[0], "3×3×1");
+      drawKernelWindow(positions.pool1[0], positions.conv2[0], "3×3×8");
+      
+      
+
+      function columnPositions(layer, startY, gap) {
+        return Array.from({ length: layer.count }, (_, index) => ({
+          x: layer.x,
+          y: startY + index * gap,
+          w: layer.w,
+          h: layer.h,
+          index
+        }));
+      }
+
+      function drawInputConnections(from, to) {
+        to.forEach((target, index) => {
+          const source = from[index] || from[from.length - 1];
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", String(source.x));
+          line.setAttribute("y1", String(source.y));
+          line.setAttribute("x2", String(target.x));
+          line.setAttribute("y2", String(target.y + target.h / 2));
+          line.setAttribute("stroke", "#17685d");
+          line.setAttribute("stroke-width", model ? "2.2" : "1.7");
+          line.setAttribute("opacity", model ? "0.36" : "0.24");
+          line.setAttribute("stroke-linecap", "round");
+          networkSvg.insertBefore(line, networkSvg.firstChild);
+        });
+      }
+
+      function drawInputKernelWindow(source, label) {
+        const x = source.x + 32;
+        const y = source.y - 11;
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", String(x));
+        rect.setAttribute("y", String(y));
+        rect.setAttribute("width", "22");
+        rect.setAttribute("height", "22");
+        rect.setAttribute("fill", "rgba(255,255,255,0.75)");
+        rect.setAttribute("stroke", "#64717a");
+        rect.setAttribute("stroke-width", "2");
+        networkSvg.appendChild(rect);
+        drawText(label, x + 11, y - 5, 12, "#66737d", "700");
+      }
+
+      function drawNode(node, type) {
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", node.x);
+        rect.setAttribute("y", node.y);
+        rect.setAttribute("width", String(node.w));
+        rect.setAttribute("height", String(node.h));
+        rect.setAttribute("rx", "7");
+        rect.setAttribute("fill", "#f8fafb");
+        rect.setAttribute("stroke", "#172026");
+        rect.setAttribute("stroke-width", type === "output" ? "1.8" : "1.4");
+        networkSvg.appendChild(rect);
+
+        const href = nodeImage(type, node.index);
+        if (href) drawSvgImage(node.x + 4, node.y + 4, node.w - 8, node.h - 8, href);
+        if (type === "dense") drawDenseNode(node);
+        if (type === "output") drawOutputNode(node);
+        if (type === "conv1" || type === "pool1" || type === "conv2") drawActivationStrip(node, activationValue(type, node.index));
+      }
+
+      function nodeImage(type, index) {
+        if (type === "input" && currentInputPixels) return pixelsToDataUrl(currentInputPixels, 28, 28);
+        if (type === "conv1" && currentConv1Maps) return featureMapToDataUrl(sliceFeature(currentConv1Maps, index), 28, 28);
+        if (type === "conv1" && model) return kernelToDataUrl("conv_first", index);
+        if (type === "pool1" && currentPool1Maps) return featureMapToDataUrl(sliceFeature(currentPool1Maps, index), 14, 14);
+        if (type === "conv2" && currentConv2Maps) return featureMapToDataUrl(sliceFeature(currentConv2Maps, index * 2), 14, 14);
+        if (type === "conv2" && model) return conv2KernelMosaicToDataUrl(index * 2);
+        return null;
+      }
+
+      function activationValue(type, index) {
+        if (type === "conv1" && currentConv1Maps) return meanFeature(sliceFeature(currentConv1Maps, index));
+        if (type === "pool1" && currentPool1Maps) return meanFeature(sliceFeature(currentPool1Maps, index));
+        if (type === "conv2" && currentConv2Maps) return meanFeature(sliceFeature(currentConv2Maps, index * 2));
+        return 0;
+      }
+
+      function drawActivationStrip(node, value) {
+        const strip = document.createElementNS(ns, "rect");
+        strip.setAttribute("x", node.x + 4);
+        strip.setAttribute("y", node.y + node.h - 7);
+        strip.setAttribute("width", String(Math.max(2, (node.w - 8) * value)));
+        strip.setAttribute("height", "4");
+        strip.setAttribute("rx", "2");
+        strip.setAttribute("fill", "#17685d");
+        networkSvg.appendChild(strip);
+      }
+
+      function drawDenseNode(node) {
+        const max = Math.max(...currentDense, 0.001);
+        const value = (currentDense[node.index * 2] || 0) / max;
+        const bar = document.createElementNS(ns, "rect");
+        const inset = 4;
+        const innerW = node.w - inset * 2;
+        const innerH = node.h - inset * 2;
+        const h = Math.max(2, innerH * value);
+        bar.setAttribute("x", node.x + inset);
+        bar.setAttribute("y", node.y + node.h - inset - h);
+        bar.setAttribute("width", String(innerW));
+        bar.setAttribute("height", String(h));
+        bar.setAttribute("rx", "4");
+        bar.setAttribute("ry", "4");
+        bar.setAttribute("fill", "#05070a");
+        networkSvg.appendChild(bar);
+      }
+
+      function drawOutputNode(node) {
+        const value = currentProbs[node.index] || 0;
+        const fill = document.createElementNS(ns, "rect");
+        const inset = 5;
+        const innerW = node.w - inset * 2;
+        const innerH = node.h - inset * 2;
+        const h = Math.max(2, innerH * value);
+        fill.setAttribute("x", node.x + inset);
+        fill.setAttribute("y", node.y + node.h - inset - h);
+        fill.setAttribute("width", String(innerW));
+        fill.setAttribute("height", String(h));
+        fill.setAttribute("rx", "5");
+        fill.setAttribute("ry", "5");
+        fill.setAttribute("fill", "#05070a");
+        networkSvg.appendChild(fill);
+        drawText(String(node.index), node.x + node.w + 18, node.y + 23, 15, "#172026", "700", "start");
+        if (value > 0.01) {
+          drawText(`${Math.round(value * 100)}%`, node.x + node.w + 54, node.y + 23, 15, "#a54232", "700", "start");
+        }
+      }
+
+      function drawKernelWindow(from, to, label) {
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", from.x + from.w - 2);
+        rect.setAttribute("y", from.y + 8);
+        rect.setAttribute("width", "22");
+        rect.setAttribute("height", "22");
+        rect.setAttribute("fill", "none");
+        rect.setAttribute("stroke", "#64717a");
+        rect.setAttribute("stroke-width", "2");
+        networkSvg.appendChild(rect);
+        drawText(label, from.x + from.w + 8, from.y + 3, 12, "#66737d", "700");
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", from.x + from.w + 20);
+        line.setAttribute("y1", from.y + 19);
+        line.setAttribute("x2", to.x);
+        line.setAttribute("y2", to.y + to.h / 2);
+        line.setAttribute("stroke", "#64717a");
+        line.setAttribute("stroke-width", "1.2");
+        line.setAttribute("opacity", "0.6");
+        networkSvg.insertBefore(line, networkSvg.firstChild);
+      }
+
+      function drawWeightLines(from, to, weights, sourceActivations = null) {
+        from.forEach((a, i) => {
+          to.forEach((b, j) => {
+            const activation = sourceActivations ? sourceActivations[i] ?? 0 : null;
+            drawConnection(a, b, weights[i]?.[j] || 0, null, activation);
+          });
+        });
+      }
+
+      function drawIdentityLines(from, to) {
+        from.forEach((a, i) => {
+          to.forEach((b, j) => drawConnection(a, b, i === j ? 0.25 : 0.04, "#476577"));
+        });
+      }
+
+      function drawConnection(a, b, weight, fixedColor = null, sourceActivation = null) {
+        const visibleWeight = sourceActivation == null ? weight : weight * sourceActivation;
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", a.x + a.w);
+        line.setAttribute("y1", a.y + a.h / 2);
+        line.setAttribute("x2", b.x);
+        line.setAttribute("y2", b.y + b.h / 2);
+        line.setAttribute("stroke", fixedColor || (weight >= 0 ? "#2d8cc4" : "#ee922d"));
+        line.setAttribute("stroke-width", String(0.25 + Math.min(4, Math.abs(visibleWeight) * 7)));
+        line.setAttribute("opacity", String(fixedColor ? 0.18 : 0.08 + Math.min(0.56, Math.abs(visibleWeight) * 2.4)));
+        networkSvg.insertBefore(line, networkSvg.firstChild);
+      }
+
+      function drawSvgImage(x, y, w, h, href) {
+        const image = document.createElementNS(ns, "image");
+        image.setAttribute("x", x);
+        image.setAttribute("y", y);
+        image.setAttribute("width", String(w));
+        image.setAttribute("height", String(h));
+        image.setAttribute("href", href);
+        image.setAttribute("preserveAspectRatio", "none");
+        image.setAttribute("style", "image-rendering: pixelated");
+        networkSvg.appendChild(image);
+      }
+
+      function drawText(text, x, y, size, color, weight, anchor = "middle") {
+        const t = document.createElementNS(ns, "text");
+        t.setAttribute("x", x);
+        t.setAttribute("y", y);
+        t.setAttribute("text-anchor", anchor);
+        t.setAttribute("font-size", String(size));
+        t.setAttribute("font-weight", weight);
+        t.setAttribute("fill", color);
+        t.textContent = text;
+        networkSvg.appendChild(t);
+      }
+    }
+
+    
+
+    function convWeights(layerName, inCount, outCount, shownOut) {
+      if (!model) return Array.from({ length: inCount }, () => Array(shownOut).fill(0));
+      const data = model.getLayer(layerName).getWeights()[0].arraySync();
+      const matrix = Array.from({ length: inCount }, () => Array(shownOut).fill(0));
+      for (let input = 0; input < inCount; input += 1) {
+      for (let output = 0; output < shownOut; output += 1) {
+          let sum = 0;
+          for (let y = 0; y < data.length; y += 1) {
+            for (let x = 0; x < data[y].length; x += 1) {
+              const inputIndex = Math.min(input, data[y][x].length - 1);
+              const outputIndex = layerName === "conv_second" ? output * 2 : output;
+              sum += data[y][x][inputIndex][outputIndex] || 0;
+            }
+          }
+          matrix[input][output] = sum / 9;
+        }
+      }
+      return matrix;
+    }
+
+    function denseWeightsFromConvToDense() {
+      if (!model) return Array.from({ length: 8 }, () => Array(16).fill(0));
+      const data = model.getLayer("dense_features").getWeights()[0].arraySync();
+      const matrix = Array.from({ length: 8 }, () => Array(16).fill(0));
+      const featuresPerConv = 49;
+      for (let conv = 0; conv < 8; conv += 1) {
+        const convSource = conv * 2;
+        for (let dense = 0; dense < 16; dense += 1) {
+          const denseTarget = dense * 2;
+          let sum = 0;
+          for (let k = 0; k < featuresPerConv; k += 1) {
+            sum += data[convSource * featuresPerConv + k]?.[denseTarget] || 0;
+          }
+          matrix[conv][dense] = sum / featuresPerConv;
+        }
+      }
+      return matrix;
+    }
+
+    function denseWeights(layerName, shownIn, outCount) {
+      if (!model) return Array.from({ length: shownIn }, () => Array(outCount).fill(0));
+      const data = model.getLayer(layerName).getWeights()[0].arraySync();
+      return Array.from({ length: shownIn }, (_, i) => {
+        const source = i * 2;
+        return Array.from({ length: outCount }, (_, j) => data[source][j] || 0);
+      });
+    }
+
+    function sampledDenseActivations() {
+      const max = Math.max(...currentDense, 0.001);
+      return Array.from({ length: 16 }, (_, i) => (currentDense[i * 2] || 0) / max);
+    }
+
+    function sliceFeature(acts, filter) {
+      return acts.map((row) => row.map((cell) => cell[filter] || 0));
+    }
+
+    function meanFeature(map) {
+      let sum = 0;
+      let max = 0;
+      let count = 0;
+      for (const row of map) {
+        for (const value of row) {
+          sum += value;
+          max = Math.max(max, value);
+          count += 1;
+        }
+      }
+      return Math.min(1, (sum / Math.max(1, count)) / Math.max(max, 0.001));
+    }
+
+    function pixelsToDataUrl(pixels, width, height) {
+      const c = document.createElement("canvas");
+      c.width = width;
+      c.height = height;
+      const cctx = c.getContext("2d");
+      const img = cctx.createImageData(width, height);
+      for (let i = 0; i < width * height; i += 1) {
+        const value = Math.round((1 - pixels[i]) * 255);
+        img.data[i * 4] = value;
+        img.data[i * 4 + 1] = value;
+        img.data[i * 4 + 2] = value;
+        img.data[i * 4 + 3] = 255;
+      }
+      cctx.putImageData(img, 0, 0);
+      return c.toDataURL("image/png");
+    }
+
+    function kernelToDataUrl(layerName, outputIndex, inputIndex = 0) {
+      const c = document.createElement("canvas");
+      const cell = 12;
+      c.width = 3 * cell;
+      c.height = 3 * cell;
+      const cctx = c.getContext("2d");
+      const weights = model.getLayer(layerName).getWeights()[0].arraySync();
+      let maxAbs = 0;
+      for (let y = 0; y < 3; y += 1) {
+        for (let x = 0; x < 3; x += 1) {
+          maxAbs = Math.max(maxAbs, Math.abs(weights[y][x][inputIndex][outputIndex] || 0));
+        }
+      }
+      cctx.fillStyle = "#ffffff";
+      cctx.fillRect(0, 0, c.width, c.height);
+      for (let y = 0; y < 3; y += 1) {
+        for (let x = 0; x < 3; x += 1) {
+          const weight = (weights[y][x][inputIndex][outputIndex] || 0) / Math.max(maxAbs, 0.001);
+          const gray = Math.max(0, Math.min(255, Math.round(128 - weight * 112)));
+          cctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+          cctx.fillRect(x * cell, y * cell, cell, cell);
+        }
+      }
+      cctx.strokeStyle = "#ffffff";
+      cctx.lineWidth = 1;
+      for (let i = 1; i < 3; i += 1) {
+        cctx.beginPath();
+        cctx.moveTo(i * cell, 0);
+        cctx.lineTo(i * cell, c.height);
+        cctx.moveTo(0, i * cell);
+        cctx.lineTo(c.width, i * cell);
+        cctx.stroke();
+      }
+      return c.toDataURL("image/png");
+    }
+
+    function conv2KernelMosaicToDataUrl(outputIndex) {
+      if (!model) return null;
+      const weights = model.getLayer("conv_second").getWeights()[0].arraySync();
+      const cell = 4;
+      const gap = 1;
+      const cols = 4;
+      const rows = 2;
+      const c = document.createElement("canvas");
+      c.width = cols * cell + (cols - 1) * gap;
+      c.height = rows * cell + (rows - 1) * gap;
+      const cctx = c.getContext("2d");
+      cctx.fillStyle = "#ffffff";
+      cctx.fillRect(0, 0, c.width, c.height);
+      let maxAbs = 0;
+      for (let input = 0; input < 8; input += 1) {
+        for (let y = 0; y < 3; y += 1) {
+          for (let x = 0; x < 3; x += 1) {
+            maxAbs = Math.max(maxAbs, Math.abs(weights[y][x][input][outputIndex] || 0));
+          }
+        }
+      }
+      const img = cctx.getImageData(0, 0, c.width, c.height);
+      for (let input = 0; input < 8; input += 1) {
+        const ox = (input % cols) * (cell + gap);
+        const oy = Math.floor(input / cols) * (cell + gap);
+        for (let y = 0; y < 3; y += 1) {
+          for (let x = 0; x < 3; x += 1) {
+            const weight = (weights[y][x][input][outputIndex] || 0) / Math.max(maxAbs, 0.001);
+            const gray = Math.max(0, Math.min(255, Math.round(128 - weight * 112)));
+            for (let yy = 0; yy < cell; yy += 1) {
+              for (let xx = 0; xx < cell; xx += 1) {
+                const i = ((oy + y * cell + yy) * c.width + ox + x * cell + xx) * 4;
+                img.data[i] = gray;
+                img.data[i + 1] = gray;
+                img.data[i + 2] = gray;
+                img.data[i + 3] = 255;
+              }
+            }
+          }
+        }
+      }
+      cctx.putImageData(img, 0, 0);
+      return c.toDataURL("image/png");
+    }
+
+    function featureMapToDataUrl(map, width, height) {
+      const c = document.createElement("canvas");
+      c.width = width;
+      c.height = height;
+      const cctx = c.getContext("2d");
+      const img = cctx.createImageData(width, height);
+      let max = 0;
+      for (const row of map) {
+        for (const value of row) max = Math.max(max, value);
+      }
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const v = Math.round((map[y]?.[x] || 0) / Math.max(max, 0.001) * 255);
+          const i = (y * width + x) * 4;
+          const gray = 255 - v;
+          img.data[i] = gray;
+          img.data[i + 1] = gray;
+          img.data[i + 2] = gray;
+          img.data[i + 3] = 255;
+        }
+      }
+      cctx.putImageData(img, 0, 0);
+      return c.toDataURL("image/png");
+    }
+
+    addSampleBtn.addEventListener("click", () => addSample());
+    addVariantsBtn.addEventListener("click", () => {
+      const base = preprocessCanvas();
+      if (!hasInk) {
+        statusText.textContent = "先写一个数字，再添加扰动样本。";
+        return;
+      }
+      addSample(base, selectedLabel, false);
+      for (let i = 0; i < 5; i += 1) addSample(augmentPixels(base), selectedLabel, false);
+      clearDrawing();
+      statusText.textContent = `已为标签 ${selectedLabel} 加入 6 个相关写法。`;
+    });
+    clearCanvasBtn.addEventListener("click", clearDrawing);
+    resetDataBtn.addEventListener("click", () => {
+      if (!window.confirm("确定要重置整个数据集吗？这会删除当前页面里的所有采样和训练结果。")) return;
+      dataset = [];
+      renderDataset();
+      history = { loss: [], valLoss: [], acc: [], valAcc: [] };
+      drawChart(lossChart, []);
+      drawChart(accChart, [], 1);
+      updateLossReadout(null, null);
+      training = false;
+      disposeCurrentModels();
+      currentDense = [];
+      currentProbs = [];
+      drawNetwork();
+      statusText.textContent = "数据集已重置。重新采样后再训练。";
+    });
+    
+    trainBtn.addEventListener("click", train);
+    function syncRangeFill(input) {
+      const min = Number(input.min || 0);
+      const max = Number(input.max || 100);
+      const value = Number(input.value || 0);
+      const pct = ((value - min) / Math.max(1, max - min)) * 100;
+      input.style.setProperty("--range-pct", `${pct}%`);
+    }
+
+    epochsInput.addEventListener("input", () => {
+      epochLabel.textContent = epochsInput.value;
+      syncRangeFill(epochsInput);
+    });
+    augmentInput.addEventListener("input", () => {
+      augmentLabel.textContent = augmentInput.value;
+      syncRangeFill(augmentInput);
+    });
+    testSplitInput.addEventListener("input", () => {
+      testSplitLabel.textContent = `${testSplitInput.value}%`;
+      syncRangeFill(testSplitInput);
+    });
+    window.addEventListener("resize", resetCanvasView);
+
+    initCanvas();
+    makeLabels();
+    makeBuckets();
+    drawChart(lossChart, []);
+    drawChart(accChart, [], 1);
+    updateLossReadout(null, null);
+    [epochsInput, augmentInput, testSplitInput].forEach(syncRangeFill);
+    drawNetwork();
+    renderDataset();
+  </script>
+</body>
+</html>
