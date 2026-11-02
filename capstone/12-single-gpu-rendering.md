@@ -51,12 +51,23 @@ DLSS Super Resolution 从较低内部尺寸重建主画面，可降低像素着�
 ```powershell
 Set-Location D:\brilliant\capstone\bev-poc
 $env:BEV_CKPT = 'model/bev10.pt' # 现有测速权重；不是新训练的视觉车道线模型
+$env:BEV_ALLOW_LIDAR_ONLY = '1'  # 2026-11-02 起纯雷达 ckpt 默认不做 BEV 推理（见文末"前融合路线"），A/B 才放行
 $env:BEV_GPU_PREP = '1'
 $env:BEV_MAX_HZ = '20'
 & C:\Users\doggi\AppData\Local\Programs\Python\Python312\python.exe -u bev-serve.py
 ```
 
 `GET /health` 的 `stream.maxHz / queued / dropped / lastInferMs` 可审计频率限制和过载。限频只作用于 `/push` 常驻推理循环；`/bev /bev2` 仍是旧的同步诊断端点，不应同时高频请求。
+
+## 前融合路线：同拍配对（2026-11-02）
+
+按作者决定，在线 BEV 只走前融合（相机 + 雷达在特征层融合），不再用纯雷达模型。
+
+- **服务端**（`bev-serve.py`）：纯雷达 ckpt 默认不做 BEV 推理（`/health.bev_disabled` 给原因，`/push`、`/bev*` 回 503；`/light` 不受影响），A/B 对照要显式设 `BEV_ALLOW_LIDAR_ONLY=1`。融合 ckpt 收到不带相机图的帧回 422，原来悄悄改走冻结雷达分支（`mode="lidar"`）的兜底已删除。`/push?t=<雷达扫描时刻>&ct=<相机时刻>` 两者之差大于 `BEV_MAX_SKEW_MS`（默认 0）也回 422。`/health` 增加 `camera`（ckpt 的相机内外参）、`stream.fused / rejected / camResized`。
+- **面板**（`sensor-panels.js` + `fusion-camera.js`）：雷达提交扫描的那一拍、用同一个自车位姿渲染相机（相当于硬件触发），挂在该扫描的序号下；GPU 雷达是流水线，所以下一拍取回那帧雷达时才配对发送 —— 晚的是发送，不是采样。只发配上相机的雷达帧。相机按 `/health.camera` 采样（默认 512x288、fov 52、眼点 = 雷达挂点、JPEG q0.72），颜色转换与编码与训练抓取（`capture-fusion.js`）逐步相同，放在 worker 里做；实测 worker 与主线程路径的 JPEG 逐字节相同（6/6）。GPU 雷达提交改用 await 之后的当前位姿（原来用 await 之前的，比所扫场景旧约 1 帧）。
+- **代价（同机对照，测试时 GPU 上另有训练在跑，绝对值偏噪）**：推理观测频率 = 相机采样频率，默认 10 Hz（`setFusionCamHz` 可调）。前融合 38 fps / 结果龄期 p50 242~268 ms / 推理 46 ms；纯雷达对照 43.8 fps / 207~216 ms / 34 ms。两者 p95 帧间隔都约 53 ms —— 来自流式推理与渲染争 GPU，不是融合本身。端到端：配对 100%，相机/雷达时刻差 0 ms，服务端 148/148 次推理带相机，`camResized` 0。
+- **服务模型**：`model/fusion-v5.pt`（10 类，相机参数与面板默认值一致；GPU 测试 503 帧 mIoU 0.622，详见 11 §十三）。上面的端到端配对测试用的是 1 轮冒烟权重，只验证管线；`fusion9.pt` 作废。
+- **尚未完成**：`capture-fusion.js` 还没改用 `fusion-camera.js`（采集在跑，暂不动），两份相机采样实现目前靠注释保持一致。训练抓取用 `scene.render(0, false)` 不刷新阴影图，在线阴影按主循环刷新，阴影差异未量化。
 
 ## 无作弊边界与尚未完成的部分
 

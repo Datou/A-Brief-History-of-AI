@@ -13,6 +13,7 @@
 #               返回 语义 65536 字节 | 占据 65536 字节（占据取值 0=unknown/1=free/2=occupied）
 #   POST /bev   与 /bev2 同一个 body 布局，但只回语义 65536 字节（旧面板兼容）
 #   GET  /health -> {"ok":true,"ckpt":...,"classes":[...],"params":N,"dev":...,"has_camera":bool,
+#                    "camera":{fov,w,h,eye*}|null, "bev_disabled":原因|null, "max_skew_ms":N,
 #                    "stream":{seq,dropped,lastInferMs,clients,lastTMs,lastErr}}
 #
 # 协议 v3（流式第一阶段：传输/调度流式，不改模型）：
@@ -123,6 +124,34 @@ if FP16 == "half":
     model = model.half()                          # 整模型半精度（BN 走 running stats，eval 下安全）
 LOCK = threading.Lock()
 
+# ---- 前融合路线：在线 BEV 只跑融合模型，输入必须是同一拍的相机 + 雷达 ----
+# 纯雷达 ckpt 默认**不做 BEV 推理**（/health、/light 照常；灯色是另一个模型）。A/B 对照要显式放行。
+# 融合 ckpt 收到不带相机图的帧时拒收（422），不再像以前那样悄悄改走冻结的雷达分支（mode="lidar"）。
+ALLOW_LIDAR_ONLY = os.environ.get("BEV_ALLOW_LIDAR_ONLY", "") not in ("", "0", "false", "False")
+BEV_DISABLED = None if (HAS_CAM or ALLOW_LIDAR_ONLY) else (
+    f"{CKPT} 是纯雷达 checkpoint：在线 BEV 只走前融合（需要带相机分支的 ckpt）；A/B 对照请设 BEV_ALLOW_LIDAR_ONLY=1")
+if BEV_DISABLED:
+    print("警告：" + BEV_DISABLED, flush=True)
+# 同拍核对：/push 同时带 ?t=（雷达扫描时刻）与 ?ct=（相机时刻）时，两者之差大于此值（毫秒）就拒收。
+# 面板按"雷达触发相机"同一拍采样，两者应完全相等，所以默认 0。
+MAX_SKEW_MS = float(os.environ.get("BEV_MAX_SKEW_MS", "0"))
+
+
+def frame_rejection(cam: bytes, q: dict):
+    """前融合输入核对。返回 (HTTP 码, 计数键, 原因) 或 None（可以推理）。"""
+    if BEV_DISABLED:
+        return 503, "bev_disabled", BEV_DISABLED
+    if HAS_CAM and not cam:
+        return 422, "no_camera", "前融合：这一帧没有同拍相机图（服务端不做纯雷达兜底）"
+    if HAS_CAM and "t" in q and "ct" in q:
+        try:
+            skew = abs(float(q["t"][0]) - float(q["ct"][0]))
+        except ValueError:
+            return 400, "bad_ct", "bad t/ct"
+        if skew > MAX_SKEW_MS:
+            return 422, "skew", f"相机与雷达不同拍：相差 {skew:.0f} ms > BEV_MAX_SKEW_MS={MAX_SKEW_MS:g}"
+    return None
+
 # ---- 灯色分类器（可选模块：文件不在就关掉这条能力，绝不让整个服务起不来）----
 # 它是**独立于 BEV 网络**的小模型：/bev2 与类别表完全不受影响，面板按需调 /light。
 LIGHT_CKPT = os.environ.get("LIGHT_CKPT", "model/light_head.pt")   # v2 = 灯头 3 类
@@ -142,12 +171,18 @@ except Exception as _e:                       # 文件缺失/结构不符都不�
     print(f"警告：灯色模型未加载（{LIGHT_CKPT}）：{LIGHT_ERR}", flush=True)
 
 
+CAM_RESIZED = 0                  # load_cam_bytes 在 LOCK 内调用，计数不另加锁
+
+
 def load_cam_bytes(buf: bytes):
     """JPEG 字节 -> [3,H,W] 归一化 float32，缩放/均值方差与 train-fusion.load_cam 同一套。"""
     import io
     from PIL import Image
+    global CAM_RESIZED
     im = Image.open(io.BytesIO(buf)).convert("RGB")
     if im.size != (CAM_W, CAM_H):
+        # 训练用的是原生 CAM_W x CAM_H 抓图；这里缩放说明客户端没按 ckpt 相机参数采样（训练/推理偏斜），计数可审计
+        CAM_RESIZED += 1
         im = im.resize((CAM_W, CAM_H), Image.BILINEAR)
     a = np.asarray(im, dtype=np.float32) / 255.0
     return ((a - IMG_MEAN) / IMG_STD).transpose(2, 0, 1)
@@ -245,7 +280,8 @@ def infer(range_bytes: bytes, passage_bytes=None, cam_bytes: bytes = b""):
             else:
                 out = model(img, cdev, fdev, mdev, pas, mode="front")
         elif HAS_CAM:
-            out = model(None, cdev, fdev, mdev, pas, mode="lidar")
+            # 前融合：不拿冻结的雷达分支兜底（HTTP 层的 frame_rejection 已拒收；这里是第二道防线）
+            raise ValueError("前融合 ckpt 收到不带相机图的帧")
         else:
             out = model(cdev, fdev, mdev, pas)
     if DEV == "cuda":
@@ -332,7 +368,8 @@ def _infer_gpu(range_bytes, passage_bytes, cam_bytes):
             else:
                 out = model(img, cdev, fdev, mdev, pas, mode="front")
         elif HAS_CAM:
-            out = model(None, cdev, fdev, mdev, pas, mode="lidar")
+            # 前融合：不拿冻结的雷达分支兜底（HTTP 层的 frame_rejection 已拒收；这里是第二道防线）
+            raise ValueError("前融合 ckpt 收到不带相机图的帧")
         else:
             out = model(cdev, fdev, mdev, pas)
         torch.cuda.synchronize()
@@ -378,6 +415,8 @@ class Stream:
         self.last_infer_ms = 0.0
         self.last_t_ms = 0
         self.last_err = None
+        self.rejected = {}          # 前融合拒收计数 {原因: 次数}（frame_rejection）；/health 原样报出
+        self.fused = 0              # 真正走了 mode="front" 的推理次数
 
     def push(self, frame):
         with self.cv:
@@ -427,7 +466,10 @@ def stream_loop():
             rg, ps, cam, t_ms = STREAM.take(next_start)
             t0 = time.perf_counter()
             next_start = t0 + 1.0 / MAX_HZ if MAX_HZ else 0.0
-            sem, occ, _ = infer(rg, ps, cam)
+            sem, occ, used_cam = infer(rg, ps, cam)
+            if used_cam:
+                with STREAM.cv:
+                    STREAM.fused += 1
             ms = (time.perf_counter() - t0) * 1e3
             with STREAM.cv:
                 STREAM.seq += 1
@@ -483,6 +525,16 @@ class H(BaseHTTPRequestHandler):
             self._send(413 if n > MAX_BODY else 400, f"bad Content-Length (max {MAX_BODY})".encode())
             return None
         return self.rfile.read(n)
+    def _reject_frame(self, cam, q):
+        """前融合输入不合格时回 4xx/503、计数并返回 True（见 frame_rejection）。"""
+        rej = frame_rejection(cam, q)
+        if rej is None:
+            return False
+        code, key, why = rej
+        with STREAM.cv:
+            STREAM.rejected[key] = STREAM.rejected.get(key, 0) + 1
+        self._send(code, why.encode())
+        return True
     def do_OPTIONS(self): self._send(204, b"")
     def do_GET(self):
         path = self.path.split("?")[0]
@@ -491,9 +543,13 @@ class H(BaseHTTPRequestHandler):
                 stream = dict(seq=STREAM.seq, dropped=STREAM.dropped,
                               lastInferMs=round(STREAM.last_infer_ms, 1), clients=STREAM.clients,
                               lastTMs=STREAM.last_t_ms, lastErr=STREAM.last_err,
-                              queued=1 if STREAM.slot is not None else 0, maxHz=MAX_HZ)
+                              queued=1 if STREAM.slot is not None else 0, maxHz=MAX_HZ,
+                              fused=STREAM.fused, rejected=dict(STREAM.rejected), camResized=CAM_RESIZED)
             body = {"ok": True, "ckpt": CKPT, "classes": CLASSES, "params": NPARAM,
                     "dev": DEV, "has_camera": bool(HAS_CAM), "stream": stream,
+                    # 前融合：面板按 camera（ckpt 训练时的相机内外参）采同拍相机帧；bev_disabled 非空 = 不推帧
+                    "camera": ck.get("camera") if HAS_CAM else None,
+                    "bev_disabled": BEV_DISABLED, "max_skew_ms": MAX_SKEW_MS,
                     "light": ({"ckpt": LIGHT_CKPT, "labels": LIGHT_LABELS, "params": LIGHT_PARAMS}
                               if HAS_LIGHT else {"err": LIGHT_ERR})}
             self._send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
@@ -532,6 +588,8 @@ class H(BaseHTTPRequestHandler):
             if len(body) < RANGE_BYTES:             # 现在最小只要 range（passage 服务端自己算）
                 return self._send(400, f"short body {len(body)} < {RANGE_BYTES}".encode())
             rg, pas, cam = split_body(body, q)
+            if self._reject_frame(cam, q):
+                return
             # ?t=<客户端扫描时刻，毫秒> 原样回显到 /latest 的 t_ms：与面板同一个时钟，龄期直接可算。
             # 原来回显的是"服务端收到的时刻"，面板拿它估时钟偏移时会把推理+排队时间吃进偏移里，
             # 龄期因此系统性偏小。不带 t 的旧客户端保持原行为；t 不是数字 -> 400，不静默替换。
@@ -569,7 +627,9 @@ class H(BaseHTTPRequestHandler):
             return
         if len(body) < RANGE_BYTES:
             return self._send(400, f"short body {len(body)} < {RANGE_BYTES}".encode())
-        rg, pas, cam = split_body(body, q)          # 纯雷达 ckpt 时相机字节直接忽略（面板不用改）
+        rg, pas, cam = split_body(body, q)          # 纯雷达 ckpt（A/B 放行时）相机字节直接忽略
+        if self._reject_frame(cam, q):
+            return
         t0 = time.time()
         try:
             sem, occ, used_cam = infer(rg, pas, cam)
