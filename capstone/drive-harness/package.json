@@ -1,0 +1,12 @@
+{
+  "name": "drive-harness",
+  "private": true,
+  "type": "module",
+  "description": "Headless closed-loop harness: JevPilot sim + LiDAR BEV perception + baseline policy + metrics",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "test:browser": "node test-browser.js",
+    "run": "node run.js",
+    "run:fusion": "node run-fusion.js"
+  }
+}
