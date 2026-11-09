@@ -25,7 +25,7 @@ const P = {
   dividerOffset: -3, edgeOffset: 2.5,   // expected lane lines relative to the lane centre
   pathStep: 0.5, pathLength: 60, curvatureWindow: 3, // geometric reference covers 3s at the 18m/s city limit
   corridorMargin: 0.35, standoff: 3.0,  // corridor half-width = half vehicle width + margin; gap to obstacle
-  accel: 1.5, brake: 3.0, latAccel: 2.0, junctionSpeed: 6,
+  accel: 3.0, brake: 3.0, latAccel: 2.0, junctionSpeed: 6,
   stopLineGap: 1.0,                     // front bumper stops this far before the stop line
   dwellS: 1.0, quietS: 1.5, moveCells: 6, junctionZone: 22,
   maxBevAge: 0.5,

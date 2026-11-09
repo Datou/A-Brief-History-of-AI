@@ -4,7 +4,7 @@ import { ConstrainedNeuralPolicy } from "./constrained.js";
 import { BevBaselinePolicy } from "../src/policy-bev-baseline.js";
 import { validateAction } from "../src/action.js";
 import { simAt, obsFor, syntheticBev, straightAction } from "../test/helpers.js";
-import { AutonomousDriver } from "../../../_audit/jev/src/autonomous-driver.js";
+import { AutonomousDriver, drivingFaultMessage } from "../../../_audit/jev/src/autonomous-driver.js";
 import { DriveEnv } from "../src/env.js";
 import { navHint } from "../src/nav.js";
 import { pedalPhysics } from "../../../_audit/jev/src/planning.js";
@@ -80,6 +80,31 @@ test("main UI controller brakes on absent/old sensors and never enables legacy a
   driver.failed(Error("service offline")); driver.update(0.025);
   assert.equal(driver.state, "fault"); assert.equal(driver.stats().error, "service offline");
 });
+
+test("a rolling ego crosses a confirmed clear green without a line stop or STOP dwell", () => {
+  const p = policy(straightAction(8)), controller = new TrajectoryController(), bev = syntheticBev();
+  const v = { x: 0, z: 0, heading: 0, speed: 6, steering: 0, wheelSteering: 0 };
+  let t = 0, minSpeed = v.speed, sawGreen = false, sawCommitted = false;
+  for (let step = 0; step < 300; step++) {
+    if (step % 5 === 0) {
+      const action = p.act({ sim_time_s: t,
+        ego: { speed_mps: v.speed, accel_mps2: 0, steering: v.steering, footprint_m: [2, 4.7] },
+        nav: { command: "straight", next_control: "signal", next_control_key: "green-flow",
+          distance_to_maneuver_m: Math.max(0, 25 + v.z), remaining_m: 1000, speed_limit_mps: 18 },
+        sensors: { lidar_bev: { ...bev, age_s: 0 }, traffic_light: { color: "green", confidence: 0.999,
+          target_key: "green-flow", seq: step, age_s: 0 } }, history: [] });
+      sawGreen ||= action.debug.junction === "signal:green";
+      sawCommitted ||= action.debug.junction === "signal:committed";
+      assert(!["stop-line", "wait-dwell", "wait-traffic"].includes(action.debug.reason));
+      controller.setTrajectory(validateAction(action).action, v, t);
+    }
+    const cmd = controller.update(v, v.speed, t, 0.02);
+    pedalPhysics(v, cmd.steer, cmd.throttle, cmd.brake, 0.02); t += 0.02;
+    minSpeed = Math.min(minSpeed, v.speed);
+  }
+  assert(sawGreen && sawCommitted); assert(v.z < -30, `did not cross the line: ${v.z}`);
+  assert(minSpeed > 4, `unnecessary stop on green: ${minSpeed}`);
+});
 test("reset discards an outstanding observation without installing its old trajectory", async () => {
   const sim = simAt(1, "town", 10), driver = new AutonomousDriver(sim);
   driver.ready = true;
@@ -88,6 +113,37 @@ test("reset discards an outstanding observation without installing its old traje
   const pending = driver.consume({}, context);
   driver.reset(); resolve({});
   assert.equal(await pending, null); assert.equal(driver.controller.points, null);
+});
+
+test("fresh perception can recover a stopped driver after its old CAN window expires", async () => {
+  const sim = simAt(42, "city", 20), d = new AutonomousDriver(sim), free = syntheticBev();
+  d.ready = true; d.policy = policy(straightAction(8)); d.policy.planner.p.measuredOdometry = true;
+  d.ground.correct = (x) => x;
+  d.perception = { source: "recovery-fixture", classes: free.classes,
+    async perceive() { return { semantic: free.semantic, occupancy: free.occupancy }; } };
+  d.history = [{ dt: 0.1, speed: 0, steering: 0 }];
+  await d.consume({}, d.capture());
+  sim.time = 10; sim.player.speed = 4;
+  d.history = [{ dt: 0.1, speed: 4, steering: 0 }];
+  await assert.rejects(d.consume({}, d.capture()), /CAN odometry history/);
+  assert.equal(d.temporalResets, 0, "a moving car must brake before re-anchoring");
+  d.failed(Error("CAN odometry history does not cover the perception interval"));
+  d.update(0.02); assert.equal(sim.pedals.brake, 1);
+  sim.player.speed = 0; sim.time += 1;
+  d.history = [{ dt: 0.1, speed: 0, steering: 0 }];
+  const stale = d.capture(); stale.wall -= 501;
+  await assert.rejects(d.consume({}, stale), /Perception frame stale/);
+  assert.equal(d.temporalResets, 0, "stale input cannot restart the controller");
+  await d.consume({}, d.capture());
+  assert.equal(d.temporalResets, 1); assert.equal(d.error, null); assert.equal(d.frames, 2);
+  sim.time += 0.05; // the accepted trajectory starts at zero speed at its capture time.
+  d.update(0.02); assert.notEqual(d.state, "fault"); assert(sim.pedals.throttle > 0);
+});
+
+test("fault status distinguishes stale data, CAN history and service failure", () => {
+  assert.match(drivingFaultMessage("Perception frame stale"), /感知数据超时/);
+  assert.match(drivingFaultMessage("CAN odometry history does not cover the perception interval"), /里程计历史不足/);
+  assert.match(drivingFaultMessage("Failed to fetch"), /感知服务异常/);
 });
 function intentDriver() {
   // No road, actors or route exist in this fixture: display needs only own pose.

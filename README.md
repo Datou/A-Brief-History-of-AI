@@ -64,6 +64,40 @@ git submodule update --init _audit/jev
 运行步骤见 `_audit/jev/README.md` 和 `capstone/bev-poc/README.md`。训练数据、依赖和本地产物不在 Git 中。
 `minimind` 是独立的可选课程子项目，可按需运行 `git submodule update --init minimind` 获取上游版本。
 
+### 自动驾驶项目
+
+当前运行所需的 BEV 融合权重 `capstone/bev-poc/model/fusion-v5.pt`、灯色权重
+`light_head_kenney.pt`，以及模拟器内的 `public/models/driving-v1`、`public/models/road-sign-v1`
+已提交。3D 素材及许可证也在模拟器仓库中。运行这些模型无需重新训练；训练数据和中间产物未上传。
+
+准备 Node.js/npm，以及装有 PyTorch、NumPy、Pillow 的 Python 环境。交互运行应使用 CUDA 版
+PyTorch 和支持 CUDA 的 NVIDIA GPU；当前本机验证环境使用 Python 3.12。两个终端都从主项目根目录开始。
+
+终端一，启动相机/LiDAR 融合推理服务（PowerShell）：
+
+```powershell
+cd capstone/bev-poc
+$env:BEV_CKPT = 'model/fusion-v5.pt'
+$env:LIGHT_CKPT = 'model/light_head_kenney.pt'
+$env:BEV_PORT = '8765'
+$env:BEV_ALLOWED_ORIGINS = 'http://127.0.0.1:5174,http://localhost:5174'
+python bev-serve.py
+```
+
+终端二，启动模拟器：
+
+```powershell
+cd _audit/jev
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
+```
+
+打开 `http://127.0.0.1:5174/?world=city&seed=42&assets=kenney`。服务与浏览器应在朋友自己的电脑上运行；
+GitHub 链接提供源码和权重，未部署在线模拟器。持续负载下的感知延迟仍有局限，见模拟器的
+`docs/local-autonomy.md`。
+
+### 课程网站
+
 在项目根目录启动静态服务器：
 
 ```powershell

@@ -9,8 +9,7 @@ import { steeringForCurvature } from "../../../_audit/jev/src/planning.js";
 import { egoToWorld, worldToEgo } from "./frames.js";
 import { TRAJ_DT_S } from "./action.js";
 import { PEDAL_BRAKE_MPS2, ENGINE_BRAKE_MPS2, rollingResistance, maximumBrakeDeceleration } from "../../../_audit/jev/src/braking.js";
-
-const THROTTLE_ACCEL_MPS2 = 5;     // pedalPhysics: acceleration = throttle * 5
+import { THROTTLE_ACCEL_MPS2, maximumAcceleration } from "../../../_audit/jev/src/acceleration.js";
 const MIN_THROTTLE = 0.01;
 
 /** Steering-stick position that makes pedalPhysics settle at normalised wheel angle `wheel`. */
@@ -28,7 +27,7 @@ export function stickForWheel(wheel, speed) {
 /**
  * Throttle/brake for a desired longitudinal acceleration at speed v (no reverse).
  * Exact except in the dead band between coasting (-(res + 0.32)) and the smallest throttle
- * (0.05 - res): pedalPhysics cannot produce those values, so the car coasts and the PI loop dithers.
+ * (MIN_THROTTLE * THROTTLE_ACCEL_MPS2 - res): the PI loop dithers across this dead band.
  */
 export function pedalsForAccel(accel, v) {
   const res = rollingResistance(Math.abs(v));
@@ -123,7 +122,7 @@ export class TrajectoryController {
     }
     const err = vRef - speed;
     const unclamped = aFF + this.kp * err + this.ki * this.integral;
-    const accel = Math.max(-maximumBrakeDeceleration(speed), Math.min(3, unclamped));
+    const accel = Math.max(-maximumBrakeDeceleration(speed), Math.min(maximumAcceleration(speed), unclamped));
     if (accel === unclamped) this.integral = Math.max(-3, Math.min(3, this.integral + err * dt));   // anti-windup
     const { throttle, brake } = pedalsForAccel(accel, speed);
     return { throttle, brake, steer, vRef, kappa, mode };

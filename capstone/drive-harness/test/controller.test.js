@@ -7,8 +7,19 @@ import { validateAction } from "../src/action.js";
 import { worldToEgo } from "../src/frames.js";
 import { straightAction } from "./helpers.js";
 import { BRAKE_REFERENCE_SPEED_MPS, BRAKE_REFERENCE_DISTANCE_M, maximumBrakeDeceleration, maximumBrakingDistance, visibilitySpeedLimit } from "../../../_audit/jev/src/braking.js";
+import { ACCEL_REFERENCE_SPEED_MPS, ACCEL_REFERENCE_TIME_S } from "../../../_audit/jev/src/acceleration.js";
 
 const car = (speed = 0) => ({ x: 0, z: 0, heading: 0, speed, steering: 0, steeringProgress: 0, width: 1.9, depth: 4.75 });
+
+test("full throttle reaches 100km/h from rest in four seconds", () => {
+  const c = car(), dt = 1 / 240;
+  let time = 0, previous = 0;
+  while (c.speed < ACCEL_REFERENCE_SPEED_MPS && time < 8) {
+    previous = c.speed; pedalPhysics(c, 0, 1, 0, dt); time += dt;
+  }
+  const reached = time - dt + (ACCEL_REFERENCE_SPEED_MPS - previous) / (c.speed - previous) * dt;
+  assert(Math.abs(reached - ACCEL_REFERENCE_TIME_S) < 0.03, `0-100 time ${reached}s`);
+});
 
 test("stickForWheel inverts pedalPhysics' stick shaping and speed limit", () => {
   for (const v of [0, 2, 5, 9, 14]) {
