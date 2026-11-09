@@ -2,7 +2,8 @@
 
 The car drives the JevPilot simulator (`_audit/jev/src/simulation.js`) from its **own model BEV plus declared
 navigation priors**, without ground-truth traffic or signal state. Every episode is logged and replays
-bit-exactly on the engine that recorded it. Nothing outside this folder was modified.
+bit-exactly on the engine that recorded it. The Kenney light integration also updates the shared crop/capture
+code in `_audit/jev` and the light training/serving tools in `capstone/bev-poc`.
 
 There are two perception paths. Only the first is the online route ("不要纯雷达模型，直接走前融合路线"):
 
@@ -28,11 +29,13 @@ Both paths share the `DriveEnv`, policy, controller and metrics code; only the s
 
 ## Run
 
-**1. Start bev-serve with the fusion checkpoint.** Allow the page origin(s) the harness uses, and check that nothing
+**1. Start bev-serve with the fusion and accepted Kenney light checkpoints.** The defaults for the light model
+are now `model/light_head_kenney.pt`; the legacy `light_head.pt` failed the new-asset acceptance check.
+Allow the page origin(s) the harness uses, and check that nothing
 else is already listening on the port: on Windows two servers can bind the same port silently.
 
 ```bash
-cd D:/brilliant/capstone/bev-poc && BEV_CKPT=model/fusion-v5.pt BEV_PORT=8765 BEV_ALLOWED_ORIGINS=http://localhost:5196,http://localhost:5197,http://localhost:5198,http://localhost:5199 /c/Users/doggi/AppData/Local/Programs/Python/Python312/python.exe bev-serve.py
+cd D:/brilliant/capstone/bev-poc && BEV_CKPT=model/fusion-v5.pt LIGHT_CKPT=model/light_head_kenney.pt BEV_PORT=8765 BEV_ALLOWED_ORIGINS=http://localhost:5196,http://localhost:5197,http://localhost:5198,http://localhost:5199 /c/Users/doggi/AppData/Local/Programs/Python/Python312/python.exe bev-serve.py
 ```
 
 (The default `python` here has no torch.) Before starting Chrome, `run-fusion.js` checks from Node that the
@@ -56,7 +59,9 @@ cd D:/brilliant/capstone/drive-harness && node run-fusion.js --seeds 1-6 --type 
 ```
 
 Options: `--shadows online|frozen` (see Finding 3), `--max-time S`, `--no-route-hint`, `--allow-lidar-only` (GPU
-LiDAR with a LiDAR-only checkpoint, A/B only), `--chrome PATH`.
+LiDAR with a LiDAR-only checkpoint, A/B only), `--chrome PATH`, `--no-lights` (perception A/B: signals become
+unknown and the policy keeps stopping; it does not restore the old timeout-based signal policy).
+`node test-lights-browser.js http://127.0.0.1:8765` checks red/amber/green using real rendered pixels at a stop line.
 
 **4. Replay / re-score.** `replay.js` re-simulates saved logs with no sensors, checks the state hash at every tick
 (exit code 1 on mismatch) and prints the table with the current metrics code. Fusion logs were recorded in
@@ -87,16 +92,24 @@ BEV_ALLOW_LIDAR_ONLY=1`, then run `node run.js --seeds 1-6 --type town --bev-url
 
 ## Observation (the only downlink, `buildObservation()`)
 
-`protocol_version, tick, sim_time_s, ego{speed_mps, accel_mps2, steering, footprint_m}, nav{…}, sensors{lidar_bev}, history[10]`.
+`protocol_version, tick, sim_time_s, ego{speed_mps, accel_mps2, steering, footprint_m}, nav{…}, sensors{lidar_bev, traffic_light}, history[10]`.
 Heading is deliberately absent (whitelist §3.1). `sensors.lidar_bev` = `{source, grid, classes, semantic, occupancy,
 seq, scan_time_s, age_s}`, or `null` before the first frame. The field name is historical: in the fusion path it
 holds the fusion BEV, and `source` says which (`bev-serve:<ckpt>:front-fusion|lidar-only[label]`).
+
+`sensors.traffic_light` is null before the first frame, then
+`{source, target_key, color, confidence, seq, scan_time_s, age_s}`. Color is a **model prediction** from RGB
+head crops of the very same FusionCamera render used for the fusion JPEG, sent to `/light` as 32×32 RGB.
+Static `signalPrior()` geometry selects the ROI and binds it to the current approach; no signal phase or colour
+is read by the scanner, perception client or policy. Shared `light-crops.js` performs the same projection,
+display conversion input, resampling and label-independent three-slot visibility gate as `light-capture.html`.
 
 `nav` holds the spec fields plus three **declared map-prior extensions** (MAP-PRIOR-SPEC §3 red line 3: explicit and
 switchable). They are tagged in `nav.src`:
 
 - `next_control`: the static control type of the next junction (`signal` / `stop` / `roundabout`). This is never a
   signal colour.
+- `next_control_key`: a static junction/approach identity, binding a light prediction to the control it governs.
 - `route_ego`: the next ≤4 route **nodes** (junction centres) in the ego frame. `--no-route-hint` removes it.
   The policy then uses the standard maneuver command/distance and wheel/speed odometry to keep a single
   commanded turn anchored through the junction. It retains generic road-width, right-angle-turn and stop-line
@@ -120,10 +133,15 @@ re-phases every signal and checks that the observation is unchanged (`test/obser
   sight distance (always able to stop before the BEV edge); destination stop; stop when the BEV is missing or older
   than 0.5 s; straight-line ego-motion compensation by `v · age_s`. Braking is planned at 3 m/s² toward one exact
   stop station.
-- **Junctions**: the policy does not read signal colour (BEV has no colour class, and the camera-based `/light`
-  classifier is not wired in), so every stop- and signal-controlled junction is treated as an all-way stop. The car
-  stops with its front bumper 1 m before the line, dwells ≥ 1 s, and goes once the junction zone (±22 m) has looked
-  static in consecutive BEV frames for 1.5 s (moving cross traffic → wait), or after 15 s.
+- **Signals**: red, amber, missing/occluded, low-confidence, wrong-approach or stale (>0.3 s) light observations
+  plan a stop with the front bumper 1 m before the line. Green requires confidence ≥ **0.985** from every visible
+  head on the approach and two distinct fresh frames. The conservative entry policy first parks at the line and
+  observes a red/amber→green transition; a first-seen green of unknown duration cannot release it. Starting entry
+  is limited to the first 2 s after that observed transition, so a blocked car waits for the next cycle.
+  There is no timeout-based release. After entering on an
+  accepted green the car clears the junction, even if the light subsequently leaves the camera view.
+- **Stop signs**: dwell ≥1 s, then proceed after the junction zone (±22 m) has appeared static for 1.5 s, or after
+  15 s. Occupancy along the planned path continues to constrain both kinds of junction.
 - **Unsupported (the car stops and the episode ends `stuck`)**: roundabouts, U-turns. Highway worlds are rejected
   by `DriveEnv.reset()`.
 
@@ -155,7 +173,39 @@ decision and BEV 10 Hz, latency 1 tick, route hint on). Logs are in `out/` (git-
 are re-scored with metrics v2 using `replay.js`; all 16 fusion/frozen-shadow logs replay bit-exactly in Chrome.
 The LiDAR-only table is explicitly retained as a historical metrics-v1 snapshot.
 
-### Front fusion — `fusion-v5.pt`, GPU LiDAR + same-tick camera, `--shadows online` (the default)
+### Current front fusion + accepted Kenney light classifier
+
+The light dataset was re-captured with current Kenney geometry, online shadows and the exact FusionCamera /
+shared light-head crop pipeline used in the closed loop. Train/validation/test seeds are disjoint:
+3456 / 384 / 768 crops. Legacy `light_head.pt` scored **73.57%** on the new test set, so it was preserved and a
+separate **`light_head_kenney.pt`** was trained. The new checkpoint scores **99.74% (766/768)**, with **0 red/amber
+predicted green**, both offline and through the actual `/light` endpoint. Excluding exact RGB duplicates shared
+with train/validation leaves 283 test crops: **99.65% (282/283)**, also 0 unsafe green predictions.
+Acceptance, confidence calibration, duplicate audit, coverage limits and reproduction:
+[`lights-kenney-2026-11-02/README.md`](../bev-poc/data/lights-kenney-2026-11-02/README.md).
+
+Town seeds 1–6: **5 routes complete; 0 red entries, 0 amber entries, 0 crashes, 0 off-road and 0 speeding**.
+The completed routes cover 8 signal junctions. Town 1 remains blocked by the pre-existing Coach STOP deadlock.
+All **6 saved logs replay exactly in Chrome**. 78 Node tests, 9 browser rig checks and 6 real-model three-phase /
+static-frame-schema checks pass. Logs: `out/2026-11-02-lights-kenney-conservative/town-1-3/` and `town-4-6/`.
+
+| seed | done | t s | progress m (%) | reroutes | crash | red any/off-route | amber | sim viol | speeding s | offroad s | route offset mean/max m | min TTC s | near miss | \|a\| max/p95 | jerk max/p95 | a_lat max | invalid/expired | BEV lane gate | replay |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | stuck (Coach@j2-1) | 59.2 | 111/437 (25%) | 0 | - | 0/0 | 0 | 0 | 0.0 | 0.0 | 0.00/0.00 | 1.49 | 1 | 3.4/2.5 | 39.2/6.4 | 0.0 | 0/0 | 100% | ok (592) |
+| 2 | complete | 214.2 | 670/670 (100%) | 0 | - | 0/0 | 0 | 0 | 0.0 | 0.0 | 0.01/0.28 | 1.40 | 1 | 4.2/2.9 | 37.9/9.4 | 2.3 | 0/0 | 90% | ok (2142) |
+| 3 | complete | 70.5 | 371/372 (100%) | 0 | - | 0/0 | 0 | 0 | 0.0 | 0.0 | 0.01/0.29 | 1.82 | 0 | 3.2/3.0 | 27.2/7.2 | 2.4 | 0/0 | 84% | ok (705) |
+| 4 | complete | 108.1 | 435/435 (100%) | 0 | - | 0/0 | 0 | 0 | 0.0 | 0.0 | 0.03/0.40 | 1.43 | 3 | 7.8/3.0 | 65.1/11.7 | 2.5 | 0/0 | 59% | ok (1081) |
+| 5 | complete | 101.1 | 496/496 (100%) | 0 | - | 0/0 | 0 | 0 | 0.0 | 0.0 | 0.02/0.31 | 1.42 | 1 | 4.0/3.0 | 28.0/10.0 | 2.3 | 0/0 | 67% | ok (1012) |
+| 6 | complete | 176.2 | 609/609 (100%) | 0 | - | 0/0 | 0 | 0 | 0.0 | 0.0 | 0.01/0.29 | 1.40 | 2 | 8.0/3.0 | 58.4/8.1 | 2.3 | 0/0 | 86% | ok (1762) |
+
+The conservative policy waits for an observed fresh green after parking, so it also stops at a first-seen green
+whose remaining duration is unknown. Completion times can increase (town 3: 56.3→70.5 s; town 6: 146.7→176.2 s).
+Hard braking remains visible in the comfort columns (town 4: 7.8 m/s²; town 6: 8.0 m/s²). These are still a
+trained perception model plus a rule-based driver/controller; no driving-policy network was trained.
+The initial light integration's premature-green attempt is preserved under `out/2026-11-02-lights-kenney/`;
+the acceptance table uses the corrected conservative policy above.
+
+### Historical front fusion — before light integration, `fusion-v5.pt`, online shadows
 
 Logs: `out/2026-11-02-fusion/`; table: `node replay.js --browser out/2026-11-02-fusion/town-*.log.json`.
 Chrome 156 on the RTX 4090 (ANGLE D3D11).
@@ -201,7 +251,7 @@ How to read it:
 - **Wall clock**: 1.0–1.6× sim time per episode with 2–3 Chrome instances sharing one server. Per frame:
   15–25 ms GPU LiDAR, 30–45 ms camera render+encode, 50–160 ms bev-serve round trip under that load.
 
-### Route nodes off — post-review fusion smoke test
+### Historical route nodes off — before light integration
 
 The repaired `--no-route-hint` mode was run on **town seed 4**, which contains both left and right turns, with
 `fusion-v5.pt`, GPU LiDAR, same-tick camera and online shadows. It completed in **108.3 s**, with **0 crashes,
@@ -215,7 +265,7 @@ Log: `out/review-fixes/no-route-hint/town-4.log.json`; replay with
 `test/policy.test.js` additionally checks command selection, identical static-junction dwell in both modes,
 moving cross traffic, unsupported U-turns and full quiet-world routes with synthetic clear BEV on town seeds 1/4.
 
-### Shadow A/B — the same, but `--shadows frozen` (what `capture-fusion.js` renders)
+### Historical shadow A/B — before light integration, `--shadows frozen`
 
 Logs: `out/2026-11-02-fusion-frozen/`. Phantom brakes at 8 m/s² on town 3, town 4 and city 2 (the shadow of the
 start area slides along in front of the car; Finding 3), plus the town 6 queue. Rows: town seeds 1–6, then city seeds 1–2.
@@ -289,20 +339,20 @@ two (every state hash up to there matches). The rows below are the original run.
 
 ## Not done / limitations
 
-- Signal colour: not read by the policy → red-light runs are expected. The fusion path now has a camera, so wiring
-  the existing `/light` classifier (map-prior ROI + camera crop, as the panel does) is the obvious next step.
+- Light classification has finite acceptance coverage: clean Kenney city/town views, measured lamp sizes of
+  roughly 3.5–8 px, current daylight/camera/asset configuration. Occluded or unobservable heads produce unknown
+  and stop the car. A stopped, permanently unobservable signal can end an episode as `stuck`.
 - No Python `RemoteAgent` bridge; the JS baseline is for development and baselines only (spec §5.2).
 - Perception latency is a fixed 1 tick in sim time. TTC is constant-velocity. Red-light checks cover signals only.
 - The policy has no hysteresis on obstacle distance. With the fusion occupancy edge 1.3–1.7 m short of a stopped
   car's rear, it creeps and stops hard in queues (town 6).
-- The junction state machine resets on "distance to manoeuvre jumped up / control changed". A reroute onto a
-  nearer junction of the same type would inherit the previous `go`. Not observed, but untested.
+- The junction state machine also binds its state to `next_control_key`, so a nearer rerouted junction cannot
+  inherit the old junction's accepted green/go state.
 
 ## Review guide
 
-**What changed**: new folder `capstone/drive-harness/` only (`src/`, `browser/`, `test/`, `run.js`,
-`run-fusion.js`, `replay.js`, `test-browser.js`, README, `.gitignore` for `out/`). No existing file was edited, and
-nothing was committed.
+**What changed**: the harness, shared Kenney light crop/capture code in `_audit/jev`, and light training/evaluation/
+serving tools in `capstone/bev-poc`. The accepted light checkpoint is separate from the preserved legacy model.
 
 **Where to look first**
 
@@ -319,8 +369,8 @@ nothing was committed.
 
 - `--shadows online` refreshes the shadow map every 0.1 s; the app refreshes when ≥ 0.12 s passed or the car moved
   ≥ 0.8 m. Close, not identical.
-- The "junction looks static → go" heuristic is a guess at "our light is green". It enters on red when there is no
-  cross traffic; the metric shows exactly that.
+- Signal release relies on calibrated model confidence, fresh pixels and correct static ROI geometry; unknown
+  does not permit release. Camera/lighting/asset changes need a new acceptance run.
 - `route_ego` is a strong prior in this grid world; whether it is fair for a Sensor Track is a spec decision.
   The repaired `--no-route-hint` mode has the one-seed integration check above; a full matched route-node/camera
   ablation is still needed. Generic junction geometry and vehicle-calibration priors remain in both modes.

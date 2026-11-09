@@ -11,6 +11,7 @@
 // Errors are thrown, not swallowed: a dead or mismatched server is a setup problem and must stop
 // the run rather than silently turning into "stale BEV" episodes.
 import { makeSensors, buildColliders, scanMount, encodeRangeImage, CLASS_NAME } from "../../../_audit/jev/src/sensors.js";
+import { LIGHT_LABELS } from "./light.js";
 
 export const RANGE_IMAGE_SHAPE = [128, 1024];
 
@@ -28,10 +29,12 @@ export function scanLidar(sim, sensors) {
 export class BevHttpPerception {
   /** label: free text recorded in the BEV source tag, e.g. how the server was started
    *  (/health does not report every server flag, so the caller has to state it). */
-  constructor({ url = "http://127.0.0.1:8765", timeoutMs = 15000, label = "" } = {}) {
+  constructor({ url = "http://127.0.0.1:8765", timeoutMs = 15000, label = "", lights = true } = {}) {
     this.url = url.replace(/\/$/, "");
     this.timeoutMs = timeoutMs;
     this.label = label;
+    this.lights = lights;
+    this.lightSource = null;
     this.source = null;
     this.fusion = false;     // true: the checkpoint has a camera branch; every frame needs a JPEG
     this.camera = null;      // the checkpoint's camera meta from /health (fov, w, h, eye*, lookAhead)
@@ -50,6 +53,13 @@ export class BevHttpPerception {
     this.fusion = !!health.has_camera;
     this.camera = health.camera || null;
     if (this.fusion && !this.camera) throw new Error("bev-serve reports a camera branch but no camera meta in /health");
+    if (this.fusion && this.lights) {
+      if (JSON.stringify(health.light?.labels) !== JSON.stringify(LIGHT_LABELS))
+        throw new Error("front-fusion requires a /light classifier with labels red,amber,green (or explicitly disable lights for an A/B)");
+      if (health.light.crop !== 32 || health.light.asset_mode !== "kenney")
+        throw new Error("front-fusion requires the accepted 32x32 Kenney light-head checkpoint; legacy lights need a new acceptance run");
+      this.lightSource = `bev-serve:${health.light.ckpt}:camera-light-head`;
+    }
     this.source = `bev-serve:${health.ckpt}:${this.fusion ? "front-fusion" : "lidar-only"}${this.label ? `[${this.label}]` : ""}`;
     return health;
   }
@@ -65,10 +75,47 @@ export class BevHttpPerception {
     let url = `${this.url}/bev2?pas=0`;
     if (Number.isFinite(frame.t_ms) && Number.isFinite(frame.ct_ms)) url += `&t=${frame.t_ms}&ct=${frame.ct_ms}`;
     const body = frame.jpeg?.length ? new Blob([frame.range, frame.jpeg]) : frame.range;
-    const res = await fetch(url, { method: "POST", body, signal: AbortSignal.timeout(this.timeoutMs) });
-    if (!res.ok) throw new Error(`bev-serve /bev2 HTTP ${res.status}: ${await res.text()}`);
-    const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.length !== 2 * 65536) throw new Error(`bev-serve /bev2 returned ${buf.length} bytes, expected 131072`);
-    return { semantic: buf.slice(0, 65536), occupancy: buf.slice(65536) };
+    // Both heads consume this same captured frame and are independent. Starting
+    // the light request now avoids adding its round trip after BEV completion.
+    const [buf, light] = await Promise.all([
+      (async () => {
+        const res = await fetch(url, { method: "POST", body, signal: AbortSignal.timeout(this.timeoutMs) });
+        if (!res.ok) throw new Error(`bev-serve /bev2 HTTP ${res.status}: ${await res.text()}`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.length !== 2 * 65536) throw new Error(`bev-serve /bev2 returned ${bytes.length} bytes, expected 131072`);
+        return bytes;
+      })(),
+      this.fusion && this.lights ? this.perceiveLight(frame.light) : null,
+    ]);
+    return { semantic: buf.slice(0, 65536), occupancy: buf.slice(65536), light };
+  }
+
+  async perceiveLight(frame) {
+    const unknown = { source: this.lightSource, target_key: frame?.target_key ?? null, color: "unknown", confidence: 0 };
+    if (!frame?.count) return unknown;  // ROI absent/occluded/out of frame -> stop, never reuse an old green.
+    if (!frame.target_key || !Number.isInteger(frame.count) || frame.count < 1 || frame.count > 3
+      || !(frame.rgb instanceof Uint8Array) || frame.rgb.length !== frame.count * 32 * 32 * 3)
+      throw new Error("bad light-head frame");
+    const res = await fetch(`${this.url}/light?n=${frame.count}`, { method: "POST", body: frame.rgb,
+      signal: AbortSignal.timeout(this.timeoutMs) });
+    if (!res.ok) throw new Error(`bev-serve /light HTTP ${res.status}: ${await res.text()}`);
+    const bytes = await res.arrayBuffer();
+    if (bytes.byteLength !== frame.count * 3 * 4) throw new Error("bad /light probability response size");
+    const rows = [], view = new DataView(bytes);
+    for (let i = 0; i < frame.count; i++) {
+      const p = [0, 1, 2].map((k) => view.getFloat32((i * 3 + k) * 4, true));
+      if (!p.every((x) => Number.isFinite(x) && x >= 0 && x <= 1) || Math.abs(p.reduce((a, b) => a + b, 0) - 1) > 1e-3)
+        throw new Error("invalid /light probabilities");
+      rows.push(p);
+    }
+    // Preserve the sensed colour/confidence. The planner, not perception/UI,
+    // applies the stricter green-release threshold and fresh-frame confirmation.
+    // Any red/amber head still prevents an all-green result on this approach.
+    for (const k of [0, 1]) {
+      const votes = rows.filter((p) => p.indexOf(Math.max(...p)) === k);
+      if (votes.length) return { ...unknown, color: LIGHT_LABELS[k], confidence: Math.max(...votes.map((p) => p[k])) };
+    }
+    const confidence = Math.min(...rows.map((p) => p[2]));
+    return { ...unknown, color: "green", confidence };
   }
 }

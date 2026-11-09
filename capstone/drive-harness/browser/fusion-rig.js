@@ -20,6 +20,8 @@
 import { DriveScene } from "../../../_audit/jev/src/scene.js";
 import { GpuLidar } from "../../../_audit/jev/src/gpu-lidar.js";
 import { FusionCamera } from "../../../_audit/jev/src/fusion-camera.js";
+import { signalPrior, signalKey } from "../../../_audit/jev/src/map-prior.js";
+import { LightCropper } from "../../../_audit/jev/src/light-crops.js";
 
 export const GPU_LIDAR_OPTIONS = { faceSize: 512, samples: 1 };
 // capture-fusion.js treats fewer echoes than this as "the cube depth map was not drawn".
@@ -27,10 +29,11 @@ export const MIN_RANGE_HITS = 2000;
 
 export class FusionRig {
   /** cameraMeta: /health "camera" of a fusion checkpoint (null -> FusionCamera defaults). */
-  constructor(cameraMeta, { shadows = "online" } = {}) {
+  constructor(cameraMeta, { shadows = "online", lights = true } = {}) {
     if (!["online", "frozen"].includes(shadows)) throw new Error(`FusionRig shadows must be "online" or "frozen", got ${shadows}`);
     this.cameraMeta = cameraMeta;
     this.shadows = shadows;
+    this.lights = lights;
     this.sim = null;
     this.stats = { frames: 0, renderSyncMs: 0, lidarMs: 0, cameraMs: 0, minHits: Infinity, jpegBytes: 0 };
   }
@@ -44,6 +47,7 @@ export class FusionRig {
         if (Number.isFinite(v) && k in this.camera.meta && this.camera.meta[k] !== +v)
           throw new Error(`FusionCamera ${k}=${this.camera.meta[k]} != checkpoint camera ${k}=${v}`);
     const { w, h } = this.camera.meta;
+    this.lightCropper = this.lights ? new LightCropper(w, h) : null;
     // A fresh canvas per scene: dispose() forces context loss, and a lost canvas stays black.
     const canvas = document.createElement("canvas");
     canvas.width = w; canvas.height = h;
@@ -85,7 +89,19 @@ export class FusionRig {
     this.stats.frames++;
     this.stats.jpegBytes += jpeg.length;
     const tMs = Math.round(sim.time * 1000);   // sim clock: both sensors sampled at this instant
-    return { range, jpeg, t_ms: tMs, ct_ms: tMs };
+    let light = null;
+    if (this.lightCropper) {
+      // Only static route/ROI geometry is read here. No signal phase/state enters the frame.
+      const crossing = sim.crossingFor(v);
+      const target = crossing && sim.world.byId[crossing.nodeId].control === "signal"
+        ? signalKey(crossing.nodeId, crossing.approach) : null;
+      const candidates = target ? signalPrior(sim.world, pose).filter((sig) => signalKey(sig.nodeId, sig.approach) === target) : [];
+      const crops = this.lightCropper.extract(this.camera.buf, this.camera.cam, candidates).slice(0, 3);
+      const rgb = new Uint8Array(crops.length * 32 * 32 * 3);
+      crops.forEach((crop, i) => rgb.set(crop.rgb, i * 32 * 32 * 3));
+      light = { target_key: target, rgb, count: crops.length };
+    }
+    return { range, jpeg, light, t_ms: tMs, ct_ms: tMs };
   }
 
   dispose() {

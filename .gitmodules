@@ -1,0 +1,6 @@
+[submodule "_audit/jev"]
+	path = _audit/jev
+	url = https://github.com/Datou/brilliant-simulator.git
+[submodule "minimind"]
+	path = minimind
+	url = https://github.com/jingyaogong/minimind.git

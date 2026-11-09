@@ -1,5 +1,11 @@
 # Small driving policy, first learned candidate
 
+Runtime update: the interactive simulator now defaults to an experimental **constrained hybrid**
+using these weights, a sensor/nav reference corridor and explicit stop constraints. It is not the raw
+student evaluated below, nor a claim that its failed neural-only evaluation has passed. See
+[`local-autonomy.md`](../../../_audit/jev/docs/local-autonomy.md). `constrained.js` bounds learned lateral
+corrections and cruise-speed changes; `lidar-ground.js` confirms only directly measured flat ground.
+
 This is the next step from trained perception + a rule driver to a self-trained driving network.
 It is independent of the removed external decision API and does not require an API key or a vision-language model.
 It is an experimental behavior-cloning candidate, not an accepted replacement for the closed-loop baseline.
@@ -57,7 +63,7 @@ and selects epochs using validation only. Test is measured after model selection
 training-seed reuse in evaluation. No random frame split from one trajectory is called held-out validation.
 The standalone browser host disables HMR during collection so an editor save cannot reload the data page.
 
-The model stays `acceptedForDeployment=false`. A first small dataset is expected to leave gaps; successful
+The raw model stays `acceptedForDeployment=false`. A first small dataset is expected to leave gaps; successful
 loading, low imitation error or fast CPU inference alone do not justify enabling autonomous control in
 the public simulator. More driving scenarios, recovery demonstrations, temporal state and closed-loop
 regressions are required. Current baseline support still excludes roundabouts/U-turns/highways.

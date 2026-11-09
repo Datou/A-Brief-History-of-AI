@@ -1,4 +1,4 @@
-# train-light.py — 红绿灯灯色裁剪分类器（4 类：red / amber / green / off）
+# train-light.py — 灯头RGB裁剪分类器（当前3类：red / amber / green；兼容旧off数据）
 #
 # 数据集来自 _audit/jev/light-capture.html：在**有信号灯路口的进口道**上采样位姿与相位，
 # 按精确投影裁出 24x24 的灯位窗口。标签是解析真值 signalState(node, t, approach).color ——
@@ -10,26 +10,41 @@
 #
 # 同时报一个**手工 hue 阈值基线**：这个任务的信号本身就是颜色，如果 CNN 打不过一个阈值，
 # 那就直说 —— 不要用一个复杂模型掩盖"任务本来就简单"或"任务根本没学会"。
-import json, os, sys, time
+import argparse, hashlib, json, os, sys, time
 import numpy as np
 import torch, torch.nn as nn, torch.nn.functional as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = os.path.join(HERE, os.environ.get("LIGHT_DIR", "data/lights_head"))   # v2 = 灯头裁剪
-OUT = os.path.join(HERE, "model")
-os.makedirs(OUT, exist_ok=True)
+ap = argparse.ArgumentParser()
+ap.add_argument("--data", default=os.environ.get("LIGHT_DIR", "data/lights_head"))
+ap.add_argument("--train-seeds", default="9001,9002")
+ap.add_argument("--test-seeds", default="9003-9006", help="development/validation seeds; final acceptance is eval-light.py on a separate split")
+ap.add_argument("--out", default="model/light_head.pt")
+ap.add_argument("--epochs", type=int, default=int(os.environ.get("LIGHT_EPOCHS", "12")))
+ap.add_argument("--seed", type=int, default=20261102)
+args = ap.parse_args()
+D = os.path.join(HERE, args.data)
+OUT = os.path.join(HERE, args.out)
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+np.random.seed(args.seed); torch.manual_seed(args.seed)
+torch.set_num_threads(4)
+def seed_list(text):
+    if "-" in text:
+        first, last = map(int, text.split("-")); return list(range(first, last + 1))
+    return [int(x) for x in text.split(",")]
 sys.path.insert(0, HERE)
 # 网络结构与类别表的**唯一真源**在 light_common.py（服务端 import 同一份）——
 # 训练脚本自己再写一遍就是分叉，而分叉的后果是"训练照跑、上线全错"。
 from light_common import LightNet as Net
 # 类别表由**数据本身**决定（按固定顺序），不再写死：v1 是 4 类（含 off）、v2 是 3 类。
 _CANON = ["red", "amber", "green", "off"]
-LAB = sorted({f["label"] for f in json.load(open(os.path.join(HERE, os.environ.get("LIGHT_DIR", "data/lights_head"), "index.json")))["frames"]},
+LAB = sorted({f["label"] for f in json.load(open(os.path.join(D, "index.json")))["frames"]},
              key=_CANON.index)
 if not LAB: raise SystemExit("数据集是空的")
-TRAIN_SEEDS = [9001, 9002]
-TEST_SEEDS = [9003, 9004, 9005, 9006]
-EPOCHS = int(os.environ.get("LIGHT_EPOCHS", "12"))
+TRAIN_SEEDS = seed_list(args.train_seeds)
+TEST_SEEDS = seed_list(args.test_seeds)
+if set(TRAIN_SEEDS) & set(TEST_SEEDS): raise SystemExit("train/validation seeds overlap")
+EPOCHS = args.epochs
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
 idx = json.load(open(os.path.join(D, "index.json")))
@@ -40,6 +55,7 @@ seed = np.array([f["seed"] for f in frames])
 # v1 存的是 diam（灯位直径），v2 存的是 lampPx（同一含义）；两个数据集都能跑。
 diam = np.array([f.get("diam", f.get("lampPx", 0)) for f in frames], dtype=np.float32)
 tr = np.isin(seed, TRAIN_SEEDS); te = np.isin(seed, TEST_SEEDS)
+if not tr.any() or not te.any(): raise SystemExit("empty train/validation split")
 print(f"数据 {N} 张 (crop {CROP}) | 训练 {tr.sum()} | 测试 {te.sum()} | 设备 {DEV}")
 
 def to_t(mask):
@@ -122,7 +138,11 @@ for lo, hi, name in [(0, 5, "<5px"), (5, 8, "5-8px"), (8, 12, "8-12px"), (12, 99
 print("按灯位像素直径分档:", json.dumps(by, ensure_ascii=False))
 
 torch.save({"state": net.state_dict(), "labels": LAB, "crop": CROP, "ncls": NC,
-            "model": "light-head-cnn-v2", "params": nparam}, os.path.join(OUT, "light_head.pt"))
+            "model": "light-head-cnn-v2", "params": nparam,
+            "asset_mode": next(iter({f.get("asset_mode", "legacy") for f in frames})) if len({f.get("asset_mode", "legacy") for f in frames}) == 1 else "mixed",
+            "training": {"data": D, "train_seeds": TRAIN_SEEDS, "validation_seeds": TEST_SEEDS,
+                         "epochs": EPOCHS, "seed": args.seed,
+                         "dataset_sha256": hashlib.sha256(open(os.path.join(D, "crops.bin"), "rb").read()).hexdigest()}}, OUT)
 
 flat = np.asarray(X[te]).reshape(-1, 3).astype(np.float32)
 nt = int(te.sum())
@@ -145,5 +165,5 @@ print(f"\n基线（最大饱和度像素的色调阈值）: 准确率 {bacc:.4f}
 json.dump({"data": os.path.basename(D), "labels": LAB, "train_seeds": TRAIN_SEEDS, "test_seeds": TEST_SEEDS,
            "count": int(N), "crop": CROP, "params": nparam, "acc": round(acc, 4), "baseline_acc": round(bacc, 4),
            "cross_red_green": cross, "per_class": per, "by_diam": by, "confusion": conf.tolist()},
-          open(os.path.join(OUT, "light_head.test.json"), "w"), indent=1, ensure_ascii=False)
-print("已保存 model/light_head.pt 与 model/light_head.test.json")
+          open(os.path.splitext(OUT)[0] + ".test.json", "w"), indent=1, ensure_ascii=False)
+print("已保存 " + OUT + " 与对应验证报告")

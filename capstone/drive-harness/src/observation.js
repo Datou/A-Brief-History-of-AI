@@ -9,7 +9,8 @@ import { PROTOCOL_VERSION } from "./action.js";
 export const OBS_KEYS = ["protocol_version", "tick", "sim_time_s", "ego", "nav", "sensors", "history"];
 export const EGO_KEYS = ["speed_mps", "accel_mps2", "steering", "footprint_m"];
 export const NAV_KEYS = ["command", "distance_to_maneuver_m", "remaining_m", "speed_limit_mps",
-  "destination_ego", "next_control", "route_ego", "src"];
+  "destination_ego", "next_control", "next_control_key", "route_ego", "src"];
+export const LIGHT_KEYS = ["source", "target_key", "color", "confidence", "seq", "scan_time_s", "age_s"];
 export const BEV_KEYS = ["source", "grid", "classes", "semantic", "occupancy", "seq", "scan_time_s", "age_s"];
 export const HISTORY_KEYS = ["dt_s", "speed_mps", "accel_mps2", "steering"];
 
@@ -25,6 +26,7 @@ export const BEV_GRID = Object.freeze({
  * @param src.ego     { speed, accel, steering, width, depth }
  * @param src.nav     output of navHint()
  * @param src.bev     null, or { source, classes, semantic, occupancy, seq, scanTime }
+ * @param src.light   null, or model { source, target_key, color, confidence, seq, scanTime }
  * @param src.history [{ dt, speed, accel, steering }] oldest first
  */
 export function buildObservation(src) {
@@ -35,6 +37,7 @@ export function buildObservation(src) {
     speed_limit_mps: src.nav.speed_limit_mps,
     destination_ego: [src.nav.destination_ego[0], src.nav.destination_ego[1]],
     next_control: src.nav.next_control,
+    next_control_key: src.nav.next_control_key,
     src: src.nav.src,
   };
   if (src.nav.route_ego) nav.route_ego = src.nav.route_ego.map(([r, a]) => [r, a]);
@@ -61,7 +64,11 @@ export function buildObservation(src) {
       footprint_m: [src.ego.width, src.ego.depth],
     },
     nav,
-    sensors: { lidar_bev: bev },
+    sensors: { lidar_bev: bev, traffic_light: src.light ? {
+      source: src.light.source, target_key: src.light.target_key,
+      color: src.light.color, confidence: src.light.confidence,
+      seq: src.light.seq, scan_time_s: src.light.scanTime, age_s: src.simTime - src.light.scanTime,
+    } : null },
     history: src.history.map((h) => ({ dt_s: h.dt, speed_mps: h.speed, accel_mps2: h.accel, steering: h.steering })),
   };
 }

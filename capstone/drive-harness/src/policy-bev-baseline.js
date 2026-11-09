@@ -1,32 +1,38 @@
 // policy-bev-baseline.js — rule-based baseline that consumes ONLY the observation (spec §5.2 Agent).
 //
 // Inputs it uses: ego speed / footprint, nav (route nodes, stop-line distance, speed limit,
-// remaining distance, static junction control type), and the LiDAR BEV (occupancy + lane classes).
+// remaining distance, static junction control identity), model BEV (occupancy + lane classes), and
+// a fresh camera-classified traffic_light observation bound to that control.
 // It does not import the simulator. What each input is used for:
 //   lateral       path rebuilt from nav.route_ego + right-hand-traffic prior (lane centre 3 m right
 //                 of the road centreline, junction arcs 11 m from the centre — mirrors makeRoute);
 //                 shifted by a BEV lane-line correction only when the lane fit passes a gate.
 //   longitudinal  speed limit; lateral-accel cap from path curvature; stop for BEV-occupied
-//                 cells in a corridor along the path; stop-and-wait at stop/signal junctions
-//                 (signal colour is not included in the BEV), proceeding once the
-//                 junction area has looked static in the BEV for a while; stop at destination;
+//                 cells in a corridor along the path; signals require two fresh, confident
+//                 green observations; stop signs use dwell + BEV motion. Stop at destination;
 //                 stop when the BEV is missing or stale.
 import { PROTOCOL_VERSION, TRAJ_DT_S, TRAJ_MAX_POINTS, AHEAD_EPS_M } from "./action.js";
 import { bevIndex } from "./frames.js";
+import { LIGHT_GREEN_CONFIDENCE } from "./light.js";
 // Vehicle calibration only: measured wheel steering -> curvature, no planner or sim state.
 import { steeringCurvature } from "../../../_audit/jev/src/planning.js";
+import { ROUNDABOUT, roundaboutPath } from "../../../_audit/jev/src/roundabout.js";
+import { visibilitySpeedLimit } from "../../../_audit/jev/src/braking.js";
 
 const P = {
   laneOffset: 3, junctionTrim: 11,      // lane geometry prior (see header)
   stopLineToCentre: 10.5,              // generic junction geometry for the route-node ablation
   dividerOffset: -3, edgeOffset: 2.5,   // expected lane lines relative to the lane centre
-  pathStep: 0.5, pathLength: 45, curvatureWindow: 3,
+  pathStep: 0.5, pathLength: 60, curvatureWindow: 3, // geometric reference covers 3s at the 18m/s city limit
   corridorMargin: 0.35, standoff: 3.0,  // corridor half-width = half vehicle width + margin; gap to obstacle
   accel: 1.5, brake: 3.0, latAccel: 2.0, junctionSpeed: 6,
   stopLineGap: 1.0,                     // front bumper stops this far before the stop line
-  dwellS: 1.0, quietS: 1.5, maxWaitS: 15, moveCells: 6, junctionZone: 22,
+  dwellS: 1.0, quietS: 1.5, moveCells: 6, junctionZone: 22,
   maxBevAge: 0.5,
   laneMinSamples: 6, laneMaxMad: 0.3, laneMaxShift: 1.0, laneSmoothing: 0.3,
+  maxLightAge: 0.3, greenFrames: 2,
+  roundabouts: false,                 // opt-in nominal ring geometry; no world/traffic queries
+  measuredOdometry: false,            // high-rate CAN history, instead of 10 Hz endpoint approximation
 };
 
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
@@ -67,11 +73,21 @@ export function lanePath(nodes, p = P) {
 function commandPlan(nav, p, reference = { point: { x: 0, y: 0 }, direction: { x: 0, y: 1 } }) {
   const u = reference.direction, n = rightOf(u), q = reference.point;
   const foot = add(q, u, -(q.x * u.x + q.y * u.y));
-  const centre = add(add(foot, u, nav.distance_to_maneuver_m + p.stopLineToCentre), n, -p.laneOffset);
+  const ring = p.roundabouts && nav.next_control === "roundabout";
+  const centre = add(add(foot, u, nav.distance_to_maneuver_m + (ring ? ROUNDABOUT.yieldDistance : p.stopLineToCentre)), n, -p.laneOffset);
   const exitDirection = nav.command === "left" ? { x: -u.y, y: u.x }
     : nav.command === "right" ? n
     : nav.command === "uturn" ? { x: -u.x, y: -u.y } : { ...u };
   const span = Math.max(100, nav.distance_to_maneuver_m + p.stopLineToCentre + p.pathLength);
+  if (ring) {
+    // Generic asset-scale geometry prior, not the simulator's actual route or
+    // junction pose. Only the navigation maneuver/distance anchors this template.
+    const exit = nav.command === "left" ? -Math.PI / 2 : nav.command === "right" ? Math.PI / 2 : nav.command === "uturn" ? Math.PI : 0;
+    const curve = roundaboutPath({ x: 0, z: 0 }, 0, exit).map((q) => add(add(centre, n, q.x), u, -q.z));
+    return { raw: [add(curve[0], u, -span), ...curve, add(curve.at(-1), exitDirection, span)],
+      unsupported: null, centre, entry: curve[0], exit: curve.at(-1),
+      entryDirection: { ...u }, exitDirection, turn: true, pending: false };
+  }
   const nodes = [add(centre, u, -span), centre, add(centre, exitDirection, span)];
   const plan = lanePath(nodes.map((q) => [q.x, q.y]), p);
   return { ...plan, centre, entry: plan.raw[1], exit: plan.raw.at(-2),
@@ -138,10 +154,25 @@ export class BevBaselinePolicy {
     let reference;
     if (plan && previous) {
       const dt = Math.max(0, obs.sim_time_s - previous.time);
-      const yaw = 0.5 * (previous.speed * steeringCurvature(previous.steering, previous.speed)
+      let yaw = 0.5 * (previous.speed * steeringCurvature(previous.steering, previous.speed)
         + speed * steeringCurvature(obs.ego.steering, speed)) * dt;
       const distance = 0.5 * (previous.speed + speed) * dt;
-      const dx = Math.sin(yaw / 2) * distance, dy = Math.cos(yaw / 2) * distance;
+      let dx = Math.sin(yaw / 2) * distance, dy = Math.cos(yaw / 2) * distance;
+      if (this.p.measuredOdometry) {
+        let remaining = dt; const steps = [];
+        for (let i = obs.history.length - 1; i >= 0 && remaining > 1e-8; i--) {
+          const row = obs.history[i], duration = Math.min(remaining, row.dt_s);
+          if (duration <= 0) continue;
+          steps.unshift({ ...row, duration }); remaining -= duration;
+        }
+        if (remaining > 1e-6) throw new Error("CAN odometry history does not cover the perception interval");
+        yaw = dx = dy = 0;
+        for (const row of steps) {
+          yaw += row.speed_mps * steeringCurvature(row.steering, row.speed_mps) * row.duration;
+          dx += Math.sin(yaw) * row.speed_mps * row.duration;
+          dy += Math.cos(yaw) * row.speed_mps * row.duration;
+        }
+      }
       const c = Math.cos(yaw), s = Math.sin(yaw);
       const rotate = (q) => ({ x: c * q.x - s * q.y, y: s * q.x + c * q.y });
       const transform = (q) => rotate({ x: q.x - dx, y: q.y - dy });
@@ -218,9 +249,17 @@ export class BevBaselinePolicy {
       const obstacle = this.firstOccupied(path, bev, cell, halfWidth, front);
       debug.obstacle_m = obstacle;
       if (obstacle !== null) stopAt(obstacle - front - p.standoff, "obstacle");
-      // Sight distance: always be able to stop before something just beyond the BEV grid edge.
+      // The grid edge rolls forward with fresh observations. Cap cruising by
+      // measured sight distance + maximum braking, reserving the full sensor
+      // freshness budget and one control-frame interval. Ordinary stops still
+      // use the comfortable p.brake envelope below; never invent free map cells.
       const exit = path.findIndex((q) => cell(q.x, q.y) < 0);
-      if (exit >= 0) stopAt(path[exit].s - front - p.standoff);
+      if (exit >= 0) {
+        const sight = Math.max(0, path[exit].s - front - p.standoff);
+        const speed = visibilitySpeedLimit(sight, p.maxBevAge + TRAJ_DT_S, nav.speed_limit_mps);
+        debug.sight_distance_m = sight; debug.sight_speed_limit_mps = speed;
+        for (let i = 0; i < ceiling.length; i++) ceiling[i] = Math.min(ceiling[i], speed);
+      }
     }
     this.junctionLogic(obs, path, ceiling, stopAt, debug, front, route && route.unsupported, cell);
     stopAt(nav.remaining_m - 0.5, "destination");
@@ -235,6 +274,10 @@ export class BevBaselinePolicy {
       return i + 1 < cap.length ? cap[i] + (cap[i + 1] - cap[i]) * (f - i) : cap[i];
     };
     const stopCap = (s) => Math.sqrt(2 * p.brake * Math.max(0, stop.s - s));
+    // Available cruise ceiling, independent of how far a 3s acceleration
+    // horizon happens to reach. Keep the same one-step braking reserve below.
+    debug.speed_ceiling_mps = Math.max(0, Math.min(cap[0], stopCap(0) - p.brake * TRAJ_DT_S));
+    debug.stop_distance_m = Number.isFinite(stop.s) ? Math.max(0, stop.s) : null;
     const pathAt = (s) => {
       const i = Math.min(path.length - 2, Math.max(0, Math.floor(s / p.pathStep)));
       const t = Math.max(0, Math.min(1, (s - path[i].s) / ((path[i + 1].s - path[i].s) || 1)));
@@ -328,33 +371,83 @@ export class BevBaselinePolicy {
     const p = this.p, nav = obs.nav, t = obs.sim_time_s, bev = obs.sensors.lidar_bev;
     const d = nav.distance_to_maneuver_m, control = nav.next_control;
     const j = this.junction;
-    if (!j || control !== j.control || d > j.lastDistance + 10) {
-      this.junction = { control, lastDistance: d, state: "approach", since: t, quietSince: t, waitStart: null };
+    if (!j || control !== j.control || nav.next_control_key !== j.key || d > j.lastDistance + 10) {
+      this.junction = { control, key: nav.next_control_key, lastDistance: d, state: "approach", since: t,
+        quietSince: t, waitStart: null, greenCount: 0, greenSeq: null, greenLast: false, committed: false,
+      };
       this.prevOcc = null;
     }
     const J = this.junction;
     J.lastDistance = d;
     debug.junction = `${control}:${J.state}`;
     if (control === null) return;
-    if (unsupported || control === "roundabout") {
+    if (unsupported || (control === "roundabout" && !p.roundabouts)) {
       stopAt(d - front - p.stopLineGap, "unsupported-maneuver");
       return;
+    }
+    const lineGap = d - front;   // front bumper to stop line
+    if (control === "roundabout") {
+      // The ring speed applies from the yield station, not to the whole road
+      // just because a distant ring is the next navigation maneuver.
+      for (let i = 0; i < path.length; i++) if (path[i].s >= Math.max(0, lineGap - p.stopLineGap))
+        ceiling[i] = Math.min(ceiling[i], ROUNDABOUT.speed);
+      if (J.state === "go") return;
+      if (obs.ego.speed_mps < 0.2 && lineGap < 3 && J.state === "approach") {
+        J.state = "wait"; J.waitStart = t; J.quietSince = t;
+      }
+      if (J.state === "wait") {
+        if (this.junctionMotion(obs, bev, cell)) J.quietSince = t;
+        if (t - J.waitStart >= p.dwellS && t - J.quietSince >= p.quietS) { J.state = "go"; return; }
+      }
+      stopAt(lineGap - p.stopLineGap, "yield-roundabout");
+      return; // no timeout may override observed circulating traffic
+    }
+    if (control === "signal") {
+      const light = obs.sensors.traffic_light;
+      const fresh = light && Number.isFinite(light.age_s) && light.age_s >= 0 && light.age_s <= p.maxLightAge
+        && typeof nav.next_control_key === "string" && nav.next_control_key.length > 0
+        && light.target_key === nav.next_control_key;
+      const green = fresh && light.color === "green" && light.confidence >= LIGHT_GREEN_CONFIDENCE;
+      if (green) {
+        if (light.seq !== J.greenSeq) { J.greenCount++; J.greenSeq = light.seq; }
+      } else { J.greenCount = 0; J.greenSeq = null; }
+      // Confirm the CURRENT green on this approach. Requiring an observed phase
+      // transition or a two-second start window strands a car that missed that
+      // transition or was temporarily blocked by another vehicle.
+      const allowed = green && J.greenCount >= p.greenFrames;
+      // Once the front bumper entered on an accepted green, clear the junction even when the
+      // signal leaves the camera view or changes behind us. A new approach gets a fresh key/state.
+      if (lineGap <= 0 && J.greenLast) J.committed = true;
+      J.greenLast = allowed;
+      debug.light = light ? { color: light.color, confidence: light.confidence, age_s: light.age_s,
+        target_key: light.target_key, source: light.source } : null;
+      if (J.committed || allowed) {
+        J.state = "go";
+        debug.junction = J.committed ? "signal:committed" : "signal:green";
+        for (let i = 0; i < path.length; i++) if (path[i].s < d + 20) ceiling[i] = Math.min(ceiling[i], p.junctionSpeed);
+      } else {
+        J.state = "wait";
+        const color = fresh && ["red", "amber"].includes(light.color) ? light.color : "unknown";
+        debug.junction = `signal:${color}`;
+        stopAt(lineGap - p.stopLineGap, `signal-${color}`);
+      }
+      return;  // Signals never use the stop-sign quiet-zone/15-second timeout heuristic.
     }
     if (J.state === "go") {
       for (let i = 0; i < path.length; i++) if (path[i].s < d + 20) ceiling[i] = Math.min(ceiling[i], p.junctionSpeed);
       return;
     }
-    // approach / wait at the line (both stop signs and signals: the light colour is not observable)
-    const lineGap = d - front;   // front bumper to stop line
+    // Stop signs: approach / dwell / wait for a quiet junction.
     if (J.state === "approach" && obs.ego.speed_mps < 0.2 && lineGap < 3) {
       J.state = "wait"; J.waitStart = t; J.quietSince = t;
     }
     if (J.state === "wait") {
       if (this.junctionMotion(obs, bev, cell)) J.quietSince = t;
       const waited = t - J.waitStart;
-      if ((waited >= p.dwellS && t - J.quietSince >= p.quietS) || waited >= p.maxWaitS) {
+      // A display countdown never grants right of way or overrides measured motion.
+      if (waited >= p.dwellS && t - J.quietSince >= p.quietS) {
         J.state = "go";
-        debug.junction = `${control}:go${waited >= p.maxWaitS ? "(timeout)" : ""}`;
+        debug.junction = `${control}:go`;
         return;
       }
     }

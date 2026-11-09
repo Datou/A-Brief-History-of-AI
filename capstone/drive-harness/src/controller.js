@@ -8,12 +8,10 @@
 import { steeringForCurvature } from "../../../_audit/jev/src/planning.js";
 import { egoToWorld, worldToEgo } from "./frames.js";
 import { TRAJ_DT_S } from "./action.js";
+import { PEDAL_BRAKE_MPS2, ENGINE_BRAKE_MPS2, rollingResistance, maximumBrakeDeceleration } from "../../../_audit/jev/src/braking.js";
 
 const THROTTLE_ACCEL_MPS2 = 5;     // pedalPhysics: acceleration = throttle * 5
-const BRAKE_DECEL_MPS2 = 11;       // pedalPhysics: braking = brake * 11
-const ENGINE_BRAKE_MPS2 = 0.32;    // pedalPhysics: extra resistance whenever |throttle| < 0.01
 const MIN_THROTTLE = 0.01;
-const rollingResistance = (v) => 0.18 + 0.0017 * v * v;
 
 /** Steering-stick position that makes pedalPhysics settle at normalised wheel angle `wheel`. */
 export function stickForWheel(wheel, speed) {
@@ -36,7 +34,7 @@ export function pedalsForAccel(accel, v) {
   const res = rollingResistance(Math.abs(v));
   const throttle = (accel + res) / THROTTLE_ACCEL_MPS2;
   if (throttle >= MIN_THROTTLE) return { throttle: Math.min(1, throttle), brake: 0 };
-  const brake = (-accel - res - ENGINE_BRAKE_MPS2) / BRAKE_DECEL_MPS2;
+  const brake = (-accel - res - ENGINE_BRAKE_MPS2) / PEDAL_BRAKE_MPS2;
   return { throttle: 0, brake: Math.max(0, Math.min(1, brake)) };
 }
 
@@ -125,7 +123,7 @@ export class TrajectoryController {
     }
     const err = vRef - speed;
     const unclamped = aFF + this.kp * err + this.ki * this.integral;
-    const accel = Math.max(-8, Math.min(3, unclamped));
+    const accel = Math.max(-maximumBrakeDeceleration(speed), Math.min(3, unclamped));
     if (accel === unclamped) this.integral = Math.max(-3, Math.min(3, this.integral + err * dt));   // anti-windup
     const { throttle, brake } = pedalsForAccel(accel, speed);
     return { throttle, brake, steer, vRef, kappa, mode };

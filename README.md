@@ -52,6 +52,18 @@ D:\brilliant
 
 ## 运行方式
 
+从 GitHub 获取项目及固定版本的模拟器代码（需要有这两个私有仓库的访问权限）：
+
+```powershell
+git clone https://github.com/Datou/brilliant.git
+cd brilliant
+git submodule update --init _audit/jev
+```
+
+模拟器依赖本仓库的 `capstone/drive-harness`，应从主项目获取，不能仅单独克隆模拟器。
+运行步骤见 `_audit/jev/README.md` 和 `capstone/bev-poc/README.md`。训练数据、依赖和本地产物不在 Git 中。
+`minimind` 是独立的可选课程子项目，可按需运行 `git submodule update --init minimind` 获取上游版本。
+
 在项目根目录启动静态服务器：
 
 ```powershell

@@ -1,5 +1,11 @@
 # 地图先验规范（Map Prior Spec）—— 地图给 BEV / 感知侧提供什么
 
+> **2026-11-09 路牌显示扩展**：`roadSignPrior()` 只提出当前进口道的静态路牌窗口位置，
+> 不向分类器传入路牌类别。STOP/让行标签来自同拍相机 RGB 的小型分类器；
+> 看过后离开视野的路牌可在同一进口道内保留相机历史，重置或换进口道后清除。
+> 来源在 `stats().roadSigns` 标明，可用 `__sensorPanels.setRoadSignsEnabled(false)` 关闭做消融。
+> 右上角限速明确标为“导航”；STOP 读秒来自本车停车观察状态，不读取信号相位或世界倒计时。
+
 > **2026-11-01 更新**：Kenney 信号灯的静态几何由 `_audit/jev/src/road-kit-specs.js` 提供，
 > 场景渲染、ROI 投影与采集页共用；该接口仍不返回灯色。新环岛及资源验收见 `_audit/jev/docs/kenney-road-kit.md`。
 

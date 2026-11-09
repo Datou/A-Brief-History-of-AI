@@ -1,5 +1,10 @@
 # First learned driving candidate — 2026-11-09
 
+Later runtime update: the main UI now runs the separately named **constrained-neural-v1 hybrid** by
+default. [Its documented constraints and validation](../../../_audit/jev/docs/local-autonomy.md) do not
+change the raw student's failed results below. The manual-only statements below describe that earlier
+checkpoint, not the current UI.
+
 **Decision: not accepted for deployment.** The full observation → trained neural trajectory → CPU JS
 inference → vehicle controller → closed-loop evaluation chain now runs. The candidate fails the first
 driving acceptance checks; the interactive Driving Lab page remains manual. No external decision API is used.

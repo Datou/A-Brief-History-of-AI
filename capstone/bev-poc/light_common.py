@@ -18,9 +18,8 @@ LIGHT_CROP = 32
 
 
 class LightNet(nn.Module):
-    """24x24 RGB -> 4 类。32.6k 参数。
-    实测（4 个没见过的 world，6426 张）：亮灯召回 0.9888、跨色混淆 0、灯头级 441/441。
-    分辨率敏感性：面板 300px 渲染下灯头级仍有 0.9955（见 check-light-scale.py）。"""
+    """32x32 RGB light head -> red/amber/green, 32,451 parameters.
+    Accuracy belongs to a checkpoint + asset distribution; see the corresponding acceptance report."""
 
     def __init__(self, nc=len(LIGHT_LABELS)):
         super().__init__()

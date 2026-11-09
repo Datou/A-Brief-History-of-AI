@@ -154,7 +154,7 @@ def frame_rejection(cam: bytes, q: dict):
 
 # ---- 灯色分类器（可选模块：文件不在就关掉这条能力，绝不让整个服务起不来）----
 # 它是**独立于 BEV 网络**的小模型：/bev2 与类别表完全不受影响，面板按需调 /light。
-LIGHT_CKPT = os.environ.get("LIGHT_CKPT", "model/light_head.pt")   # v2 = 灯头 3 类
+LIGHT_CKPT = os.environ.get("LIGHT_CKPT", "model/light_head_kenney.pt")   # validated Kenney head crops; legacy override remains explicit
 try:
     import light_common as LC
     # 【灯色模型放 CPU，不占 GPU】它是 3.2 万参数 / 32x32 输入的小网，CPU 上 <1ms。
@@ -550,7 +550,8 @@ class H(BaseHTTPRequestHandler):
                     # 前融合：面板按 camera（ckpt 训练时的相机内外参）采同拍相机帧；bev_disabled 非空 = 不推帧
                     "camera": ck.get("camera") if HAS_CAM else None,
                     "bev_disabled": BEV_DISABLED, "max_skew_ms": MAX_SKEW_MS,
-                    "light": ({"ckpt": LIGHT_CKPT, "labels": LIGHT_LABELS, "params": LIGHT_PARAMS}
+                    "light": ({"ckpt": LIGHT_CKPT, "labels": LIGHT_LABELS, "params": LIGHT_PARAMS,
+                               "asset_mode": _light_ck.get("asset_mode", "legacy"), "crop": _light_ck.get("crop", 32)}
                               if HAS_LIGHT else {"err": LIGHT_ERR})}
             self._send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
         elif path.startswith("/latest"):

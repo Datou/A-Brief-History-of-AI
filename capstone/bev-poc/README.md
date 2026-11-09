@@ -1,5 +1,11 @@
 # BEV 渲染台（跑真实仿真，输出图）
 
+**2026-11-02 灯色更新**：Kenney灯头已重新采集、验收及重训。当前服务默认灯色权重为
+`model/light_head_kenney.pt`；旧 `light_head.pt` 在新测试集仅73.57%，保留作历史对照。
+新权重在768张按seed隔离测试裁剪上99.74%，去掉与train/val重复的RGB后283张上99.65%，均无红/黄误放绿。
+数据、阈值选择、局限和复现见 [灯色数据 README](data/lights-kenney-2026-11-02/README.md)；
+闭环接入与路测见 [drive-harness](../drive-harness/README.md)。驾驶动作仍由规则策略和控制器生成。
+
 **这个目录不是示意图生成器。** 它直接在 Node 里跑 **JevPilot 的真实仿真核心**（`src/simulation.js` 不依赖 three.js、不依赖 DOM），然后把真实状态渲染成 BEV / 可观测域 / LiDAR / IPM 六张图。
 
 ```powershell

@@ -7,6 +7,7 @@
 // Spec §3 fields: command, distance_to_maneuver_m, remaining_m, speed_limit_mps, destination_ego.
 // Extensions (declared, MAP-PRIOR-SPEC §3 red line 3: explicit + switchable):
 //   next_control  static control type of the next junction ("signal" | "stop" | "roundabout" | null)
+//   next_control_key  static junction/approach identity; never a phase, colour or live signal state
 //   route_ego     SD-map-level route: the next few route NODES (junction centres) in the ego frame,
 //                 starting with the junction we last left. Omitted when routeHint = false.
 //   src           provenance tag for everything above.
@@ -15,6 +16,7 @@
 import { angle } from "../../../_audit/jev/src/math.js";
 import { routeSpeedLimit } from "../../../_audit/jev/src/planning.js";
 import { worldToEgo } from "./frames.js";
+import { signalKey } from "../../../_audit/jev/src/map-prior.js";
 
 export const ROUTE_HINT_NODES = 4;
 
@@ -40,6 +42,7 @@ export function navHint(sim, { routeHint = true } = {}) {
     speed_limit_mps: Math.min(sim.world.theme.limit, routeSpeedLimit(v, v.s)),
     destination_ego: worldToEgo(v, route.points.at(-1)),
     next_control: crossing ? sim.world.byId[crossing.nodeId].control : null,
+    next_control_key: crossing ? signalKey(crossing.nodeId, crossing.approach) : null,
     src: routeHint ? "map-prior:route-nodes+stop-lines+speed-limit" : "map-prior:stop-lines+speed-limit",
   };
   if (routeHint) {

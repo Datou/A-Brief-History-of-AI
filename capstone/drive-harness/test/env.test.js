@@ -40,6 +40,26 @@ test("BEV from a scan at tick k is delivered at tick k + latency with age_s", as
   assert.equal(perception.calls, 3);
 });
 
+test("light predictions share BEV latency and a missing/new unknown frame clears the old green", async () => {
+  const bev = syntheticBev();
+  let light = { source: "stub-light", target_key: "j2:0", color: "green", confidence: 0.999 };
+  const perception = { source: "stub", classes: bev.classes,
+    async perceive() { return { semantic: bev.semantic, occupancy: bev.occupancy, light }; } };
+  const env = new DriveEnv({ perception, scanner: stubScanner });
+  let { obs } = await env.reset(1, "town");
+  assert.equal(obs.sensors.traffic_light, null);
+  light = { ...light, color: "unknown", confidence: 0 };
+  obs = (await env.step(straightAction(0))).obs;
+  assert.equal(obs.sensors.traffic_light.color, "green", "the reset sample is delivered one tick later");
+  assert.equal(obs.sensors.traffic_light.seq, obs.sensors.lidar_bev.seq);
+  assert.ok(Math.abs(obs.sensors.traffic_light.age_s - 0.1) < 1e-9);
+  light = null;
+  obs = (await env.step(straightAction(0))).obs;
+  assert.equal(obs.sensors.traffic_light.color, "unknown");
+  obs = (await env.step(straightAction(0))).obs;
+  assert.equal(obs.sensors.traffic_light, null, "a missing frame cannot retain a stale green");
+});
+
 test("rejected action keeps the previous trajectory (stale); 3 in a row is an agent fault, not a crash", async () => {
   const env = new DriveEnv();
   await env.reset(1, "town");

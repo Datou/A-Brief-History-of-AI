@@ -545,3 +545,24 @@ $py = 'C:\Users\doggi\AppData\Local\Programs\Python\Python312\python.exe'
 
 日志都在 `data/v5/_logs/`（`train-*.log`、`eval-*.jsonl`、延迟 PROF 日志）。融合模型在留出高速上的消融是
 `model/fusion-v5.pt.heldout-hw.ablation.json`（`train-fusion.py --ep-cam 0 --ep-fuse 0` 只评测，对拷贝跑的，避免覆盖主消融 JSON）。
+
+## 十四、Kenney 灯色重新验收与闭环接入（2026-11-02）
+
+旧 `light_head.pt` 在当前 Kenney 灯头的768张按seed隔离测试裁剪上仅 **73.57%**，红→绿1、黄→绿1；
+9月30日旧程序化灯上的99.65%不适用于新资产。用当前 `light-capture.html` 及与闭环共用的
+`light-crops.js` 采集 train/val/test **3456/384/768** 张，种子分别9101–9106 / 9201–9202 / 9301–9304。
+相机512×288、FOV52、眼点前0.4/高1.52、在线阴影；输入是RGB灯头32×32，静态ROI只决定看哪里。
+真值灯色只写训练标签和评测，不进入闭环观测。
+
+重训的独立权重 **`model/light_head_kenney.pt`** 在val准确率100%，test **99.74%（766/768）**，无红/黄误放绿。
+实际 `/light` 服务路径得到相同分类及指标。按RGB哈希排除train/val重复后283张补充test准确率99.65%，仍无误放绿。
+置信度阈值0.985只按val选定；测试未用于训练。数据覆盖、重复审计和可复现命令在
+[`bev-poc/data/lights-kenney-2026-11-02/README.md`](bev-poc/data/lights-kenney-2026-11-02/README.md)。
+
+闭环观测增加带来源、路口身份、置信度、序号和仿真时效的预测灯色。红/黄、缺失、低置信度、过期或错误路口均停车；
+绿灯要求先在停止线前停车、观察到红/黄转绿、连续两帧可信，且在新绿灯起点2秒窗口内起步。已进入路口后继续清空。
+策略不读取 `signalState()`、相位或倒计时，也不会在等待超时后闯灯。
+
+town seeds 1–6：**5/6完成，0红灯越线、0黄灯越线、0碰撞、0驶离道路、0超速**；完成路线合计8个信号路口。
+种子1仍被已有长车STOP死锁阻塞。六份日志全部Chrome精确回放；78项Node测试、9项浏览器rig检查和6项实景灯色检查通过。
+逐种子指标和限制见 [`drive-harness/README.md`](drive-harness/README.md)。驾驶决策仍是规则策略，并未训练驾驶策略网络。

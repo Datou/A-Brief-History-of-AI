@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { nearestOnPath } from "../../../_audit/jev/src/math.js";
+import { navHint } from "../src/nav.js";
 import { BevBaselinePolicy, lanePath } from "../src/policy-bev-baseline.js";
 import { validateAction } from "../src/action.js";
 import { egoToWorld, bevIndex } from "../src/frames.js";
@@ -125,13 +126,13 @@ test("stop junction: stops at the line, waits for dwell + a static BEV, then goe
   assert.ok(go * 0.1 >= policy.p.quietS, `went after ${go * 0.1} s`);
 });
 
-test("waiting at the line: changing occupancy in the junction zone keeps the car waiting", () => {
+test("waiting at the line: changing occupancy keeps the car waiting past the former 15s timeout", () => {
   const base = simAt(1, "town", 0);
   const c = base.player.route.crossings[0];
   const sim = simAt(1, "town", c.stopS - base.player.depth / 2 - 1.0, 0);
   const policy = new BevBaselinePolicy();
   let last;
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 220; k++) {
     sim.time = k * 0.1;
     // a "car" sweeping across the junction, 14 m ahead, moving 1 m per frame
     const x = -12 + (k % 24);
@@ -200,7 +201,9 @@ test("without route nodes, closed-loop turns survive nav advancing before the ar
   const free = syntheticBev(), commands = new Set();
   for (const seed of [1, 4]) {
     const perception = { source: "clear-test", classes: free.classes,
-      async perceive() { return { semantic: free.semantic, occupancy: free.occupancy }; } };
+      async perceive() { return { semantic: free.semantic, occupancy: free.occupancy,
+        light: { source: "synthetic-cycle", target_key: navHint(env.sim).next_control_key,
+          color: env.sim.time % 10 < 6 ? "red" : "green", confidence: 1 } }; } };
     const env = new DriveEnv({ perception, scanner: () => null, routeHint: false, maxTimeS: 100 });
     let { obs } = await env.reset(seed, "town");
     env.sim.traffic = []; env.sim.pedestrians = [];
@@ -219,4 +222,70 @@ test("without route nodes, closed-loop turns survive nav advancing before the ar
     assert.ok(result.metrics.max_route_offset_m < 1, `seed ${seed}: offset ${result.metrics.max_route_offset_m}`);
   }
   assert.ok(commands.has("left") && commands.has("right") && commands.has("straight"));
+});
+
+function signalFixture() {
+  const base = simAt(2, "town", 0);
+  const c = base.player.route.crossings.find((c) => base.world.byId[c.nodeId].control === "signal");
+  const sim = simAt(2, "town", c.stopS - base.player.depth / 2 - 1, 0);
+  const key = navHint(sim).next_control_key;
+  const observation = (color, seq, extra = {}) => {
+    sim.time = seq * 0.1;
+    return obsFor(sim, { bev: syntheticBev({ scanTime: sim.time }), light: color === null ? null : {
+      source: "synthetic-camera", target_key: key, color, confidence: 0.999, seq, scanTime: sim.time, ...extra,
+    } });
+  };
+  return { sim, key, observation };
+}
+
+test("red/amber/missing/uncertain signals stay stopped past the old 15-second timeout", () => {
+  for (const color of ["red", "amber", "unknown", null]) {
+    const { observation } = signalFixture(), policy = new BevBaselinePolicy();
+    for (let tick = 0; tick <= 200; tick++) {
+      const action = policy.act(observation(color, tick));
+      assert.ok(action.speed_profile_mps.every((v) => v === 0), `${color} moved at ${tick / 10}s`);
+    }
+  }
+});
+
+test("green release needs two new, confident, fresh frames on this approach", () => {
+  const { observation } = signalFixture(), policy = new BevBaselinePolicy();
+  policy.act(observation("red", 0));
+  assert.equal(policy.act(observation("green", 1)).debug.junction, "signal:unknown");
+  assert.equal(policy.act(observation("green", 1)).debug.junction, "signal:unknown", "reusing one sequence is not confirmation");
+  assert.equal(policy.act(observation("green", 2)).debug.junction, "signal:green");
+  assert.equal(policy.act(observation("amber", 3)).debug.junction, "signal:amber", "a prior go cannot override amber");
+  assert.equal(policy.act(observation("green", 4, { confidence: 0.98 })).debug.junction, "signal:unknown");
+  assert.equal(policy.act(observation("green", 5, { scanTime: 0 })).debug.junction, "signal:unknown");
+  assert.equal(policy.act(observation("green", 6, { target_key: "another-approach" })).debug.junction, "signal:unknown");
+  assert.equal(policy.act(observation(null, 7)).debug.junction, "signal:unknown");
+});
+
+test("repeated sensed green below the release threshold stays stopped without accumulating confirmation", () => {
+  const { observation } = signalFixture(), policy = new BevBaselinePolicy();
+  for (let tick = 0; tick <= 200; tick++) {
+    const action = policy.act(observation("green", tick, { confidence: 0.98 }));
+    assert.equal(action.debug.junction, "signal:unknown");
+    assert(action.speed_profile_mps.every((v) => v === 0), "displayed green must not bypass the control gate");
+  }
+});
+
+test("an accepted green clears the entered junction, and a new approach cannot inherit it", () => {
+  const { observation, sim } = signalFixture(), policy = new BevBaselinePolicy();
+  policy.act(observation("red", 0));
+  policy.act(observation("green", 1)); policy.act(observation("green", 2));
+  const entered = observation(null, 3); entered.nav.distance_to_maneuver_m = 0;
+  assert.equal(policy.act(entered).debug.junction, "signal:committed");
+  const next = observation("red", 4); next.nav.next_control_key = "new-signal-approach";
+  next.nav.distance_to_maneuver_m = sim.player.depth / 2 + 1;
+  assert.equal(policy.act(next).debug.junction, "signal:unknown");
+});
+
+test("confirmed first-seen green releases, and a queue cannot expire a still-valid green", () => {
+  const { observation } = signalFixture(), policy = new BevBaselinePolicy();
+  assert.equal(policy.act(observation("green", 0)).debug.junction, "signal:unknown");
+  for (let i = 1; i < 100; i++) assert.equal(policy.act(observation("green", i)).debug.junction, "signal:green");
+  assert.equal(policy.act(observation("amber", 100)).debug.junction, "signal:amber");
+  assert.equal(policy.act(observation("green", 101)).debug.junction, "signal:unknown");
+  assert.equal(policy.act(observation("green", 102)).debug.junction, "signal:green");
 });

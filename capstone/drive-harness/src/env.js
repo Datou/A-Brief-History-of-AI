@@ -97,6 +97,7 @@ export class DriveEnv {
     this.history = [];
     this.pending = [];
     this.bev = null;
+    this.light = null;
     this.bevSeq = 0;
     this.failures = 0;
     this.stoppedSince = 0;
@@ -121,6 +122,7 @@ export class DriveEnv {
     while (this.pending.length && this.pending[0].availableTick <= this.tick) {
       const r = this.pending.shift();
       this.bev = { source: this.perception.source, classes: this.perception.classes, semantic: r.semantic, occupancy: r.occupancy, seq: ++this.bevSeq, scanTime: r.scanTime };
+      this.light = r.light ? { ...r.light, scanTime: r.scanTime, seq: this.bevSeq } : null;
       this.counters.bev_frames++;
     }
   }
@@ -133,6 +135,7 @@ export class DriveEnv {
       ego: { speed: v.speed, accel: this.accel, steering: v.steering || 0, width: v.width, depth: v.depth },
       nav: navHint(this.sim, { routeHint: this.config.routeHint }),
       bev: this.bev,
+      light: this.light,
       history: this.history,
     });
   }

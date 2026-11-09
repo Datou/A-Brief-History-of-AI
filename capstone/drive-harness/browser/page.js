@@ -19,6 +19,33 @@ export async function replayEpisode(logJson) {
   return JSON.stringify(r);
 }
 
+/** Controlled three-phase test: GT is used to arrange/score the fixture, never as model input. */
+export async function lightSelfTest({ bevUrl }) {
+  const { simAt } = await import("../test/helpers.js");
+  const { signalState } = await import("../../../_audit/jev/src/world.js");
+  const { navHint } = await import("../src/nav.js");
+  const base = simAt(2, "town", 0);
+  const crossing = base.player.route.crossings.find((c) => base.world.byId[c.nodeId].control === "signal");
+  const sim = simAt(2, "town", crossing.stopS - base.player.depth / 2 - 1, 0);
+  const perception = new BevHttpPerception({ url: bevUrl });
+  await perception.connect();
+  const rig = new FusionRig(perception.camera), checks = [];
+  try {
+    for (const color of ["red", "amber", "green"]) {
+      for (let t = 0; t < 24; t += 0.1) {
+        if (signalState(sim.world.byId[crossing.nodeId], t, crossing.approach).color === color) { sim.time = t; break; }
+      }
+      const frame = await rig.sense(sim), result = await perception.perceive(frame);
+      checks.push({ name: `at-stop-line ${color}: visible RGB crop and correct classifier result`,
+        ok: frame.light.count > 0 && result.light.color === color && result.light.target_key === navHint(sim).next_control_key,
+        detail: JSON.stringify({ crops: frame.light.count, result: result.light }) });
+      checks.push({ name: `${color}: scanner exports pixels and static identity only`,
+        ok: Object.keys(frame.light).sort().join(",") === "count,rgb,target_key" });
+    }
+  } finally { rig.dispose(); }
+  return JSON.stringify(checks);
+}
+
 /**
  * Browser self-test of the rig (no bev-serve needed: a stub perception returns an all-free BEV).
  * Returns a JSON string [{ name, ok, detail }]. Run with `npm run test:browser`.
@@ -54,8 +81,8 @@ export async function selfTest() {
 }
 
 /** Returns a JSON string { summary, log, replay, health } (a string keeps the CDP transfer simple). */
-export async function runFusionEpisode({ seed, type, bevUrl, label = "", config = {}, allowLidarOnly = false, shadows = "online" }) {
-  const perception = new BevHttpPerception({ url: bevUrl, label });
+export async function runFusionEpisode({ seed, type, bevUrl, label = "", config = {}, allowLidarOnly = false, shadows = "online", lights = true }) {
+  const perception = new BevHttpPerception({ url: bevUrl, label, lights });
   let health;
   try {
     health = await perception.connect();
@@ -65,14 +92,15 @@ export async function runFusionEpisode({ seed, type, bevUrl, label = "", config 
   }
   if (!perception.fusion && !allowLidarOnly)
     throw new Error(`${health.ckpt} has no camera branch: online BEV is front fusion only (pass --allow-lidar-only for an A/B run)`);
-  const rig = new FusionRig(perception.camera, { shadows });
+  const rig = new FusionRig(perception.camera, { shadows, lights });
   const env = new DriveEnv({ perception, scanner: (sim) => rig.sense(sim), ...config });
   try {
     const { summary, log } = await runEpisode(env, new BevBaselinePolicy(), seed, type);
     summary.shadows = shadows;
     summary.bev_lane_fix_share = laneFixShare(log);
     // Provenance only (replay ignores it): which sensors and model produced the BEV this episode drove on.
-    log.meta.sensors = { rig: "browser: GPU LiDAR + same-tick FusionCamera", shadows, perception: perception.source, camera: perception.camera };
+    log.meta.sensors = { rig: "browser: GPU LiDAR + same-tick FusionCamera", shadows, perception: perception.source,
+      camera: perception.camera, light: perception.lightSource };
     const gl = rig.scene.renderer.getContext(), info = gl.getExtension("WEBGL_debug_renderer_info");
     summary.rig = { ...rig.stats, gpu: gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) };
     // Same-engine determinism check: re-simulate without any sensors and compare every state hash.

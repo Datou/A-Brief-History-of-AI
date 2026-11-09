@@ -6,6 +6,7 @@ import { stickForWheel, pedalsForAccel, TrajectoryController } from "../src/cont
 import { validateAction } from "../src/action.js";
 import { worldToEgo } from "../src/frames.js";
 import { straightAction } from "./helpers.js";
+import { BRAKE_REFERENCE_SPEED_MPS, BRAKE_REFERENCE_DISTANCE_M, maximumBrakeDeceleration, maximumBrakingDistance, visibilitySpeedLimit } from "../../../_audit/jev/src/braking.js";
 
 const car = (speed = 0) => ({ x: 0, z: 0, heading: 0, speed, steering: 0, steeringProgress: 0, width: 1.9, depth: 4.75 });
 
@@ -31,6 +32,25 @@ test("pedalsForAccel produces the requested acceleration in pedalPhysics", () =>
       assert.ok(Math.abs((c.speed - v) / 0.025 - a) < 1e-6, `v=${v} a=${a} got ${(c.speed - v) / 0.025}`);
     }
   }
+});
+
+test("full pedal braking stops from 100km/h in 40m, and the controller can command it", () => {
+  const c = car(BRAKE_REFERENCE_SPEED_MPS), dt = 1 / 240;
+  for (let i = 0; c.speed > 0 && i < 2400; i++) {
+    const { throttle, brake } = pedalsForAccel(-maximumBrakeDeceleration(c.speed), c.speed);
+    assert.equal(throttle, 0); assert(Math.abs(brake - 1) < 1e-9);
+    pedalPhysics(c, 0, throttle, brake, dt);
+  }
+  assert.equal(c.speed, 0);
+  assert(Math.abs(Math.hypot(c.x, c.z) - BRAKE_REFERENCE_DISTANCE_M) < 0.15,
+    `stopping distance ${Math.hypot(c.x, c.z)}m`);
+});
+test("visibility speed includes response distance as well as the calibrated brake distance", () => {
+  assert(Math.abs(maximumBrakingDistance(100 / 3.6) - 40) < 1e-9);
+  const limit = visibilitySpeedLimit(27, 0.7, 18);
+  assert(limit > 0 && limit < 18);
+  assert(maximumBrakingDistance(limit) + limit * 0.7 <= 27);
+  assert.equal(visibilitySpeedLimit(0, 0.7, 18) < 1e-6, true);
 });
 
 test("closed loop on pedalPhysics: converges onto a trajectory 1 m to the right at 8 m/s", () => {

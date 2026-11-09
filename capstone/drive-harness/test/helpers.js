@@ -26,7 +26,7 @@ export function syntheticBev({ occupied = [], seq = 1, scanTime = 0 } = {}) {
   return { source: "test", classes: CLASS_NAME, semantic, occupancy, seq, scanTime };
 }
 
-export function obsFor(sim, { tick = 0, bev = null, history = [], routeHint = true } = {}) {
+export function obsFor(sim, { tick = 0, bev = null, light = null, history = [], routeHint = true } = {}) {
   const v = sim.player;
   return buildObservation({
     tick,
@@ -34,6 +34,7 @@ export function obsFor(sim, { tick = 0, bev = null, history = [], routeHint = tr
     ego: { speed: v.speed, accel: 0, steering: v.steering || 0, width: v.width, depth: v.depth },
     nav: navHint(sim, { routeHint }),
     bev,
+    light,
     history,
   });
 }
