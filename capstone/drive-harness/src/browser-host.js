@@ -17,10 +17,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Module URL of a harness file as the page imports it. */
 export const pageUrl = (...parts) => `/@fs/${join(HARNESS, ...parts).replace(/\\/g, "/")}`;
 
-export async function startBrowserHost({ port = 5197, cdpPort = 9461, chrome = DEFAULT_CHROME } = {}) {
+export async function startBrowserHost({ port = 5197, cdpPort = 9461, chrome = DEFAULT_CHROME, hmr = true } = {}) {
   const { createServer } = await import(pathToFileURL(join(JEV, "node_modules", "vite", "dist", "node", "index.js")).href);
   const vite = await createServer({ configFile: false, root: JEV, logLevel: "warn",
-    server: { host: "localhost", port, strictPort: true, fs: { allow: [JEV, HARNESS] } } });
+    server: { host: "localhost", port, strictPort: true, hmr, fs: { allow: [JEV, HARNESS] } } });
   await vite.listen();
   const proc = spawn(chrome, ["--headless=new", "--hide-scrollbars", "--use-angle=d3d11", "--enable-gpu-rasterization",
     "--ignore-gpu-blocklist", `--remote-debugging-port=${cdpPort}`, "--window-size=800,600", "--force-device-scale-factor=1",
