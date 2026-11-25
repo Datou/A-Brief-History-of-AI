@@ -59,10 +59,14 @@ const server = createServer((req, res) => {
         const dir = resolve(ROOT, String(rel));
         if (!dir.startsWith(ROOT + sep)) throw new Error(`out 必须在接收端工作目录 ${ROOT} 之内：${rel}`);
         // 防静默覆盖：同一目录二次 /start 且已有 index 时直接报错（这个坑真踩过，代价是整类世界的数据）
-        if (existsSync(dir + "/index.json")) throw new Error(`目录 ${dir} 已有 index.json，拒绝覆盖（请换目录或先删除）`);
-        mkdirSync(dir + "/images", { recursive: true });
-        S = { dir, seed, type, objects, lanes: lanes || null, meta, frames: [], bytes: [] };
-        out.dir = dir;
+        // 断点续跑（capture-reality-all.mjs）：显式要求时，已完成的分片回 skip 而不是报错
+        if (existsSync(dir + "/index.json") && body.skipIfExists) { out.skip = true; out.dir = dir; S = null; }
+        else {
+          if (existsSync(dir + "/index.json")) throw new Error(`目录 ${dir} 已有 index.json，拒绝覆盖（请换目录或先删除）`);
+          mkdirSync(dir + "/images", { recursive: true });
+          S = { dir, seed, type, objects, lanes: lanes || null, meta, frames: [], bytes: [] };
+          out.dir = dir;
+        }
       } else if (req.url.startsWith("/frame")) {
         if (!S) throw new Error("没有 /start");
         const { t, ego, traffic, pedestrians, range, passage, image } = body;
@@ -80,15 +84,28 @@ const server = createServer((req, res) => {
           obs++; label[i] = paint[i] || 1;      // 1 = free
         }
         const idx = S.frames.length;
+        const stem = String(idx).padStart(5, "0");
         const imgBuf = Buffer.from(image, "base64");
-        writeFileSync(`${S.dir}/images/${String(idx).padStart(5, "0")}.jpg`, imgBuf);
+        writeFileSync(`${S.dir}/images/${stem}.jpg`, imgBuf);
+        // Reality View 抓取（capture-reality.js）额外带 views：环视输入 cams[] + 轨道目标 targets[]。
+        // 图片落盘，index.json 里只留文件名和相机参数；没有 views 的旧抓取行为不变。
+        let extra = {};
+        if (body.views) {
+          const save = (list, tag) => (list || []).map((v, k) => {
+            const { image: b64, ...rest } = v;
+            const name = `images/${stem}_${tag}${k}.jpg`;
+            writeFileSync(`${S.dir}/${name}`, Buffer.from(b64, "base64"));
+            return { ...rest, img: name };
+          });
+          extra = { cams: save(body.views.cams, "c"), targets: save(body.views.targets, "t") };
+        }
         S.bytes.push(rangeBuf, label, pasBuf);
         S.frames.push({ off: idx * FRAME_BYTES, seed: S.seed, type: S.type, t,
           ego: [+ego.x.toFixed(2), +ego.z.toFixed(2), +ego.heading.toFixed(4)],
-          img: `images/${String(idx).padStart(5, "0")}.jpg`, imgBytes: imgBuf.length,
+          img: `images/${stem}.jpg`, imgBytes: imgBuf.length,
           obsPct: +(100 * obs / (N * N)).toFixed(1),
           traffic: traffic.length, pedestrians: pedestrians.length,
-          motorcycles: traffic.filter((v) => v.type === "motorcycle").length });
+          motorcycles: traffic.filter((v) => v.type === "motorcycle").length, ...extra });
         out.idx = idx;
       } else if (req.url.startsWith("/done")) {
         if (!S) throw new Error("没有 /start");
@@ -99,6 +116,7 @@ const server = createServer((req, res) => {
                    azimuths: AZ, range: LIDAR_COMMON.range,
                    mountAhead: LIDAR_COMMON.mountAhead, mountHeight: LIDAR_COMMON.mountHeight },
           camera: S.meta && S.meta.camera, classes: CLASS_NAME,
+          ...(S.meta && S.meta.reality ? { reality: S.meta.reality } : {}),
           frameBytes: FRAME_BYTES, frames: S.frames }, null, 1));
         out.frames = S.frames.length; out.dir = S.dir;
         S = null;
