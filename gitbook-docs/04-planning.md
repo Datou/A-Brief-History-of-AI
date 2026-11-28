@@ -15,11 +15,9 @@
 只用 MCTS 硬算还是不够，围棋太大了。AlphaGo 的真正突破，是把神经网络和搜索接在一起。策略网络扮演棋手的第一直觉：看到局面后快速筛掉大部分无效落点，告诉搜索先看这几个方向。价值网络扮演棋手的局面判断：搜索跑到一半时估一下这个局面大概有多少胜算，让搜索不必每次都走到终局。策略网络缩小搜索宽度，价值网络缩短搜索深度。搜索不再盲目展开。
 
 
-  ![IBM 深蓝](../assets/images/ai-history/deep-blue.jpg)
-  深蓝：手册派在棋类 AI 上的巅峰。来源：James the photographer，CC BY 2.0。
+![IBM 深蓝。 深蓝：手册派在棋类 AI 上的巅峰。来源：James the photographer，CC BY 2.0。](../assets/images/ai-history/deep-blue.jpg)
 
-  ![李世石 vs AlphaGo 第一局棋谱](../assets/images/ai-history/alphago-game1.svg)
-  AlphaGo vs 李世石：搜索与神经网络开始深度融合。来源：Wesalius，CC BY-SA 4.0。
+![李世石 vs AlphaGo 第一局棋谱。 AlphaGo vs 李世石：搜索与神经网络开始深度融合。来源：Wesalius，CC BY-SA 4.0。](../assets/images/ai-history/alphago-game1.svg)
 
 2016 年 3 月，首尔。AlphaGo 对阵李世石，前三局 AlphaGo 全胜。第四局，李世石下出了被称为"神之一手"的第 78 步：白棋在黑棋空中挖了一颗子，AlphaGo 的计算在这步棋之后明显紊乱，最终输掉这一局。这是人类棋手赢 AlphaGo 的唯一一局。赛后李世石说："它让我怀疑自己到底会不会下棋。"一年后，升级版 AlphaGo 以 3:0 击败当时世界排名第一的柯洁。那是人类顶尖棋手最后一次在正式比赛里挑战围棋 AI。再往后，人机对弈就不再是比赛，而是学习。
 
@@ -33,7 +31,7 @@ MuZero 更进一步。AlphaZero 搜索时可以直接用真实的围棋程序模
 
 **互动作业：小棋盘自我对弈**
 
-5×5 或 7×7 五子棋，可视化 MCTS 搜索树、policy 变化、value 估计从乱到稳的过程。看自我对弈棋谱怎样从乱下到有布局意识。[打开五子棋 MCTS 互动作业](https://github.com/Datou/brilliant/tree/codex/kenney-assets/interactive-assignments)，也可以查看已经完成训练的[五子棋 AlphaZero 项目](https://datou.github.io/Datou-gomoku-alphazero/)。
+5×5 或 7×7 五子棋，可视化 MCTS 搜索树、policy 变化、value 估计从乱到稳的过程。看自我对弈棋谱怎样从乱下到有布局意识。也可以查看已经完成训练的[五子棋 AlphaZero 项目](https://datou.github.io/Datou-gomoku-alphazero/)。
 
 {% endhint %}
 

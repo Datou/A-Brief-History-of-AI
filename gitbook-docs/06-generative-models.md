@@ -22,8 +22,7 @@ Attention 改变了这一切。它像给解码器一支荧光笔。每生成一�
 
 Transformer 出现的时候是 2017 年。它最大的改动是把 RNN 的顺序链条直接拿掉，让 attention 成为唯一的信息通道。这样一来，每一个词可以直接和上下文里任何一个词建立联系，不管隔着多远。同样的"苹果"，在"苹果很好吃"里可以更多联系"好吃"，在"苹果发布了新手机"里可以更多联系"发布"和"手机"。每个词都在全句的上下文里重新调整自己的表示。
 
-  ![Transformer 架构图](../assets/images/ai-history/transformer-architecture.png)
-  Transformer 架构：自注意力、多头注意力、前馈层。来源：瓦斯瓦尼等人，CC BY-SA 4.0。
+![Transformer 架构图。 Transformer 架构：自注意力、多头注意力、前馈层。来源：瓦斯瓦尼等人，CC BY-SA 4.0。](../assets/images/ai-history/transformer-architecture.png)
 
 GPT 系列把这个想法推到了最直接的生成任务上。给模型大量文本，让它根据前文预测下一个 token。表面上，它像一台巨型的完形填空机器。为了让预测越来越准确，模型需要在训练中形成对语法、风格、事实关联和对话格式的内部表示，也会从文本中吸收某些推理表达。GPT-2 更像一个能力有限的续写器。到了 GPT-3，模型规模和训练数据扩大，在一些任务上出现了明显的能力跃升。这个跃升是否意味着能力真的突然出现，还是评分方式把渐进变化放大了，研究者至今仍在争论。InstructGPT 再用示范、人工偏好和强化学习调整模型的行为，ChatGPT 则把这种经过调整的能力组织成了多轮对话。
 
@@ -51,14 +50,13 @@ GPT 系列把这个想法推到了最直接的生成任务上。给模型大量�
 
 Stable Diffusion 把这套流程搬进了潜空间：先把高清图压缩成更小的潜变量，在潜空间里运行去噪，最后放大还原。文字提示词被编码成条件向量，引导每一步去噪的方向。"红色圆形在蓝色方块上方"这样的描述，被翻译成去噪过程中不可或缺的参考信号，让图像往目标靠近。
 
-  ![Stable Diffusion 架构图](../assets/images/ai-history/stable-diffusion-architecture.png)
-  Stable Diffusion：文本条件、潜空间去噪、解码。来源：CompVis，MIT License。
+![Stable Diffusion 架构图。 Stable Diffusion：文本条件、潜空间去噪、解码。来源：CompVis，MIT License。](../assets/images/ai-history/stable-diffusion-architecture.png)
 
 {% hint style="info" %}
 
 **互动作业：Tiny Diffusion**
 
-在 MNIST 手写数字上训练一个小扩散模型，观察"加噪 → 去噪 → 显影"的核心过程。[打开 Tiny Diffusion](https://github.com/Datou/brilliant/tree/codex/kenney-assets/interactive-assignments)。
+在 MNIST 手写数字上训练一个小扩散模型，观察"加噪 → 去噪 → 显影"的核心过程。可以参考 Hugging Face 的 [Diffusers](https://github.com/huggingface/diffusers) 开源实现。
 
 {% endhint %}
 

@@ -8,8 +8,7 @@
 
 米奇的火柴盒走的是另一条路：不写规则，只做反馈。这个想法后来被数学家写成了更严谨的形式，叫 Q-learning。Q 就是 quality。它在问：在当前局面下选这个动作，长期来看质量有多高？
 
-![Matthew Scroggs 复原的 MENACE 火柴盒机器](../assets/images/ai-history/menace-recreation.jpg)
-MENACE 火柴盒机器复原实物。Matthew Scroggs 2015 年复原，CC BY-SA 4.0。
+![Matthew Scroggs 复原的 MENACE 火柴盒机器。 MENACE 火柴盒机器复原实物。Matthew Scroggs 2015 年复原，CC BY-SA 4.0。](../assets/images/ai-history/menace-recreation.jpg)
 
 米奇后来拿到了费兰蒂"飞马 2 型"计算机的使用权，把 MENACE 改成了真正的程序。这台"飞马"在当时是大学争相使用的先进机器，按今天的眼光看却笨重得惊人：一吨多重，内存两万多字节，一秒只能做几千次运算。早期 AI 研究经常受制于算力，火柴盒并不是噱头，而是米奇能找到的现实方案。计算机时间太贵，他根本排不上队。
 
@@ -37,8 +36,7 @@ Q-learning 要维护一张巨大的表格，叫 Q-table。每一行是一个状�
 
 神经网络有上亿个这样的旋钮。反向传播的高效之处在于，它不用一个个试，不用问"这个旋钮拧一点损失变不变，那个也拧一点"。一次前向计算加一次反向追责，就能把所有参数的梯度同时算出来。先走一遍前向算出预测，再走一遍反向把责任分到每个参数头上，最后用梯度下降统一拧一遍。
 
-![梯度下降可视化](../assets/images/ai-history/gradient-descent-visualized.png)
-梯度下降：参数在损失曲面上一步步向低处移动。来源：Gavin Hung，MIT License。
+![梯度下降可视化。 梯度下降：参数在损失曲面上一步步向低处移动。来源：Gavin Hung，MIT License。](../assets/images/ai-history/gradient-descent-visualized.png)
 
 {% hint style="info" %}
 
