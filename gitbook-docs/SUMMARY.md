@@ -8,7 +8,8 @@
 * [第四单元：匹配](05-matching.md)
 * [第五单元：生成](06-generative-models.md)
 * [第六单元：智能体](07-agents.md)
-* [第七单元：具身与 BEV](08-embodied-ai.md)
+* [第七单元：具身](08-embodied-ai.md)
+* [尾声](09-coda.md)
 * [参考资料](references.md)
 
 
