@@ -1,1 +1,12 @@
-root: ./gitbook-docs
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: 人工智能简史
+  structure:
+    - type: space
+      key: space-ai-history
+      title: 人工智能简史
+      path: ai-history
+      default: true
+      content:
+        directory: ./gitbook-docs
+        language: zh
