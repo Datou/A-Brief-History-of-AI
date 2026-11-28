@@ -38,7 +38,7 @@ Agent：搜索修好了。接下来加评分和排序。排序目前是前端排
 
 **互动作业：从零搭建 Agent**
 
-先做一个极简 RAG，不检索时模型瞎编，检索正确时答案变稳，检索错误时被带偏。再搭一个极简 Agent：输入"整理资料生成网页"，读取文件 → 提取标题和要点 → 写入 HTML → 运行预览 → 检查 → 修复。给它加上状态记录、工具权限和失败重试，再用一组固定任务检查完成率、错误类型和成本。跑通后再把 Planner、Generator、Evaluator 分开。可以参考 Hugging Face 的 [smolagents](https://github.com/huggingface/smolagents)，它用很少的代码展示了 Agent 如何调用工具和推进任务。
+先做一个极简 RAG，不检索时模型瞎编，检索正确时答案变稳，检索错误时被带偏。再搭一个极简 Agent：输入"整理资料生成网页"，读取文件 → 提取标题和要点 → 写入 HTML → 运行预览 → 检查 → 修复。给它加上状态记录、工具权限和失败重试，再用一组固定任务检查完成率、错误类型和成本。跑通后再把 Planner、Generator、Evaluator 分开。可以参考 [PocketFlow 中文示例](https://github.com/The-Pocket/PocketFlow/blob/main/cookbook/pocketflow-batch/translations/README_CHINESE.md)，了解一个轻量 Agent 工作流的组织方式。
 
 {% endhint %}
 
