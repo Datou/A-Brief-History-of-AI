@@ -33,9 +33,13 @@ GPT 系列把这个想法推到了最直接的生成任务上。给模型大量�
 
 反过来看小模型训练，这种能力怎样一步步出现，能看得更清楚。MiniMind 这类带完整训练链路的小模型，预训练结束后已经能生成中文段落，但常常重复、跑题，像在文本分布里漫无目的地滑行。做完 SFT，用指令-回答格式的数据继续训练，模型开始像助手一样回答，会自我介绍、列步骤、写简单 Python 函数。但它仍然不会翻译长文，写不出结构严谨的论说文。SFT 没有教模型新知识。它做的是把预训练里已经长出来的语言能力，整理成"像助手"的形状。
 
-  互动作业：Tiny LLM
+{% hint style="info" %}
 
-  用 MiniMind 观察"预训练 → SFT"的阶段跃迁：预训练前输出像乱码，预训练后出现词组、句法和常识碎片，SFT 后开始像助手一样回答。[打开 Tiny LLM](https://github.com/Datou/brilliant/tree/codex/kenney-assets/interactive-assignments)。
+**互动作业：Tiny LLM**
+
+用 MiniMind 观察"预训练 → SFT"的阶段跃迁：预训练前输出像乱码，预训练后出现词组、句法和常识碎片，SFT 后开始像助手一样回答。[打开 Tiny LLM](https://github.com/Datou/brilliant/tree/codex/kenney-assets/interactive-assignments)。
+
+{% endhint %}
 
 这是目前最大的一次跃进。机器不只识别和匹配，它开始创造了：写文章、画图、作曲、生成视频。Transformer 没有背过一条语法规则，却学会了人类语言的底层结构。扩散模型从一团噪声出发，一步步显影出从未存在过的图像。反馈派在这里证明的不只是"能学会"，还有"能学会的东西远比我们以为的多"。
 
@@ -50,9 +54,13 @@ Stable Diffusion 把这套流程搬进了潜空间：先把高清图压缩成更
   ![Stable Diffusion 架构图](../assets/images/ai-history/stable-diffusion-architecture.png)
   Stable Diffusion：文本条件、潜空间去噪、解码。来源：CompVis，MIT License。
 
-  互动作业：Tiny Diffusion
+{% hint style="info" %}
 
-  在 MNIST 手写数字上训练一个小扩散模型，观察"加噪 → 去噪 → 显影"的核心过程。[打开 Tiny Diffusion](https://github.com/Datou/brilliant/tree/codex/kenney-assets/interactive-assignments)。
+**互动作业：Tiny Diffusion**
+
+在 MNIST 手写数字上训练一个小扩散模型，观察"加噪 → 去噪 → 显影"的核心过程。[打开 Tiny Diffusion](https://github.com/Datou/brilliant/tree/codex/kenney-assets/interactive-assignments)。
+
+{% endhint %}
 
 图像生成很快就从"从零画一张图"扩展到了编辑：inpainting 局部重绘，outpainting 向画面外扩展，ControlNet 把边缘、姿态、深度图当控制条件。用户不需要懂 prompt 工程，可以直接说"把背景换成雪天，但保留人物姿势"，模型试着执行。
 
