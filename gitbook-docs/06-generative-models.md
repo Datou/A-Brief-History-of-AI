@@ -34,9 +34,9 @@ GPT 系列把这个想法推到了最直接的生成任务上。给模型大量�
 
 {% hint style="info" %}
 
-**互动作业：Tiny LLM**
+**互动作业：MiniMind 训练实验**
 
-用 MiniMind 观察"预训练 → SFT"的阶段跃迁：预训练前输出像乱码，预训练后出现词组、句法和常识碎片，SFT 后开始像助手一样回答。[打开 Tiny LLM](https://github.com/Datou/brilliant/tree/codex/kenney-assets/interactive-assignments)。
+用开源的 [MiniMind](https://github.com/jingyaogong/minimind) 观察小模型从预训练到 SFT 的变化。预训练阶段，模型逐渐学会词组、句法和常识片段；SFT 阶段，模型再学习按照指令组织回答。
 
 {% endhint %}
 
@@ -54,9 +54,9 @@ Stable Diffusion 把这套流程搬进了潜空间：先把高清图压缩成更
 
 {% hint style="info" %}
 
-**互动作业：Tiny Diffusion**
+**互动作业：Tessera Small**
 
-在 MNIST 手写数字上训练一个小扩散模型，观察"加噪 → 去噪 → 显影"的核心过程。可以进一步体验 Hugging Face 上的 [Tessera Small](https://huggingface.co/thejagstudio/tessera-small) 扩散模型。
+体验 Hugging Face 上的 [Tessera Small](https://huggingface.co/thejagstudio/tessera-small) 扩散模型，观察模型如何从噪声逐步生成图像。
 
 {% endhint %}
 
