@@ -21,8 +21,9 @@
 - [High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752)（第五单元）：Stable Diffusion 所采用的潜空间扩散路线。
 - [Adding Conditional Control to Text-to-Image Diffusion Models](https://arxiv.org/abs/2302.05543)（第五单元）：ControlNet 如何把边缘、姿态和深度等结构条件接入扩散模型。
 - [WaveNet](https://deepmind.google/discover/blog/wavenet-a-generative-model-for-raw-audio/)（第五单元）：用卷积网络逐步生成原始音频波形。
-- [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401)（第六单元）：RAG 如何把外部检索接入语言模型生成。
+- [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)（第六单元）：让语言模型交替生成计划片段、动作和对环境观察结果。`r`n- [Toolformer: Language Models Can Teach Themselves to Use Tools](https://papers.neurips.cc/paper_files/paper/2023/hash/d842425e4bf79ba039352da0f658a906-Abstract-Conference.html)（第六单元）：研究语言模型如何学习调用外部 API。`r`n- [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401)（第六单元）：RAG 如何把外部检索接入语言模型生成。
 - [SWE-bench](https://www.swebench.com/)（第六单元）：用真实代码仓库和测试评估软件工程 Agent。
+- [Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)（第六单元）：通过初始化 agent、增量工作和跨上下文产物支持长任务。`r`n- [Harness design for long-running application development](https://www.anthropic.com/research/harness-design-long-running-apps)（第六单元）：规划器、生成器、评估器、上下文重置和浏览器评估组成的长任务 harness。`r`n- [Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/)（第六单元）：把代码仓库、日志、指标和完成条件组织成适合 Agent 工作的环境。`r`n- [Run long horizon tasks with Codex](https://developers.openai.com/blog/run-long-horizon-tasks-with-codex?site_locale=en)（第六单元）：结构化上下文、检查点和“什么算完成”的长任务实践。`r`n
 - [MuZero](https://deepmind.google/blog/article/muzero-mastering-go-chess-shogi-and-atari-without-rules)（第三单元）：学习内部世界模型并进行规划。
 - [Tesla Full Self-Driving (Supervised)](https://www.tesla.com/support/fsd)（第七单元）：特斯拉对 FSD 监督式驾驶能力和使用边界的官方说明。
 - [Lift, Splat, Shoot](https://arxiv.org/abs/2011.10566)（第七单元）：把多摄像头图像提升并投影到 BEV 空间的代表性方法。
