@@ -99,6 +99,28 @@ h1 {
   font-size: 56px;
 }
 
+.author-intro {
+  max-width: 860px;
+  margin: 30px 0 8px;
+  padding: 28px 34px 26px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--accent);
+  border-radius: 8px;
+}
+
+.author-intro h2 {
+  margin-bottom: 18px;
+  font-size: 30px;
+}
+
+.author-intro p:not(.eyebrow) {
+  margin: 14px 0 0;
+  color: #32414b;
+  font-size: 17px;
+  line-height: 1.8;
+}
+
 .lead {
   max-width: 860px;
   margin: 20px 0 0;
