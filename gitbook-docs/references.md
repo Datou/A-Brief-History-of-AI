@@ -1,74 +1,29 @@
 # 参考资料
 
-以下资料用于继续查证和延伸阅读。K-12 指基础教育阶段；arXiv 是论文预印本平台；JMLR、Nature、NeurIPS 是常见的期刊或会议来源。
+以下资料按正文出现顺序排列，括号内标明对应单元和阅读重点。保留的条目都在正文中直接出现或承担关键背景说明。
 
-
-- [AI4K12](https://ai4k12.org/)：K-12 AI 教育框架与 Five Big Ideas。
-
-- [Harvard CS50 AI notes](https://cs50.harvard.edu/extension/2020/fall/notes/ai/)：搜索、强化学习、神经网络等入门结构参考。
-
-- [Ferranti Pegasus](https://en.wikipedia.org/wiki/Ferranti_Pegasus)：费兰蒂"飞马"计算机资料。
-
-- [AlexNet](https://papers.neurips.cc/paper/4824-imagenet-classification-with-deep-convolutional-neural-networks)：2012 年推动深度 CNN 爆发的代表论文。
-
-- [ResNet](https://arxiv.org/abs/1512.03385)：残差连接让深层网络更容易训练。
-
-- [U-Net](https://arxiv.org/abs/1505.04597)：影响深远的全卷积图像分割网络。
-
-- [WaveNet](https://deepmind.google/discover/blog/wavenet-a-generative-model-for-raw-audio/)：DeepMind 用卷积网络生成原始音频波形。
-
-- [Spleeter](https://github.com/deezer/spleeter)：Deezer 开源的人声与伴奏分离工具。
-
-- [A Neural Probabilistic Language Model](https://www.jmlr.org/papers/v3/bengio03a.html)：词向量与神经网络语言建模的早期代表性工作。
-
-- [Sequence to Sequence Learning with Neural Networks](https://papers.nips.cc/paper/5346-sequence-to-sequence-learning-with-neural-networks)：seq2seq 端到端学习的标志性论文。
-
-- [Attention Is All You Need](https://arxiv.org/abs/1706.03762)：提出 Transformer 架构。
-
-- [Scaling Laws for Neural Language Models](https://arxiv.org/abs/2001.08361)：OpenAI 关于语言模型规模与 loss 关系的论文。
-
-- [Auto-Encoding Variational Bayes (VAE)](https://arxiv.org/abs/1312.6114)。
-
-- [Generative Adversarial Nets (GAN)](https://papers.nips.cc/paper/5423-generative-adversarial-nets)。
-
-- [Denoising Diffusion Probabilistic Models (DDPM)](https://arxiv.org/abs/2006.11239)。
-
-- [Latent Diffusion Models](https://arxiv.org/abs/2112.10752)：Stable Diffusion 的潜空间扩散路线。
-
-- [ControlNet](https://arxiv.org/abs/2302.05543)：把结构条件接入扩散模型的图像控制方法。
-
-- [Word2Vec](https://research.google/pubs/efficient-estimation-of-word-representations-in-vector-space/)。
-
-- [Retrieval-Augmented Generation (RAG)](https://arxiv.org/abs/2005.11401)。
-
-- [YouTube 推荐系统](https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/)：两阶段召回与排序的工程论文。
-
-- [Monolith](https://arxiv.org/abs/2209.07663)：实时推荐与在线训练。
-
-- [ReAct](https://arxiv.org/abs/2210.03629)：推理与行动交替的 Agent 范式。
-
-- [Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)：Anthropic 长任务 Agent 工程文章。
-
-- [SWE-bench](https://www.swebench.com/)：软件工程 Agent 评估基准。
-
-- [Building effective AI agents](https://www.anthropic.com/research/building-effective-agents)：Agent 的工具调用、工作流与反馈循环。
-
-- [OpenAI Evals](https://developers.openai.com/learn/evals)：面向模型应用和 Agent 的评测方法。
-
-- [MuZero](https://deepmind.google/blog/article/muzero-mastering-go-chess-shogi-and-atari-without-rules)、[AlphaTensor](https://deepmind.google/blog/discovering-novel-algorithms-with-alphatensor/)。
-
-- [Sora](https://openai.com/index/video-generation-models-as-world-simulators/)、[Veo](https://blog.google/innovation-and-ai/technology/ai/veo-3-1-ingredients-to-video/)。
-
-- [RT-2](https://deepmind.google/discover/blog/rt-2-new-model-translates-vision-and-language-into-action/)、[Gemini Robotics](https://deepmind.google/en/models/gemini-robotics/gemini-robotics/)。
-
-- [Tesla Full Self-Driving (Supervised)](https://www.tesla.com/support/fsd)：FSD 官方说明。
-
-- [Lift, Splat, Shoot (LSS)](https://arxiv.org/abs/2011.10566)、[BEVFormer](https://arxiv.org/abs/2203.17270)、[PointPillars](https://arxiv.org/abs/1612.00593)。
-
-- [Boston Dynamics 仓储机器人](https://bostondynamics.com/solutions/warehouse-automation/)。
-
-- [Hugging Face GRPO 课程页](https://huggingface.co/docs/course/chapter12/3b)。
-
-
-
-
+- [Perceptrons](https://mitpress.mit.edu/9780262534772/perceptrons/)（总览、第一单元）：明斯基与帕珀特 1969 年合著的感知机理论分析，讨论单层感知机的能力边界。
+- [Donald Michie 与 MENACE](https://impact.ed.ac.uk/research/digital-data-ai/back-to-the-future-of-edinburgh-ai-legacy/)（第一单元）：爱丁堡大学对火柴盒井字棋机器及其反馈学习方式的介绍。
+- [Learning representations by back-propagating errors](https://www.nature.com/articles/323533a0)（第一单元、第二单元）：鲁梅尔哈特、辛顿和威廉姆斯 1986 年关于多层网络反向传播的经典论文。
+- [David Hubel Nobel Lecture](https://www.nobelprize.org/uploads/2018/06/hubel-lecture.pdf)（第二单元）：休伯尔与维泽尔关于猫视觉皮层、感受野和方向选择性的研究背景。
+- [ImageNet Classification with Deep Convolutional Neural Networks](https://papers.neurips.cc/paper/4824-imagenet-classification-with-deep-convolutional-neural-networks)（第二单元）：AlexNet 在 2012 年 ImageNet 比赛中的经典论文。
+- [2018 ACM A.M. Turing Award](https://awards.acm.org/binaries/content/assets/press-releases/2019/march/turing-award-2018.pdf)（第二单元）：辛顿、本吉奥和勒昆获得 2018 年图灵奖的官方说明。
+- [Mastering the game of Go with deep neural networks and tree search](https://www.nature.com/articles/nature16961)（第三单元）：AlphaGo 如何结合策略网络、价值网络与树搜索。
+- [Mastering the game of Go without human knowledge](https://www.nature.com/articles/nature24270)（第三单元）：AlphaGo Zero 如何从自我对弈开始训练。
+- [AlphaDev discovers faster sorting algorithms](https://deepmind.google/blog/alphadev-discovers-faster-sorting-algorithms/)（第三单元）：把算法发现转化为搜索问题的 AlphaDev 案例。
+- [A Neural Probabilistic Language Model](https://www.jmlr.org/papers/v3/bengio03a.html)（第五单元）：早期神经概率语言模型和词向量表示。
+- [Efficient Estimation of Word Representations in Vector Space](https://research.google/pubs/efficient-estimation-of-word-representations-in-vector-space/)（第四单元）：Word2Vec 的 Skip-gram 和 CBOW 方法。
+- [GloVe: Global Vectors for Word Representation](https://nlp.stanford.edu/pubs/glove.pdf)（第四单元）：基于全局词语共现矩阵学习词向量的方法。
+- [Sequence to Sequence Learning with Neural Networks](https://papers.nips.cc/paper/5346-sequence-to-sequence-learning-with-neural-networks)（第五单元）：编码器—解码器和 seq2seq 翻译框架。
+- [Attention Is All You Need](https://arxiv.org/abs/1706.03762)（第五单元）：Transformer 和自注意力架构。
+- [Generative Adversarial Nets](https://papers.nips.cc/paper/5423-generative-adversarial-nets)（第五单元）：生成器与判别器对抗训练的 GAN 方法。
+- [Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239)（第五单元）：从加噪到去噪的扩散模型基础。
+- [High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752)（第五单元）：Stable Diffusion 所采用的潜空间扩散路线。
+- [Adding Conditional Control to Text-to-Image Diffusion Models](https://arxiv.org/abs/2302.05543)（第五单元）：ControlNet 如何把边缘、姿态和深度等结构条件接入扩散模型。
+- [WaveNet](https://deepmind.google/discover/blog/wavenet-a-generative-model-for-raw-audio/)（第五单元）：用卷积网络逐步生成原始音频波形。
+- [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401)（第六单元）：RAG 如何把外部检索接入语言模型生成。
+- [SWE-bench](https://www.swebench.com/)（第六单元）：用真实代码仓库和测试评估软件工程 Agent。
+- [MuZero](https://deepmind.google/blog/article/muzero-mastering-go-chess-shogi-and-atari-without-rules)（第三单元）：学习内部世界模型并进行规划。
+- [Tesla Full Self-Driving (Supervised)](https://www.tesla.com/support/fsd)（第七单元）：特斯拉对 FSD 监督式驾驶能力和使用边界的官方说明。
+- [Lift, Splat, Shoot](https://arxiv.org/abs/2011.10566)（第七单元）：把多摄像头图像提升并投影到 BEV 空间的代表性方法。
+- [BEVFormer](https://arxiv.org/abs/2203.17270)（第七单元）：利用时空 Transformer 构建 BEV 表示的代表性工作。
