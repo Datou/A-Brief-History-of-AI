@@ -8,11 +8,11 @@
 
 Agent：好的。我先确认需求——你需要一个本地网页，包含书籍列表、搜索框、评分组件、排序功能。我现在开始：1. 创建 HTML 文件；2. 写 CSS 样式；3. 用 JavaScript 实现搜索和排序。先建文件。
 
-[Agent 写了一个 index.html，打开本地预览，发现搜索不工作。]
+\[Agent 写了一个 index.html，打开本地预览，发现搜索不工作。]
 
 Agent：搜索功能有问题。事件监听器绑错了 DOM 元素。修复中。
 
-[Agent 修改代码，重新打开预览，搜索正常。]
+\[Agent 修改代码，重新打开预览，搜索正常。]
 
 Agent：搜索修好了。接下来加评分和排序。排序目前是前端排序，如果你的书超过几百本，要不要我也加一个后端？
 
@@ -35,17 +35,11 @@ Agent：搜索修好了。接下来加评分和排序。排序目前是前端排
 长任务仍然是 Agent 最容易失手的地方。编译器和单元测试能快速给出反馈，真实任务的反馈却常常延迟、模糊，还可能缺少明确的成功标准。任务一长，错误归因、状态漂移和死循环就会累积。Agent 的难题已经从调用更多工具，转向保持目标、状态和判断的一致性，并且在不确定时知道什么时候停下来请求帮助。
 
 {% hint style="info" %}
-
 **互动作业：从零搭建 Agent**
 
-先做一个极简 RAG，不检索时模型瞎编，检索正确时答案变稳，检索错误时被带偏。再搭一个极简 Agent：输入"整理资料生成网页"，读取文件 → 提取标题和要点 → 写入 HTML → 运行预览 → 检查 → 修复。给它加上状态记录、工具权限和失败重试，再用一组固定任务检查完成率、错误类型和成本。跑通后再把 Planner、Generator、Evaluator 分开。可以参考 [PocketFlow 中文示例](https://github.com/The-Pocket/PocketFlow/blob/main/cookbook/pocketflow-batch/translations/README_CHINESE.md)，了解一个轻量 Agent 工作流的组织方式。
-
+搭一个极简 Agent，可以参考 [PocketFlow 中文示例](https://github.com/The-Pocket/PocketFlow/blob/main/cookbook/pocketflow-batch/translations/README_CHINESE.md)，了解一个轻量 Agent 工作流的组织方式。
 {% endhint %}
 
 从"会说话"到"会做事"，前面每一步积累的能力，感知、规划、匹配、生成，第一次被整合成了可以持续推进任务的行动力。
 
 但到目前为止，这些行动都发生在数字世界里。读文件、写代码、调 API，错了可以重来，最严重的后果是一个 bug。如果把同样的能力装进一个会动的身体里，一辆车、一只机械臂、一个机器人，错误就不再是 bug，而是碰撞、掉落、甚至伤亡。这就是接下来要解决的问题。
-
-
-
-
