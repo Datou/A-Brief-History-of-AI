@@ -56,7 +56,7 @@ Stable Diffusion 把这套流程搬进了潜空间：先把高清图压缩成更
 
 **互动作业：Tiny Diffusion**
 
-在 MNIST 手写数字上训练一个小扩散模型，观察"加噪 → 去噪 → 显影"的核心过程。可以参考 Hugging Face 的 [Diffusers](https://github.com/huggingface/diffusers) 开源实现。
+在 MNIST 手写数字上训练一个小扩散模型，观察"加噪 → 去噪 → 显影"的核心过程。可以进一步体验 Hugging Face 上的 [Tessera Small](https://huggingface.co/thejagstudio/tessera-small) 扩散模型。
 
 {% endhint %}
 
