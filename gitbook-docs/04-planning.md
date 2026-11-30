@@ -18,7 +18,9 @@
 
 2016 年 3 月，首尔。AlphaGo 对阵李世石，前三局 AlphaGo 全胜。第四局，李世石下出了被称为"神之一手"的第 78 步：白棋在黑棋空中挖了一颗子，AlphaGo 的计算在这步棋之后明显紊乱，最终输掉这一局。这是人类棋手赢 AlphaGo 的唯一一局。赛后李世石说：“它让我怀疑自己到底会不会下棋。”一年后，升级版 AlphaGo 以 3:0 击败当时世界排名第一的柯洁。这是顶尖棋手与 AlphaGo 的最后一次正式对局，但不是人类与围棋人工智能的最后一次比赛。此后，人机对弈更多转向研究、训练和复盘。
 
-![李世石 vs AlphaGo 对局棋谱。 AlphaGo vs 李世石：搜索与神经网络开始深度融合。来源：Wesalius，CC BY-SA 4.0。](.gitbook/assets/alphago-game1.svg)
+![李世石与 AlphaGo 第四局棋谱，白棋第 78 手在棋盘中央标出](.gitbook/assets/alphago-game4-move78.jpg)
+
+*2016 年第四局的第 78 手。图中标出的白棋是李世石落下的“神之一手”。[棋谱图：Axd](https://commons.wikimedia.org/wiki/File:Lee-sedol-alphago-divine-move.jpg)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。*
 
 AlphaZero 把这个思路又推进了一步。AlphaGo 还参考过人类棋谱，先学习高手的走法，再进行自我训练。AlphaZero 从随机初始化开始，完全依靠自我对弈。最初的棋局像新手乱走，随着新网络逐渐超过旧网络，它又能生成质量更高的对局，供下一轮训练使用。搜索、对局数据和网络更新因此形成了循环。第一单元讲的反馈选择，和第二单元讲的神经网络表示，在这里结合到了一起。
 
