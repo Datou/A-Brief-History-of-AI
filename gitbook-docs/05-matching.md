@@ -20,9 +20,9 @@ Embedding 就是那个答案。一个词的意思，可以从它经常出现在�
 
 <figure><img src=".gitbook/assets/matching-word2vec-plot.png" alt="词向量二维投影及局部放大图，可以看到单词在投影中的相邻关系"><figcaption><p>小说语料的词向量投影。右侧放大图显示与人格特征相关的词聚在一起。<a href="https://doi.org/10.1371/journal.pone.0298650.g001">阿斯塔洛什等，论文图 1a，截取</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p></figcaption></figure>
 
-![向量数据库示意图。 向量检索：先把资料编码成向量，再按相似度找候选。来源：Jonas R L Goncalves，CC BY-SA 4.0。](.gitbook/assets/vector-database.png)
-
 有了 embedding，推荐系统就从"匹配标签"变成了"匹配位置"。你的每一次点击、停留、点赞，都在把你的兴趣向量往某个方向推。内容的向量也在被不断校准。某个用户可能喜欢"节奏快+搞笑+篮球+真人出镜"，某个视频也有类似的坐标，推荐就发生了。系统不是在理解你，它只是发现你的向量和某些东西的向量靠得很近。这就够了。
+
+![向量数据库示意图。 向量检索：先把资料编码成向量，再按相似度找候选。来源：Jonas R L Goncalves，CC BY-SA 4.0。](.gitbook/assets/vector-database.png)
 
 那么，怎么知道谁的向量该靠近谁？最容易想到的办法是看内容本身像不像：你看过篮球视频，系统就找更多篮球视频。这叫基于内容的推荐，直观、可解释，但容易把人困在标签里。
 
