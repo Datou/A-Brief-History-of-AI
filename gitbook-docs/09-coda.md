@@ -10,9 +10,7 @@
 
 乌鸦是一个朴素而有力的参照。它不需要接受成千上万次示范，就能在环境反馈中调整行动，连续解决一个多步骤的问题。你可以看看这段关于[乌鸦的智能](https://www.youtube.com/watch?v=Gui3IswQ0DI)的视频。今天的 AI 能在数字世界里处理远超乌鸦的信息，却还不能稳定地把少量经验转化成对陌生物理环境的判断。
 
-![三种长度的工具依次取出，最后一根工具才能够到食物的实验装置俯视图](.gitbook/assets/crow-sequential-tools.png)
-
-*新喀里多尼亚乌鸦的连续用工具实验。最难的条件下，乌鸦要用短工具换取更长的工具，最后才能取出食物。图来自另一项实验。[温彭尼等，论文图 2](https://doi.org/10.1371/journal.pone.0006471.g002)，[知识共享署名许可](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0006471)。*
+<figure><img src=".gitbook/assets/crow-sequential-tools.png" alt="三种长度的工具依次取出，最后一根工具才能够到食物的实验装置俯视图"><figcaption><p>另一项新喀里多尼亚乌鸦实验的装置。最难的条件下，乌鸦得用短工具够到更长的工具，最后才能取出食物。<a href="https://doi.org/10.1371/journal.pone.0006471.g002">温彭尼等，论文图 2</a>，<a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0006471">知识共享署名许可</a>。</p></figcaption></figure>
 
 所以，人工智能的下一步不只是让模型更大、回答更快、工具更多。更难的问题是，机器能否在陌生环境中形成可靠判断，能否知道自己什么时候没有把握，能否在行动之后检查结果。人类也必须重新审视自己的位置。哪些工作可以交给反馈，哪些目标、边界和责任，仍然需要由人亲手留下。
 

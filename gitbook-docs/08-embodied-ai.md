@@ -8,9 +8,7 @@
 
 早期的自动驾驶系统把开车拆成几项工作。感知模块识别车道和障碍物，定位模块确定车在哪里，规划模块决定往哪儿走，控制器负责转向和刹车。工程师设计道路特征、制作地图、编写规则，再把这些模块接起来。
 
-![斯坦福大学的斯坦利自动驾驶汽车和获得比赛奖金的团队](.gitbook/assets/stanley-darpa-2005.jpg)
-
-*2005 年，斯坦福大学的“斯坦利”赢得美国国防高级研究计划局（DARPA）自动驾驶挑战赛。车顶装有多种传感器，系统把地面识别与路线规划、车辆控制结合起来。[照片：DARPA](https://www.defensemedianetwork.com/stories/jump-starting-innovation-darpas-grand-challenges/)。[机构图片使用条款](https://www.darpa.mil/policies/usage-policy)。*
+<figure><img src=".gitbook/assets/stanley-darpa-2005.jpg" alt="斯坦福大学的斯坦利自动驾驶汽车和获得比赛奖金的团队"><figcaption><p>斯坦福大学的“斯坦利”赢得 2005 年 DARPA 自动驾驶挑战赛，车顶可见多种传感器。<a href="https://www.defensemedianetwork.com/stories/jump-starting-innovation-darpas-grand-challenges/">照片：DARPA</a>，<a href="https://www.darpa.mil/policies/usage-policy">机构图片使用条款</a>。</p></figcaption></figure>
 
 机器学习很早就从局部接手。先让模型识别道路，或学会沿着车道开。后来，学习的范围从识别目标扩展到预测其他车辆的动向，再到规划自己的行驶轨迹。到了端到端系统，模型开始尝试接手从传感器输入到行驶轨迹或控制指令的整条链路。原本分散在几个模块里、需要工程师逐项写下的判断，越来越多地由模型从数据中学出来。规则、地图、搜索和控制器仍在不同方案中发挥作用，变化的是它们与模型各自负责什么。
 
@@ -18,9 +16,7 @@
 
 机器要行动，首先得把不同传感器看到的世界放进同一个空间坐标。摄像头看到的是前方透视画面，远处窄、近处宽；激光雷达直接测量带有距离和方向的点云；毫米波雷达擅长测量速度，却不擅长提供细致的语义。规划模块需要的却是一张以车辆为中心的空间地图，知道车道在哪里、障碍物占据哪些区域、哪些位置目前不确定。
 
-![车载激光雷达采集的旧金山街道路口点云](.gitbook/assets/lidar-point-cloud.png)
-
-*旧金山一处路口的实测激光雷达点云。利用车辆行驶时采集的点云，可以看出路口和沿街建筑的三维结构。[丹尼尔·卢（Daniel L. Lu），原图出处](https://commons.wikimedia.org/wiki/File:Ouster_OS1-64_lidar_point_cloud_of_intersection_of_Folsom_and_Dore_St,_San_Francisco.png)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。*
+<figure><img src=".gitbook/assets/lidar-point-cloud.png" alt="车载激光雷达采集的旧金山街道路口点云"><figcaption><p>旧金山路口的实测激光雷达点云，可见路口和沿街建筑的三维结构。<a href="https://commons.wikimedia.org/wiki/File:Ouster_OS1-64_lidar_point_cloud_of_intersection_of_Folsom_and_Dore_St,_San_Francisco.png">丹尼尔·卢（Daniel L. Lu），原图出处</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p></figcaption></figure>
 
 鸟瞰图表示（BEV）就是为此出现的工程表示。它把车辆周围划分成空间网格，每个格子记录占据、可行驶性和运动等状态。位置细胞和网格细胞可以提供一个有启发性的生物学类比：动物的大脑也需要持续建立和更新自身所在位置的空间表示。但这种类比用于帮助理解结构，并不意味着大脑里存在一张与自动驾驶系统完全相同的 BEV。
 

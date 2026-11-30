@@ -18,9 +18,7 @@ TF-IDF 往前走了一步：不仅看一个词在本文里出现了多少次，�
 
 Embedding 就是那个答案。一个词的意思，可以从它经常出现在哪些上下文里学出来。"猫"和"狗"常和"宠物、毛、叫"这类词一起出现，大量文本训练之后，它们的向量自然会靠近。Word2Vec 的训练逻辑很朴素：用一个词去预测它的周围词，或者根据周围词反过来预测中心词；GloVe 则利用整个语料库的词语共现矩阵，通过加权回归学习向量。两者都让上下文相似的词靠近，但训练信号并不相同。后来句向量、图片向量、用户行为向量继续把这条线往前推。
 
-![词向量二维投影及局部放大图，可以看到单词在投影中的相邻关系](.gitbook/assets/matching-word2vec-plot.png)
-
-*把用小说语料训练出的词向量投影到二维平面。右侧放大了一小片区域，可以看到与人格特征相关的词聚在一起。[阿斯塔洛什等，论文图 1a，截取](https://doi.org/10.1371/journal.pone.0298650.g001)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。*
+<figure><img src=".gitbook/assets/matching-word2vec-plot.png" alt="词向量二维投影及局部放大图，可以看到单词在投影中的相邻关系"><figcaption><p>小说语料的词向量投影。右侧放大图显示与人格特征相关的词聚在一起。<a href="https://doi.org/10.1371/journal.pone.0298650.g001">阿斯塔洛什等，论文图 1a，截取</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p></figcaption></figure>
 
 ![向量数据库示意图。 向量检索：先把资料编码成向量，再按相似度找候选。来源：Jonas R L Goncalves，CC BY-SA 4.0。](.gitbook/assets/vector-database.png)
 

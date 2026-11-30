@@ -12,9 +12,7 @@
 
 注意力机制改变了这种压缩方式。每生成一个目标词，模型都可以回头查看源句中的不同位置，判断哪些信息与当前词最相关。2017 年的 Transformer 去掉了循环网络的顺序链条，让自注意力成为不同位置之间交换信息的主要机制。每个词都可以直接参考上下文中的其他词，再重新调整自己的表示。
 
-![Transformer 编码器的自注意力权重，不同颜色的连线指向句中不同位置](.gitbook/assets/transformer-attention-weights.png)
-
-*Transformer 论文中的注意力权重。同一个词可以和句子里隔得很远的词发生联系。图中多条彩线从 making 连到后面的 more difficult。图片经裁切，转载许可见论文首页。[瓦斯瓦尼等，论文图 3](https://arxiv.org/pdf/1706.03762#page=13)。*
+<figure><img src=".gitbook/assets/transformer-attention-weights.png" alt="Transformer 编码器的自注意力权重，不同颜色的连线指向句中不同位置"><figcaption><p>Transformer 的自注意力权重。图中多条彩线把 making 连到相隔数词的 more difficult（原图经裁切，转载许可见论文首页）。<a href="https://arxiv.org/pdf/1706.03762#page=13">瓦斯瓦尼等，论文图 3</a>。</p></figcaption></figure>
 
 GPT 系列把 Transformer 推向了最直接的生成任务。给模型大量文本，让它根据前文预测下一个词或子词。它更像一台不断续写的文字接龙机器，生成时，模型每写出一个词元，就把它接到前文末尾，用接长后的文字预测下一个。这样一轮接一轮，只靠预测下一个词元，就能把一句开头续成一段话，甚至一篇文章，直到模型生成结束标记，或达到生成长度上限。为了让预测越来越准确，模型需要形成关于语法、风格、事实关联和表达格式的内部表示，也会从文本中吸收某些推理表达。
 
@@ -32,9 +30,7 @@ GPT 系列把 Transformer 推向了最直接的生成任务。给模型大量文
 
 许多扩散模型使用 U-Net 作为去噪网络。U-Net 的编码器提取全局和局部特征，解码器逐步恢复空间细节。潜空间扩散模型则先把高清图像压缩成更小的连续表示，在潜空间里完成去噪，最后再解码回图像。文字提示会被编码成条件向量，在每一步去噪时引导图像向目标靠近。
 
-![根据文字提示生成的图像，身穿宇航服的人骑在马背上](.gitbook/assets/generation-stable-diffusion-example.png)
-
-*文字生成图像的实例。输入提示是“宇航员骑马的照片”，图像由 Stable Diffusion 生成。[发布者：Asanagi](https://commons.wikimedia.org/wiki/File:A_depiction_of_an_astronaut_riding_a_horse_2022-08-28.png)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。*
+<figure><img src=".gitbook/assets/generation-stable-diffusion-example.png" alt="根据文字提示生成的图像，身穿宇航服的人骑在马背上"><figcaption><p>Stable Diffusion 根据“宇航员骑马的照片”生成的图像。<a href="https://commons.wikimedia.org/wiki/File:A_depiction_of_an_astronaut_riding_a_horse_2022-08-28.png">发布者：Asanagi</a>，<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>。</p></figcaption></figure>
 
 {% hint style="info" %}
 **互动作业：Tessera Small**
