@@ -29,7 +29,7 @@ MuZero 更进一步。AlphaZero 搜索时可以直接用真实的围棋程序模
 {% hint style="info" %}
 **互动作业：小棋盘自我对弈**
 
-5×5 或 7×7 五子棋，可视化 MCTS 搜索树、策略网络（policy）变化、价值网络（value）估计从乱到稳的过程。看自我对弈棋谱怎样从乱下到有布局意识。也可以查看已经完成训练的[五子棋 AlphaZero 项目](https://datou.github.io/Datou-gomoku-alphazero/)。
+5×5 或 7×7 五子棋，可视化 MCTS 搜索树、策略网络（policy）变化、价值网络（value）估计从乱到稳的过程。看自我对弈棋谱怎样从乱下到有布局意识。也可以[试玩用连珠（Renju）规则训练的 AlphaZero 模型](https://datou.github.io/Datou-renju-alphazero/)，或查看[开源项目](https://github.com/Datou/Datou-renju-alphazero)。
 {% endhint %}
 
 今天的大模型和智能体又把规划问题带回来了。一次性回答像凭直觉落子，可能流畅，却未必可靠。搜索、验证、工具调用和反思，让模型能够比较多条路径，再决定下一步。搜索负责展开未来，神经网络负责判断哪些分支更值得继续。围棋项目已经证明，学习和搜索结合后，系统可以通过自我对弈不断改进，逐渐减少对人类棋谱和人工评估函数的依赖。
