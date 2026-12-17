@@ -1,6 +1,8 @@
 # 最终 FSD 尾追视角下的冻结高斯基线与因果静态记忆
 
-2026-12-17（晚，最终视角 `fsd_chase_fit_v2`）　[城市逐帧对照](sheet-tr-10207-city.jpg) · [小镇逐帧对照](sheet-tr-10206-town.jpg) · [summary.json](summary.json) · [metrics.json](metrics.json)
+2026-12-17（晚，最终视角 `fsd_chase_fit_v2`）　[城市逐帧对照（已含自车）](with-ego-tr-10207-city.jpg) · [小镇逐帧对照（已含自车）](with-ego-tr-10206-town.jpg) · [summary.json](summary.json) · [metrics.json](metrics.json)
+
+> 自车已按用户要求补入显示对照：含自车的图是冻结预测合成**已知自车资产**（mask来自 `truth-with-ego` 与 `truth` 的像素差），仅用于显示；下表 L1 仍用无自车真值计分，不把粘贴自车当作模型重建能力。
 
 **目的**：在刚确定的最终主视角（车后17.74 m、高5.53 m、下俯10°、f=482 px@640×360，真实仿真真值见 [reality-fsdchase-20261217](../reality-fsdchase-20261217/REPORT.md)）上，给冻结的因果 RGB+ANNA 高斯模型建立第一份基线，并复核上一轮"因果静态历史记忆"的收益/回退是否仍成立。只读权重 `reality-causal-endpoint-v2-20261211/latest.pt`；未训练、未改权重、未换默认。
 

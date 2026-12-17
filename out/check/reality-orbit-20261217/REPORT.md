@@ -1,6 +1,8 @@
 # 可拖动视角不是单机位：FSD 轨道视角族与冻结高斯基线
 
-2026-12-17（晚二）　[城市 f24 轨道对照](orbit-city24-truth-vs-pred.jpg) · [逐帧指标](eval/metrics.json) · [第二张 FSD 参考](fsd-second-public.png) · [侧视参考放大](fsd-second-side-anchor.png) · [街区参考放大](fsd-second-street-anchor.png)
+2026-12-17（晚二）　[城市 f24 轨道对照（已含自车）](orbit-city24-truth-vs-pred-with-ego.jpg) · [无自车版](orbit-city24-truth-vs-pred.jpg) · [逐帧指标](eval/metrics.json) · [第二张 FSD 参考](fsd-second-public.png) · [侧视参考放大](fsd-second-side-anchor.png) · [街区参考放大](fsd-second-street-anchor.png)
+
+> **自车已补入显示对照（2026-12-17 晚三）**：按用户要求"把自己的车加进去"，[新轨道对照](orbit-city24-truth-vs-pred-with-ego.jpg) 上排是仿真的 `truth-with-ego`（自车为真值几何），下排是冻结高斯预测再合成**同一已知自车资产**。自车 mask 由 `truth-with-ego` 与 `truth` 的逐像素差得到（实测与 `classes` 的 code5 完全相等）；不是模型从传感器重建出来的。这些含自车图只用于显示观感，**不进入 L1 指标**：指标仍用无自车的 `truth`，避免把粘贴自车算成模型能力。实现见 [compose_ego_overlay.py](../../../capstone/reality-view/evaluation/compose_ego_overlay.py)；最终主视角的含自车对照为 [city](../reality-finalview-20261217/with-ego-tr-10207-city.jpg) / [town](../reality-finalview-20261217/with-ego-tr-10206-town.jpg)。
 
 **口径更正：`fsd_chase_fit_v2` 只是默认的 yaw=0 尾追锚点，不是唯一目标。** FSD Reality View 可拖动画面绕车旋转；第二张截图就是旋转后的状态之一：上半张的自车呈横向侧视轮廓（约等于从车后尾追转到左右侧的视角），下半张也是斜向街区视角。因此验收和训练都必须面向一个**视角族/轨道**，而不是只拟合一张后视截图。
 
