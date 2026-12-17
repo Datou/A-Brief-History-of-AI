@@ -20,7 +20,7 @@ import torch
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for p in (os.path.join(HERE, "..", "autolabel"), os.path.join(HERE, "..", "teacher")):
+for p in (os.path.join(HERE, "..", "autolabel"), os.path.join(HERE, "..", "teacher"), os.path.join(HERE, "..", "..", "bev-poc")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
@@ -61,12 +61,29 @@ def crop_resize_log(img):
     return img.crop((0, CROP, img.width, img.height - CROP)).resize((TW, TH), Image.BICUBIC)
 
 
-def lidar_tensor(rng_img, tab, rmax):
-    """[128,1024] uint16 -> [5,128,1024]：归一化距离、有效位、xyz/30。"""
+# 激光雷达配置：方位半视场（度），None = 360°。量产前向雷达多为 120° 水平视场（±60°）。
+# 训练时从 360° 距离图像里截取前向部分来模拟，不用重新采集；"完全没有雷达"由 train.py 的整体丢弃负责。
+LIDAR_CONFIGS = {"360": None, "front120": 60.0}
+LIDAR_CONFIG_P = {"360": 0.5, "front120": 0.5}
+
+
+def lidar_tensor(rng_img, tab, lidar, fov_half_deg=None):
+    """[128,1024] uint16 -> [5,128,1024]：归一化距离、有效位、自车系 xyz/30。
+
+    xyz 用自车系（right, ahead, up），不是相对雷达挂点：不同车型挂点不同（车顶前沿、保险杠……），
+    统一到自车系模型才能跨车型通用。fov_half_deg：只保留车头 ±该角度的方位（前向雷达），其余视为无回波。"""
+    rmax = lidar["range"]
     d = rng_img.astype(np.float32) / 65535.0 * rmax
     valid = (rng_img > 0).astype(np.float32)
-    xyz = tab.astype(np.float32) * d[..., None] / 30.0
-    return np.concatenate([(d / rmax)[None], valid[None], xyz.transpose(2, 0, 1)], 0)
+    if fov_half_deg is not None:
+        az = rng_img.shape[1]
+        a = (np.arange(az) * 360.0 / az + 180.0) % 360.0 - 180.0       # 0 = 正前方，向右为正（同 direction_table）
+        keep = (np.abs(a) <= fov_half_deg).astype(np.float32)[None, :]
+        d, valid = d * keep, valid * keep
+    xyz = tab.astype(np.float32) * d[..., None]
+    xyz[..., 1] += lidar["mountAhead"] * valid
+    xyz[..., 2] += lidar["mountHeight"] * valid
+    return np.concatenate([(d / rmax)[None], valid[None], (xyz / 30.0).transpose(2, 0, 1)], 0)
 
 
 def moving_mask(tracks, frames, Mi, c2e, K, w=LW, h=LH, scale=LW / TW):
@@ -96,11 +113,13 @@ def moving_mask(tracks, frames, Mi, c2e, K, w=LW, h=LH, scale=LW / TW):
 
 
 class RealityDataset(torch.utils.data.Dataset):
-    def __init__(self, root, prefixes=("tr-", "hw-"), targets=4, mix=(2, 1, 1), seed=0, max_dt=5):
+    def __init__(self, root, prefixes=("tr-", "hw-"), targets=4, mix=(2, 1, 1), seed=0, max_dt=5, extra_roots=()):
         self.root, self.T, self.mix, self.max_dt = root, targets, mix, max_dt
         self.clips = []
-        for d in sorted(os.listdir(root)):
-            p = os.path.join(root, d)
+        roots = list(dict.fromkeys(os.path.normcase(os.path.realpath(r)) for r in (root, *extra_roots)))
+        paths = [os.path.join(r, d) for r in roots for d in sorted(os.listdir(r))]
+        for p in paths:
+            d = os.path.basename(p)
             if not d.startswith(tuple(prefixes)):
                 continue
             need = ["index.json", "autolabel.json", "teacher/orbit.json", "student_latents.npz"]
@@ -154,7 +173,9 @@ class RealityDataset(torch.utils.data.Dataset):
         cals = clip.calib
         cams = np.stack([np.asarray(Image.open(clip.image_path(i, k)).convert("RGB").resize((CAM_W, CAM_H), Image.BILINEAR))
                          for k in range(len(cals))]).astype(np.float32) / 255.0
-        lidar = lidar_tensor(clip.range_image(i), M["tab"], clip.lidar["range"])
+        names = list(LIDAR_CONFIG_P)
+        lcfg = names[int(rng.choice(len(names), p=[LIDAR_CONFIG_P[n] for n in names]))]
+        lidar = lidar_tensor(clip.range_image(i), M["tab"], clip.lidar, LIDAR_CONFIGS[lcfg])
         cam_keep = np.ones(len(cals), bool)
         Ei_inv = np.linalg.inv(ego_mat(poses[i]))
 
@@ -201,6 +222,7 @@ class RealityDataset(torch.utils.data.Dataset):
             "K": torch.from_numpy(np.stack(Ks).astype(np.float32)),       # [T,3,3]
             "w": torch.from_numpy(np.stack(wts)),                          # [T,28,48]
             "kind": torch.tensor(kind_ids),
+            "lidar_cfg": torch.tensor(names.index(lcfg)),
         }
 
 

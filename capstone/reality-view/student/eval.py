@@ -32,7 +32,9 @@ from clip import Clip  # noqa: E402
 from track import moving_tracks  # noqa: E402
 
 DIR_BUCKET = {0: "front", 60: "side", -60: "side", 120: "side", -120: "side", 180: "rear"}
-MODES = {"cam+lidar": (True, True), "cam": (True, False), "lidar": (False, True)}
+# (用相机, 用雷达, 雷达方位半视场；None = 360°)
+MODES = {"cam+lidar": (True, True, None), "cam+front-lidar": (True, True, 60.0), "cam": (True, False, None),
+         "lidar": (False, True, None)}
 
 
 class VGGDist(torch.nn.Module):
@@ -71,10 +73,10 @@ def masked_ssim(a, b, m, win=11):
     return (s.mean(1, keepdim=True) * m).sum((1, 2, 3)) / m.sum((1, 2, 3)).clamp_min(1e-6)
 
 
-def load_inputs(clip, i, tab, dev):
+def load_inputs(clip, i, tab, dev, fov_half_deg=None):
     cams = np.stack([np.asarray(Image.open(clip.image_path(i, k)).convert("RGB").resize((CAM_W, CAM_H), Image.BILINEAR))
                      for k in range(len(clip.calib))]).astype(np.float32) / 255.0
-    lid = lidar_tensor(clip.range_image(i), tab, clip.lidar["range"])
+    lid = lidar_tensor(clip.range_image(i), tab, clip.lidar, fov_half_deg)
     return torch.from_numpy(cams).permute(0, 3, 1, 2)[None].to(dev), torch.from_numpy(lid)[None].to(dev)
 
 
@@ -123,9 +125,9 @@ def main():
         rays_in = rig_rays(clip.calib, dev)
         cal = clip.calib
         for i in range(0, clip.n - 5, a.every):
-            cams, lid = load_inputs(clip, i, tab, dev)
             Ei_inv = np.linalg.inv(ego_mat(poses[i]))
-            for mode, (use_c, use_l) in MODES.items():
+            for mode, (use_c, use_l, fov) in MODES.items():
+                cams, lid = load_inputs(clip, i, tab, dev, fov)
                 for task in ("holdout", "future"):
                     j = i if task == "holdout" else i + 5
                     for k in range(len(cal)):

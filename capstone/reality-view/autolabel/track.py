@@ -9,6 +9,7 @@
   - 按总位移 / 最大速度分成 moving / static。
 """
 import numpy as np
+from collections import Counter
 from scipy.optimize import linear_sum_assignment
 from scipy.signal import savgol_filter
 
@@ -20,6 +21,7 @@ SIZE_PRIOR = {  # (l_min, l_max, w_min, w_max)
     "motorcycle": (1.6, 2.4, 0.6, 1.0),
     "pedestrian": (0.4, 0.9, 0.4, 0.9),
 }
+TRACKING_REVISION = 'reliable-motion-heading-v1'
 
 
 def to_world(dets_per_frame, poses):
@@ -37,16 +39,25 @@ def associate(world_dets, dt):
     tracks, nid = [], 0
     for i, dets in enumerate(world_dets):
         alive = [t for t in tracks if t["miss"] < 5]
-        for cls in GATE:
-            D = [d for d in dets if d["cls"] == cls]
-            T = [t for t in alive if t["cls"] == cls]
+        # Semantics can change when only one face/part remains visible. Match
+        # the physical motion first, then vote over the complete trajectory.
+        for group in (("vehicle", "motorcycle", "pedestrian"),):
+            D = [d for d in dets if d["cls"] in group]
+            T = [t for t in alive if t["cls"] in group]
             cost = np.full((len(T), len(D)), 1e6)
             for a, t in enumerate(T):
                 px, py = t["x"] + t["vx"] * dt * (t["miss"] + 1), t["y"] + t["vy"] * dt * (t["miss"] + 1)
                 for b, d in enumerate(D):
                     dist = np.hypot(d["wx"] - px, d["wy"] - py)
-                    if dist < GATE[cls]:
-                        cost[a, b] = dist
+                    same = d['cls'] == t['cls']
+                    if not same and 'vehicle' in (d['cls'], t['cls']):
+                        strong_car = sum(o['l'] > 3.0 and o['w'] > 1.0 for o in t['obs']) >= 3
+                        strong_person = sum(o.get('class_evidence') == 'upright-body' for o in t['obs']) >= 3
+                        if (strong_car and d.get('class_evidence') in ('upright-body', 'low-chassis')) or (strong_person and d['cls'] == 'vehicle'):
+                            continue
+                    gate = GATE[t['cls']] if same else min(GATE[t['cls']], GATE[d['cls']])
+                    if dist < gate:
+                        cost[a, b] = dist + (0 if same else .5)
             used = set()
             if T and D:
                 ra, cb = linear_sum_assignment(cost)
@@ -65,17 +76,42 @@ def associate(world_dets, dt):
                     t["miss"] += 1
             for b, d in enumerate(D):
                 if b not in used:
-                    tracks.append({"id": nid, "cls": cls, "x": d["wx"], "y": d["wy"], "vx": 0.0, "vy": 0.0, "miss": 0, "obs": [d]})
+                    tracks.append({"id": nid, "cls": d['cls'], "x": d["wx"], "y": d["wy"], "vx": 0.0, "vy": 0.0, "miss": 0, "obs": [d]})
                     nid += 1
+        alive_ids = {t['id'] for t in alive}
         for t in tracks:
-            if t not in alive:
+            if t['id'] not in alive_ids and t['obs'][-1]['frame'] != i:
                 t["miss"] += 1
-    return [t for t in tracks if len(t["obs"]) >= 3]
+    result = [t for t in tracks if len(t["obs"]) >= 3]
+    for t in result:
+        evidence = Counter(o.get('class_evidence', 'semantic') for o in t['obs'])
+        if evidence['low-chassis'] >= 3:
+            t['cls'] = 'motorcycle'
+        elif evidence['upright-body'] >= 3:
+            t['cls'] = 'pedestrian'
+        else:
+            t['cls'] = Counter(o['cls'] for o in t['obs']).most_common(1)[0][0]
+        t['class_evidence'] = dict(evidence)
+    return result
 
 
 def _axial_mean(angles):
     """mod π 的方向均值（倍角法）。"""
     return 0.5 * np.arctan2(np.sin(2 * angles).mean(), np.cos(2 * angles).mean())
+
+
+def motion_heading(frames, vx, vy, min_speed=1.0):
+    """Unwrap reliable motion only; stopped velocity noise must not add turns.
+
+    Keep genuine moving turns and the shortest crossing of +/-pi. A stationary
+    segment supplies no motion direction; interpolate between reliable neighbors.
+    Callers without reliable motion must use the geometry/static path instead.
+    """
+    reliable = np.hypot(vx, vy) >= min_speed
+    if not reliable.any():
+        raise ValueError('No reliable velocity direction')
+    direction = np.unwrap(np.arctan2(vy[reliable], vx[reliable]))
+    return np.interp(frames, frames[reliable], direction)
 
 
 def refine(tracks, poses, n_frames, dt, mount_ahead):
@@ -98,6 +134,9 @@ def refine(tracks, poses, n_frames, dt, mount_ahead):
         sp = np.hypot(vx, vy)
         disp = np.hypot(X[-1] - X[0], Y[-1] - Y[0])
         obs_yaw = np.array([o["wyaw"] for o in obs])
+        # A vehicle's short visible face may be its width, not its length.
+        # Views longer than the width prior provide an unambiguous long axis.
+        long_views = np.array([o['l'] > w1 + .4 for o in obs])
         # 运动判定：位移够大，且（车类）速度方向与车身长轴一致。
         # 静态杂波（楼角团块）随自车视角变化"滑动"，位移可以有几米，但方向和长轴无关；真车只沿车身方向走。
         fast = sp > 1.0
@@ -110,16 +149,23 @@ def refine(tracks, poses, n_frames, dt, mount_ahead):
             aligned = (align > 0.85)[fast].mean() if fast.any() else 0.0
             moving = bool(disp > 3.0 and fast.mean() > 0.3 and aligned > 0.7)
         if moving:
-            yaw = np.unwrap(np.arctan2(vy, vx))
-            # 低速段速度方向不可靠：用观测朝向（按速度方向消歧后）兜底
-            slow = sp < 1.0
-            if slow.any() and (~slow).any():
-                yaw[slow] = np.interp(f_all[slow], f_all[~slow], yaw[~slow])
+            yaw = motion_heading(f_all, vx, vy)
+            if cls == 'vehicle' and long_views.sum() >= 3:
+                # A stopped vehicle's visible centroid can slide sideways as
+                # occlusion changes. That is not evidence that it rotated.
+                axis = np.interp(f_all, fr[long_views], np.unwrap(2 * obs_yaw[long_views])) / 2
+                along = vx * np.cos(axis) + vy * np.sin(axis)
+                sign = np.median(along[fast]) if fast.any() else 1.
+                direction = axis + (np.pi if sign < 0 else 0)
+                # With directly observed long sides, geometry is a better yaw
+                # measurement than velocity of an occlusion-dependent centroid.
+                yaw = direction
             if len(yaw) >= 7:
                 yaw = savgol_filter(yaw, min(len(yaw) - (1 - len(yaw) % 2), 9), 2)
             # 运动方向是物体"前进方向"；检测框 yaw 是长轴方向，二者一致（mod π），所以直接用运动方向
         else:
-            yaw = np.full(len(f_all), _axial_mean(obs_yaw))
+            reliable_yaw = obs_yaw[long_views] if cls == 'vehicle' and long_views.sum() >= 3 else obs_yaw
+            yaw = np.full(len(f_all), _axial_mean(reliable_yaw))
         # 贴边重定位：按传感器位置决定可见边，用轨迹尺寸把中心推回去
         cx, cy = X.copy(), Y.copy()
         by_frame = {o["frame"]: o for o in obs}
@@ -127,6 +173,8 @@ def refine(tracks, poses, n_frames, dt, mount_ahead):
             o = by_frame.get(int(f))
             if o is None:
                 continue
+            if cls == 'vehicle' and o.get('npts', 32) < 32:
+                continue  # A sparse fragment does not establish which full-body face was seen.
             sensor = apply_se2(poses[f], np.array([0.0, mount_ahead]))
             c, s = np.cos(yaw[k]), np.sin(yaw[k])
             ax_u, ax_v = np.array([c, s]), np.array([-s, c])
@@ -136,6 +184,9 @@ def refine(tracks, poses, n_frames, dt, mount_ahead):
                                                                    a * o["l"] / 2 * os_ + b * o["w"] / 2 * oc]
                                                                   for a in (-1, 1) for b in (-1, 1)])
             for ax, size, slot in ((ax_u, L, 0), (ax_v, W, 1)):
+                sight = sensor - np.array([X[k], Y[k]])
+                if abs(sight @ ax) < .5 * np.linalg.norm(sight):
+                    continue  # Grazing views do not establish the nearest face on this axis.
                 pu = corners @ ax
                 su = sensor @ ax
                 lo, hi = pu.min(), pu.max()
@@ -148,8 +199,66 @@ def refine(tracks, poses, n_frames, dt, mount_ahead):
                 cy[k] += shift[1]
         out.append({"id": t["id"], "cls": cls, "moving": moving, "l": L, "w": W, "h": H,
                     "frames": f_all.tolist(), "x": cx.round(3).tolist(), "y": cy.round(3).tolist(),
-                    "yaw": wrap(yaw).round(4).tolist(), "speed": sp.round(2).tolist(), "nobs": len(obs)})
+                    "yaw": wrap(yaw).round(4).tolist(), "speed": sp.round(2).tolist(), "nobs": len(obs),
+                    "weak_geometry_frames": [int(o['frame']) for o in obs if cls == 'vehicle' and o.get('npts', 32) < 32],
+                    "observed_frames": fr.tolist(), "class_evidence": t.get('class_evidence', {})})
     return out
+
+
+def absorb_parts(tracks, observations=None):
+    """Absorb co-moving wheel/body fragments contained inside a larger car.
+
+    This only changes ownership: the parent box is expanded to keep the part's
+    support. Adjacent motorcycles are outside the car's interior and retained.
+    """
+    removed = set()
+    parents = [t for t in tracks if t['cls'] == 'vehicle' and t['nobs'] >= 8]
+    for child in tracks:
+        if child['cls'] != 'motorcycle' or child['nobs'] < 3:
+            continue
+        for parent in sorted(parents, key=lambda t: -t['nobs']):
+            if child['h'] > parent['h'] + .3:
+                continue
+            if child['frames'][0] < parent['frames'][0] or child['frames'][-1] > parent['frames'][-1]:
+                continue
+            common = sorted(set(child['observed_frames']) & set(parent['frames']))
+            if len(common) < 3:
+                continue
+            measured = {o['frame']: o for o in (observations or {}).get(child['id'], [])}
+            offsets, inside = [], []
+            for f in common:
+                i, j = f - parent['frames'][0], f - child['frames'][0]
+                a = parent['yaw'][i]; c, s = np.cos(a), np.sin(a)
+                o = measured.get(f)
+                x, y = (o['wx'], o['wy']) if o else (child['x'][j], child['y'][j])
+                dx, dy = x - parent['x'][i], y - parent['y'][i]
+                u, v = dx * c + dy * s, -dx * s + dy * c
+                offsets.append([u, v])
+                inside.append(abs(u) < parent['l'] / 2 - .1 and abs(v) < parent['w'] / 2 - .1)
+            spread = np.ptp(np.percentile(offsets, [25, 75], axis=0), axis=0)
+            if np.mean(inside) < .8 or np.any(spread > .25 * np.array([parent['l'], parent['w']])):
+                continue
+            # Keep all points previously assigned to the contained component.
+            max_l, max_w = parent['l'], parent['w']
+            for f, (u, v) in zip(common, offsets):
+                i, j = f - parent['frames'][0], f - child['frames'][0]
+                o = measured.get(f)
+                a = parent['yaw'][i]; ca = (o['wyaw'] if o else child['yaw'][j]) - a
+                length, width = (o['l'], o['w']) if o else (child['l'], child['w'])
+                max_l = max(max_l, 2 * abs(u) + abs(np.cos(ca)) * length + abs(np.sin(ca)) * width)
+                max_w = max(max_w, 2 * abs(v) + abs(np.sin(ca)) * length + abs(np.cos(ca)) * width)
+            if max_l > SIZE_PRIOR['vehicle'][1] or max_w > SIZE_PRIOR['vehicle'][3]:
+                continue
+            parent['l'], parent['w'] = max_l, max_w
+            parent.setdefault('absorbed_parts', []).append(child['id'])
+            removed.add(child['id'])
+            break
+    return [t for t in tracks if t['id'] not in removed]
+
+
+def build_tracks(dets, poses, dt, mount_ahead):
+    raw = associate(to_world(dets, poses), dt)
+    return absorb_parts(refine(raw, poses, len(poses), dt, mount_ahead), {t['id']: t['obs'] for t in raw})
 
 
 def link_tracks(tracks, max_gap=15, max_dist=3.0):
@@ -189,6 +298,8 @@ def link_tracks(tracks, max_gap=15, max_dist=3.0):
         gy = a["y"][-1] + (b["y"][0] - a["y"][-1]) * f
         gyaw = ya[-1] + wrap(yb[0] - ya[-1]) * f
         m = {**a,
+             "observed_frames": sorted(set(a.get('observed_frames', a['frames'])) | set(b.get('observed_frames', b['frames']))),
+             "class_evidence": dict(Counter(a.get('class_evidence', {})) + Counter(b.get('class_evidence', {}))),
              "frames": list(range(a["frames"][0], b["frames"][-1] + 1)),
              "x": list(a["x"]) + gx.tolist() + list(b["x"]),
              "y": list(a["y"]) + gy.tolist() + list(b["y"]),
@@ -204,9 +315,35 @@ def link_tracks(tracks, max_gap=15, max_dist=3.0):
     return tracks
 
 
-def moving_tracks(autolabel):
-    """下游（教师、学生掩码、评测）统一的入口：先拼接断裂轨迹，再取运动的。"""
-    return [t for t in link_tracks(autolabel["tracks"]) if t["moving"]]
+def moving_tracks(autolabel, promote_short=False, min_frames=3, min_speed=1.0, class_aware=False):
+    """下游（教师、学生掩码、评测）统一的入口：先拼接断裂轨迹，再取运动的。
+
+    promote_short=True 时，把 run.py 里因为"帧数 < 8"被降级的短轨迹**重新提升**为运动物体。
+    为什么需要：run.py 的门限是按"静态/运动二分类"调的，但教师这边短命物体只要有 3 帧、
+    确实在动，就该给它一个刚体去拟合 —— 否则它的像素只能被"编"成半空的一团高斯（实测置信度
+    p90 0.978，会以接近满权重进学生的监督）。不去改 run.py 是为了让位姿/检测结果保持不变，
+    A/B 时只差"动态物体怎么处理"这一个变量。
+
+    class_aware=True：run.py 只对 vehicle 打 demoted 标记，行人/摩托的 demoted 全是 None，
+    旧判据要求 demoted=True，实测把 7 条行人（maxspeed 0.61~2.68 m/s）和 6 条摩托
+    （1.38~22.09 m/s）全部挡在刚体路径外，画面里根本没有它们。按类别给更低的速度门限
+    并去掉 demoted 要求；vehicle 仍走原判据，避免把静止杂波拉进来。
+    """
+    out = []
+    for t in link_tracks(autolabel["tracks"]):
+        cls = t.get("cls", "vehicle")
+        mv = bool(t["moving"])
+        if class_aware and promote_short and cls in ("pedestrian", "motorcycle"):
+            mf, ms = (3, 0.4) if cls == "pedestrian" else (3, 1.0)
+            if not mv and len(t["frames"]) >= mf and max(t.get("speed") or [0.0]) > ms:
+                mv = True
+        elif not mv and promote_short and len(t["frames"]) >= min_frames:
+            sp = t.get("speed") or [0.0]
+            if t.get("demoted") and max(sp) > min_speed:
+                mv = True
+        if mv:
+            out.append(t)
+    return out
 
 
 def boxes_at(tracks, frame):

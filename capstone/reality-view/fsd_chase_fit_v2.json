@@ -1,0 +1,31 @@
+{
+  "name": "fsd_chase_fit_v2",
+  "status": "primary_fitted_view_for_training_and_rendering",
+  "date": "2026-12-17",
+  "frame": "ego: x right, y forward, z up; origin at ego ground point; OpenCV camera axes",
+  "camera": {
+    "back_m": 17.74,
+    "up_m": 5.53,
+    "pitch_down_deg": 10.0,
+    "focal_px": 482.0,
+    "width": 640,
+    "height": 360,
+    "principal_point_px": [320.0, 180.0],
+    "fov_y_deg": 40.955687134523025,
+    "hfov_deg": 67.16040078815104,
+    "horizon_px": 95.0,
+    "horizon_fraction": 0.2639
+  },
+  "code": "capstone/reality-view/unified/fsd_chase.py",
+  "truth_renderer": "capstone/reality-view/evaluation/render_fsdchase_truth.py",
+  "evidence": {
+    "report": "out/check/reality-fsdchase-20261217/REPORT.md",
+    "public_fsd_screenshot_rectified": "out/check/reality-fsdchase-20261217/fsd-reference-rectified.png",
+    "overlay": "out/check/reality-fsdchase-20261217/overlay-final.jpg",
+    "own_ego_bbox_720p_equiv": {"x": [594, 692], "y": [392, 504], "center": [643.0, 448.0], "height_px": 112.0, "width_px": 98.0},
+    "fsd_reference_ego_bbox_approx_720p": {"center": [648.0, 448.5], "height_px": 112.0},
+    "note": "Approximate visual fit to one public photographed screen, not official Tesla calibration. Width differs because our ego mesh is narrower than the car in the reference."
+  },
+  "superseded": ["reality-view legacy 17.74m/9.94m/22.1deg/fovY52", "fsd_low_v1 (rejected 2026-12-17 evening)"],
+  "legacy": {"back_m": 17.74, "up_m": 9.94, "pitch_down_deg": 22.1, "fov_y_deg": 52.0}
+}

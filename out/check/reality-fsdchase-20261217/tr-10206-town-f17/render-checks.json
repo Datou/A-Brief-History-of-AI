@@ -1,0 +1,37 @@
+{
+  "checks": [
+    {
+      "frame": 16,
+      "time": 3.4,
+      "known_vehicles": 4,
+      "known_pedestrians": null,
+      "pose_max_error": 2.9601078255225843e-8,
+      "intrinsic_max_error": 5.684341886080802e-14
+    },
+    {
+      "frame": 17,
+      "time": 3.6,
+      "known_vehicles": 4,
+      "known_pedestrians": null,
+      "pose_max_error": 2.9601078255225843e-8,
+      "intrinsic_max_error": 5.684341886080802e-14
+    },
+    {
+      "frame": 18,
+      "time": 3.8,
+      "known_vehicles": 4,
+      "known_pedestrians": null,
+      "pose_max_error": 2.9601078255225843e-8,
+      "intrinsic_max_error": 5.684341886080802e-14
+    },
+    {
+      "frame": 21,
+      "time": 4.4,
+      "known_vehicles": 4,
+      "known_pedestrians": null,
+      "pose_max_error": 2.3862479214820098e-8,
+      "intrinsic_max_error": 5.684341886080802e-14
+    }
+  ],
+  "evaluation_only": true
+}

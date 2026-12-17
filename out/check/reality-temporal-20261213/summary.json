@@ -1,0 +1,338 @@
+{
+  "tr-10207-city": {
+    "aggregate": {
+      "original-h-1": {
+        "n": 4,
+        "static_points": null,
+        "full_l1": 0.1291343273420479,
+        "ground_l1": 0.14871075815243862,
+        "vehicle_l1": 0.20933525519456972,
+        "building_l1": 0.16018576572704876,
+        "building_depth_ok": 0.05301397168848157,
+        "ground_depth_ok": 0.7222274088573386,
+        "building_coverage": 0.9026561061347662,
+        "alpha_coverage": 0.7762109374999999
+      },
+      "current-static-h0": {
+        "n": 4,
+        "static_points": 17095.5,
+        "full_l1": 0.1306921140273239,
+        "ground_l1": 0.14821720876152233,
+        "vehicle_l1": 0.20938253443402377,
+        "building_l1": 0.1637694612804138,
+        "building_depth_ok": 0.17918640105567518,
+        "ground_depth_ok": 0.7372869523139735,
+        "building_coverage": 0.9462173012694796,
+        "alpha_coverage": 0.7944943576388889
+      },
+      "temporal-h5": {
+        "n": 4,
+        "static_points": 47900.5,
+        "full_l1": 0.1227547813975127,
+        "ground_l1": 0.14831608090919668,
+        "vehicle_l1": 0.20897523254724507,
+        "building_l1": 0.13674785752098728,
+        "building_depth_ok": 0.26471161438654434,
+        "ground_depth_ok": 0.7322326363895864,
+        "building_coverage": 0.9521885719531366,
+        "alpha_coverage": 0.799509548611111
+      },
+      "temporal-h10": {
+        "n": 4,
+        "static_points": 74818.5,
+        "full_l1": 0.12132882143019244,
+        "ground_l1": 0.14857939350146718,
+        "vehicle_l1": 0.20864051570368522,
+        "building_l1": 0.13213228355661533,
+        "building_depth_ok": 0.33821562361869517,
+        "ground_depth_ok": 0.7274593091484873,
+        "building_coverage": 0.954106428474116,
+        "alpha_coverage": 0.8016981336805555
+      },
+      "temporal-h20": {
+        "n": 4,
+        "static_points": 127524.5,
+        "full_l1": 0.1203962205541939,
+        "ground_l1": 0.148362912289146,
+        "vehicle_l1": 0.20885883129750527,
+        "building_l1": 0.12962095454952938,
+        "building_depth_ok": 0.3479933204719445,
+        "ground_depth_ok": 0.7249758073631938,
+        "building_coverage": 0.9581336624210778,
+        "alpha_coverage": 0.8062489149305554
+      },
+      "temporal-h40": {
+        "n": 4,
+        "static_points": 180522.0,
+        "full_l1": 0.11939946016022152,
+        "ground_l1": 0.1482560854630789,
+        "vehicle_l1": 0.20885366480163467,
+        "building_l1": 0.1264221797171014,
+        "building_depth_ok": 0.34695713380384574,
+        "ground_depth_ok": 0.7234121777124083,
+        "building_coverage": 0.9587936732600577,
+        "alpha_coverage": 0.8097417534722222
+      },
+      "temporal-h74": {
+        "n": 4,
+        "static_points": 261472.5,
+        "full_l1": 0.1139255358682825,
+        "ground_l1": 0.14807148496376527,
+        "vehicle_l1": 0.20882237838525933,
+        "building_l1": 0.1094750900781522,
+        "building_depth_ok": 0.37734992867051664,
+        "ground_depth_ok": 0.7222734338305328,
+        "building_coverage": 0.9639779581544552,
+        "alpha_coverage": 0.8163834635416667
+      }
+    },
+    "paired_vs_original": {
+      "0": {
+        "n": 4,
+        "better": {
+          "full_l1": 0,
+          "ground_l1": 2,
+          "vehicle_l1": 2,
+          "building_l1": 0,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 4,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "5": {
+        "n": 4,
+        "better": {
+          "full_l1": 2,
+          "ground_l1": 4,
+          "vehicle_l1": 4,
+          "building_l1": 2,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 4,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "10": {
+        "n": 4,
+        "better": {
+          "full_l1": 2,
+          "ground_l1": 2,
+          "vehicle_l1": 3,
+          "building_l1": 2,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 2,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "20": {
+        "n": 4,
+        "better": {
+          "full_l1": 2,
+          "ground_l1": 4,
+          "vehicle_l1": 2,
+          "building_l1": 2,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 2,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "40": {
+        "n": 4,
+        "better": {
+          "full_l1": 2,
+          "ground_l1": 4,
+          "vehicle_l1": 2,
+          "building_l1": 2,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 2,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "74": {
+        "n": 4,
+        "better": {
+          "full_l1": 4,
+          "ground_l1": 4,
+          "vehicle_l1": 2,
+          "building_l1": 4,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 2,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      }
+    }
+  },
+  "tr-10206-town": {
+    "aggregate": {
+      "original-h-1": {
+        "n": 4,
+        "static_points": null,
+        "full_l1": 0.0873087327523602,
+        "ground_l1": 0.056294266732498016,
+        "vehicle_l1": 0.3307751825292974,
+        "building_l1": 0.1758122107530496,
+        "building_depth_ok": 0.07734386147455796,
+        "ground_depth_ok": 0.7655378134386527,
+        "building_coverage": 0.73305220331964,
+        "alpha_coverage": 0.7175455729166667
+      },
+      "current-static-h0": {
+        "n": 4,
+        "static_points": 9521.0,
+        "full_l1": 0.08751690438907044,
+        "ground_l1": 0.06200150971763861,
+        "vehicle_l1": 0.3315154218524299,
+        "building_l1": 0.16630714521867307,
+        "building_depth_ok": 0.20711399759935312,
+        "ground_depth_ok": 0.746100992151793,
+        "building_coverage": 0.7623953782441792,
+        "alpha_coverage": 0.7300922309027778
+      },
+      "temporal-h5": {
+        "n": 4,
+        "static_points": 28558.0,
+        "full_l1": 0.08621463666485113,
+        "ground_l1": 0.0626327622595225,
+        "vehicle_l1": 0.33041965471209017,
+        "building_l1": 0.15637288822256273,
+        "building_depth_ok": 0.2630441696943131,
+        "ground_depth_ok": 0.7435587266856213,
+        "building_coverage": 0.7820657369701028,
+        "alpha_coverage": 0.73693359375
+      },
+      "temporal-h10": {
+        "n": 4,
+        "static_points": 42552.0,
+        "full_l1": 0.08493223493100943,
+        "ground_l1": 0.06194113284387756,
+        "vehicle_l1": 0.33041986482614005,
+        "building_l1": 0.15008326402014457,
+        "building_depth_ok": 0.2850875277585589,
+        "ground_depth_ok": 0.7410587548962188,
+        "building_coverage": 0.7882147264809175,
+        "alpha_coverage": 0.7401258680555556
+      },
+      "temporal-h20": {
+        "n": 4,
+        "static_points": 68063.0,
+        "full_l1": 0.08417912156181917,
+        "ground_l1": 0.06241853944295722,
+        "vehicle_l1": 0.33041986482614005,
+        "building_l1": 0.14371461694818705,
+        "building_depth_ok": 0.3070089176080377,
+        "ground_depth_ok": 0.7406468538642437,
+        "building_coverage": 0.7966361894554103,
+        "alpha_coverage": 0.7445562065972222
+      },
+      "temporal-h40": {
+        "n": 4,
+        "static_points": 97108.0,
+        "full_l1": 0.08352155954974583,
+        "ground_l1": 0.06263873321812861,
+        "vehicle_l1": 0.3302930359965147,
+        "building_l1": 0.13817799146909193,
+        "building_depth_ok": 0.36281827729232247,
+        "ground_depth_ok": 0.7409021654896404,
+        "building_coverage": 0.8013891928191981,
+        "alpha_coverage": 0.7486295572916666
+      },
+      "temporal-h74": {
+        "n": 4,
+        "static_points": 146210.0,
+        "full_l1": 0.08120255196986201,
+        "ground_l1": 0.06284659437332785,
+        "vehicle_l1": 0.32998010558922863,
+        "building_l1": 0.12548723449243193,
+        "building_depth_ok": 0.4971842913075406,
+        "ground_depth_ok": 0.7393688567173171,
+        "building_coverage": 0.8144919202907623,
+        "alpha_coverage": 0.7557736545138888
+      }
+    },
+    "paired_vs_original": {
+      "0": {
+        "n": 4,
+        "better": {
+          "full_l1": 2,
+          "ground_l1": 0,
+          "vehicle_l1": 0,
+          "building_l1": 2,
+          "building_depth_ok": 2,
+          "ground_depth_ok": 2,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "5": {
+        "n": 4,
+        "better": {
+          "full_l1": 2,
+          "ground_l1": 0,
+          "vehicle_l1": 1,
+          "building_l1": 4,
+          "building_depth_ok": 3,
+          "ground_depth_ok": 2,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "10": {
+        "n": 4,
+        "better": {
+          "full_l1": 4,
+          "ground_l1": 0,
+          "vehicle_l1": 1,
+          "building_l1": 4,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 0,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "20": {
+        "n": 4,
+        "better": {
+          "full_l1": 4,
+          "ground_l1": 0,
+          "vehicle_l1": 1,
+          "building_l1": 4,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 0,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "40": {
+        "n": 4,
+        "better": {
+          "full_l1": 4,
+          "ground_l1": 0,
+          "vehicle_l1": 1,
+          "building_l1": 4,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 0,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      },
+      "74": {
+        "n": 4,
+        "better": {
+          "full_l1": 4,
+          "ground_l1": 0,
+          "vehicle_l1": 1,
+          "building_l1": 4,
+          "building_depth_ok": 4,
+          "ground_depth_ok": 0,
+          "building_coverage": 4,
+          "alpha_coverage": 4
+        }
+      }
+    }
+  }
+}

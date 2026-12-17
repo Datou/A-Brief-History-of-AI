@@ -1,0 +1,240 @@
+{
+  "rows": [
+    {
+      "clip": "tr-10207-city",
+      "frame": 25,
+      "mode": "raw",
+      "full_l1": 0.22283317148685455,
+      "psnr": 10.181454304755711,
+      "ground_l1": 0.2811753451824188,
+      "ground_pixels": 19108,
+      "vehicle_l1": 0.18522757291793823,
+      "vehicle_pixels": 11362,
+      "building_l1": 0.1455276906490326,
+      "building_pixels": 45800
+    },
+    {
+      "clip": "tr-10207-city",
+      "frame": 25,
+      "mode": "clean",
+      "full_l1": 0.26739099621772766,
+      "psnr": 9.275130528498632,
+      "ground_l1": 0.28117573261260986,
+      "ground_pixels": 19108,
+      "vehicle_l1": 0.18455705046653748,
+      "vehicle_pixels": 11362,
+      "building_l1": 0.1455283910036087,
+      "building_pixels": 45800
+    },
+    {
+      "clip": "tr-10207-city",
+      "frame": 28,
+      "mode": "raw",
+      "full_l1": 0.22237206995487213,
+      "psnr": 10.191852323557374,
+      "ground_l1": 0.25904348492622375,
+      "ground_pixels": 18693,
+      "vehicle_l1": 0.2019626647233963,
+      "vehicle_pixels": 14259,
+      "building_l1": 0.16472958028316498,
+      "building_pixels": 45180
+    },
+    {
+      "clip": "tr-10207-city",
+      "frame": 28,
+      "mode": "clean",
+      "full_l1": 0.2671302855014801,
+      "psnr": 9.289055658848005,
+      "ground_l1": 0.2591029405593872,
+      "ground_pixels": 18693,
+      "vehicle_l1": 0.20099881291389465,
+      "vehicle_pixels": 14259,
+      "building_l1": 0.16471543908119202,
+      "building_pixels": 45180
+    },
+    {
+      "clip": "tr-10207-city",
+      "frame": 76,
+      "mode": "raw",
+      "full_l1": 0.2440546303987503,
+      "psnr": 9.959627769054586,
+      "ground_l1": 0.2849277853965759,
+      "ground_pixels": 17544,
+      "vehicle_l1": 0.2565748393535614,
+      "vehicle_pixels": 16732,
+      "building_l1": 0.27015429735183716,
+      "building_pixels": 33879
+    },
+    {
+      "clip": "tr-10207-city",
+      "frame": 76,
+      "mode": "clean",
+      "full_l1": 0.27919286489486694,
+      "psnr": 9.293836106000185,
+      "ground_l1": 0.284000039100647,
+      "ground_pixels": 17544,
+      "vehicle_l1": 0.2574777603149414,
+      "vehicle_pixels": 16732,
+      "building_l1": 0.2701548933982849,
+      "building_pixels": 33879
+    },
+    {
+      "clip": "tr-10207-city",
+      "frame": 79,
+      "mode": "raw",
+      "full_l1": 0.23396390676498413,
+      "psnr": 10.166593523516362,
+      "ground_l1": 0.27149268984794617,
+      "ground_pixels": 16395,
+      "vehicle_l1": 0.2498631775379181,
+      "vehicle_pixels": 19542,
+      "building_l1": 0.2345593124628067,
+      "building_pixels": 33481
+    },
+    {
+      "clip": "tr-10207-city",
+      "frame": 79,
+      "mode": "clean",
+      "full_l1": 0.2773735523223877,
+      "psnr": 9.335460610628807,
+      "ground_l1": 0.291519433259964,
+      "ground_pixels": 16395,
+      "vehicle_l1": 0.25051185488700867,
+      "vehicle_pixels": 19542,
+      "building_l1": 0.23454220592975616,
+      "building_pixels": 33481
+    },
+    {
+      "clip": "tr-10206-town",
+      "frame": 18,
+      "mode": "raw",
+      "full_l1": 0.2418443113565445,
+      "psnr": 9.745932329406298,
+      "ground_l1": 0.21943575143814087,
+      "ground_pixels": 28842,
+      "building_l1": 0.2635239064693451,
+      "building_pixels": 27270
+    },
+    {
+      "clip": "tr-10206-town",
+      "frame": 18,
+      "mode": "clean",
+      "full_l1": 0.2974487841129303,
+      "psnr": 8.80366582767658,
+      "ground_l1": 0.21969306468963623,
+      "ground_pixels": 28842,
+      "building_l1": 0.2635241746902466,
+      "building_pixels": 27270
+    },
+    {
+      "clip": "tr-10206-town",
+      "frame": 21,
+      "mode": "raw",
+      "full_l1": 0.24571876227855682,
+      "psnr": 9.654856891540451,
+      "ground_l1": 0.22164927423000336,
+      "ground_pixels": 29118,
+      "building_l1": 0.2688571512699127,
+      "building_pixels": 26671
+    },
+    {
+      "clip": "tr-10206-town",
+      "frame": 21,
+      "mode": "clean",
+      "full_l1": 0.3010101318359375,
+      "psnr": 8.73834523957997,
+      "ground_l1": 0.22175726294517517,
+      "ground_pixels": 29118,
+      "building_l1": 0.26885858178138733,
+      "building_pixels": 26671
+    },
+    {
+      "clip": "tr-10206-town",
+      "frame": 76,
+      "mode": "raw",
+      "full_l1": 0.27332890033721924,
+      "psnr": 9.180315834549038,
+      "ground_l1": 0.20716968178749084,
+      "ground_pixels": 26581,
+      "vehicle_l1": 0.27580392360687256,
+      "vehicle_pixels": 6794,
+      "building_l1": 0.257222056388855,
+      "building_pixels": 21443
+    },
+    {
+      "clip": "tr-10206-town",
+      "frame": 76,
+      "mode": "clean",
+      "full_l1": 0.30984747409820557,
+      "psnr": 8.60726947478195,
+      "ground_l1": 0.20722413063049316,
+      "ground_pixels": 26581,
+      "vehicle_l1": 0.27580392360687256,
+      "vehicle_pixels": 6794,
+      "building_l1": 0.25721508264541626,
+      "building_pixels": 21443
+    },
+    {
+      "clip": "tr-10206-town",
+      "frame": 79,
+      "mode": "raw",
+      "full_l1": 0.2744525671005249,
+      "psnr": 9.226627878940878,
+      "ground_l1": 0.20518915355205536,
+      "ground_pixels": 26510,
+      "vehicle_l1": 0.28844159841537476,
+      "vehicle_pixels": 5398,
+      "building_l1": 0.25085633993148804,
+      "building_pixels": 21358
+    },
+    {
+      "clip": "tr-10206-town",
+      "frame": 79,
+      "mode": "clean",
+      "full_l1": 0.3103448450565338,
+      "psnr": 8.653072979427193,
+      "ground_l1": 0.2052805870771408,
+      "ground_pixels": 26510,
+      "vehicle_l1": 0.28852733969688416,
+      "vehicle_pixels": 5398,
+      "building_l1": 0.2508363425731659,
+      "building_pixels": 21358
+    }
+  ],
+  "summary": {
+    "raw": {
+      "full_l1": 0.24482103995978832,
+      "psnr": 9.788407606915086,
+      "ground_l1": 0.2437603957951069,
+      "vehicle_l1": 0.24297896275917688,
+      "building_l1": 0.23192879185080528
+    },
+    "clean": {
+      "full_l1": 0.2887173667550087,
+      "psnr": 8.999479553180166,
+      "ground_l1": 0.24621914885938168,
+      "vehicle_l1": 0.24297945698102316,
+      "building_l1": 0.23192188888788223
+    }
+  },
+  "camera": {
+    "preset": "fsd_low_v1",
+    "position_ego_m": [
+      0.0,
+      -7.5,
+      2.4000000953674316
+    ],
+    "back_m": 7.5,
+    "up_m": 2.4,
+    "pitch_down_deg": 8.0,
+    "hfov_deg": 60.0,
+    "fov_y": 35.98339777135763,
+    "focal": 554.2562584220408,
+    "horizon_fraction": 0.2836232300065056,
+    "width": 640,
+    "height": 360,
+    "source": "approximation of public FSD Reality View screenshots; coincides with mini-reality-view answer-key chase"
+  },
+  "frozen_weights": "C:\\Users\\doggi\\.codex\\data\\drivingforward-official-20261217\\weights_SF",
+  "protocol": "official SF weights zero-shot; single-frame; black background; truth is simulator render at same target camera and frame"
+}
