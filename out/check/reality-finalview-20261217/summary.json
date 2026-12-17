@@ -1,0 +1,92 @@
+{
+  "tr-10207-city|original|h=-1": {
+    "full_l1": 0.10449929505945897,
+    "ground_l1": 0.13949193986028727,
+    "vehicle_l1": 0.23884625979508417,
+    "building_l1": 0.14453785177070255,
+    "building_depth_ok": 0.08519030935270744,
+    "ground_depth_ok": 0.797474827242513,
+    "building_coverage": 0.9033961567692856
+  },
+  "tr-10207-city|current-static|h=0": {
+    "full_l1": 0.10815156505310455,
+    "ground_l1": 0.13903047177423197,
+    "vehicle_l1": 0.23890592193477173,
+    "building_l1": 0.14949751387821736,
+    "building_depth_ok": 0.16565575680385725,
+    "ground_depth_ok": 0.8118825149227593,
+    "building_coverage": 0.9562223342536693
+  },
+  "tr-10207-city|temporal|h=5": {
+    "full_l1": 0.10042813436138344,
+    "ground_l1": 0.13924856507346692,
+    "vehicle_l1": 0.23883657376476972,
+    "building_l1": 0.11423689059165144,
+    "building_depth_ok": 0.23445114467924982,
+    "ground_depth_ok": 0.8046914502573737,
+    "building_coverage": 0.9639275900830965
+  },
+  "tr-10207-city|temporal|h=20": {
+    "full_l1": 0.0975544605573711,
+    "ground_l1": 0.13990795425765687,
+    "vehicle_l1": 0.23821820640524094,
+    "building_l1": 0.10061993909361724,
+    "building_depth_ok": 0.3561144002266987,
+    "ground_depth_ok": 0.7983868839122741,
+    "building_coverage": 0.9739472644868268
+  },
+  "tr-10207-city|temporal|h=74": {
+    "full_l1": 0.09225282401733842,
+    "ground_l1": 0.14065740565838913,
+    "vehicle_l1": 0.23789699512378445,
+    "building_l1": 0.07632734368306217,
+    "building_depth_ok": 0.34418851539323214,
+    "ground_depth_ok": 0.7948823215621201,
+    "building_coverage": 0.9807660004851547
+  },
+  "tr-10206-town|original|h=-1": {
+    "full_l1": 0.08067488624500725,
+    "ground_l1": 0.06154499629805052,
+    "vehicle_l1": 0.3365510063073723,
+    "building_l1": 0.17267054230428475,
+    "building_depth_ok": 0.07694028013157611,
+    "ground_depth_ok": 0.7384996373286474,
+    "building_coverage": 0.7905082832385368
+  },
+  "tr-10206-town|current-static|h=0": {
+    "full_l1": 0.08186086289261074,
+    "ground_l1": 0.06939121247867136,
+    "vehicle_l1": 0.33743789100957056,
+    "building_l1": 0.15668487948469312,
+    "building_depth_ok": 0.26233529143725476,
+    "ground_depth_ok": 0.7054467347265969,
+    "building_coverage": 0.8604941239467008
+  },
+  "tr-10206-town|temporal|h=5": {
+    "full_l1": 0.0811509140114379,
+    "ground_l1": 0.070153924469061,
+    "vehicle_l1": 0.3373809083871845,
+    "building_l1": 0.14505838384088,
+    "building_depth_ok": 0.3452613485890446,
+    "ground_depth_ok": 0.7042487862949582,
+    "building_coverage": 0.8835866051360833
+  },
+  "tr-10206-town|temporal|h=20": {
+    "full_l1": 0.08033580700798838,
+    "ground_l1": 0.07045467053535884,
+    "vehicle_l1": 0.33732836372188224,
+    "building_l1": 0.132922879166407,
+    "building_depth_ok": 0.37487249794094396,
+    "ground_depth_ok": 0.7001445356737774,
+    "building_coverage": 0.8995527746344826
+  },
+  "tr-10206-town|temporal|h=74": {
+    "full_l1": 0.0797568494122186,
+    "ground_l1": 0.07070579575163713,
+    "vehicle_l1": 0.33725211555622336,
+    "building_l1": 0.12143840896946848,
+    "building_depth_ok": 0.4911767771723441,
+    "ground_depth_ok": 0.6936673850157329,
+    "building_coverage": 0.9338519480852364
+  }
+}
