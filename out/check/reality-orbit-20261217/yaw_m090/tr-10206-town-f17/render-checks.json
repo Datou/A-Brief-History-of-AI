@@ -1,0 +1,21 @@
+{
+  "checks": [
+    {
+      "frame": 18,
+      "time": 3.8,
+      "known_vehicles": 4,
+      "known_pedestrians": null,
+      "pose_max_error": 3.7262509411384315e-8,
+      "intrinsic_max_error": 5.684341886080802e-14
+    },
+    {
+      "frame": 21,
+      "time": 4.4,
+      "known_vehicles": 4,
+      "known_pedestrians": null,
+      "pose_max_error": 5.171586092700409e-8,
+      "intrinsic_max_error": 5.684341886080802e-14
+    }
+  ],
+  "evaluation_only": true
+}
