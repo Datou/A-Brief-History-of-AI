@@ -58,6 +58,27 @@ def orbit_camera(yaw_deg=0.0, back_m=BACK_M, up_m=UP_M, pitch_deg=PITCH_DEG,
 # Not all of these are claimed to be literal FSD drag stops.
 YAW_ANCHORS = (-120.0, -90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 90.0, 120.0, 180.0)
 
+# Clearance-aware rotated-view candidate (user requirement: no building may
+# occlude the ego car).  A fixed 17.74m-radius low orbit drives into roadside
+# buildings on some sides.  Pulling the horizontal orbit radius in to 9m and
+# widening the lens to focal 300px keeps our own car fully visible for the
+# problematic city yaw+90 example (verified in truth-with-ego; see
+# out/check/reality-orbit-clear-20261217).  This is a candidate generator, not
+# a universal guarantee: every rendered view must still pass an ego-visibility
+# check (no building/pole/traffic covering the car, bbox not clipped).
+CLEAR_BACK_M = 9.0
+CLEAR_FOCAL_PX = 300.0
+
+
+def clearance_orbit_camera(yaw_deg=0.0):
+    """Closer rotated-view candidate; use only after ego-visibility validation.
+
+    Not equal to the default anchor at yaw=0: it is for the drag/rotated part
+    of the target distribution where the 17.74m circle is blocked.
+    """
+    return orbit_camera(yaw_deg, back_m=CLEAR_BACK_M, up_m=UP_M, pitch_deg=PITCH_DEG,
+                        focal_px=CLEAR_FOCAL_PX, width=WIDTH, height=HEIGHT)
+
 
 if __name__ == "__main__":
     for yaw in YAW_ANCHORS:
