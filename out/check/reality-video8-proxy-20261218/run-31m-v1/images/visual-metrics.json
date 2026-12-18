@@ -1,0 +1,74 @@
+[
+  {
+    "clip": "tr-10206-town",
+    "anchor": 17,
+    "coarse_l1": 0.0639592632651329,
+    "generated_l1": 0.06854312866926193,
+    "truth_abs_mean": 0.0,
+    "delta": 0.004583865404129028,
+    "wins_frame": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "clip": "tr-10206-town",
+    "anchor": 75,
+    "coarse_l1": 0.10033009946346283,
+    "generated_l1": 0.0859314352273941,
+    "truth_abs_mean": 0.0,
+    "delta": -0.014398664236068726,
+    "wins_frame": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "clip": "tr-10207-city",
+    "anchor": 24,
+    "coarse_l1": 0.10555332154035568,
+    "generated_l1": 0.09462542086839676,
+    "truth_abs_mean": 0.0,
+    "delta": -0.010927900671958923,
+    "wins_frame": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "clip": "tr-10207-city",
+    "anchor": 75,
+    "coarse_l1": 0.11014460772275925,
+    "generated_l1": 0.09630528837442398,
+    "truth_abs_mean": 0.0,
+    "delta": -0.013839319348335266,
+    "wins_frame": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  }
+]

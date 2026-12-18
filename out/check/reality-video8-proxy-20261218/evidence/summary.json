@@ -1,0 +1,530 @@
+{
+  "model": {
+    "parameters": 30933123,
+    "width": 384,
+    "frames": 8,
+    "resolution": [
+      96,
+      160
+    ],
+    "init": "random",
+    "checkpoint": "D:\\brilliant\\out\\check\\reality-video8-proxy-20261218\\run-31m-v1\\best.pt",
+    "checkpoint_sha256": "2ec3fc6d3016c75b7ec9e16e9599ec9470e40733d18216e89371a092919239f4",
+    "step": 1800
+  },
+  "train_frames": 224,
+  "validation_frames": 32,
+  "target_view": "fsd_chase_fit_v2 (default yaw 0, 640x360 truth; proxy downsampled to 160x96)",
+  "baseline": {
+    "mean_coarse_l1": 0.09499682486057281
+  },
+  "best": {
+    "mean_pred_l1": 0.08644595928490162,
+    "mean_delta": -0.008550865575671196,
+    "relative_delta": -0.09001211975475319,
+    "wins_frames": 24,
+    "total_frames": 32,
+    "wins_anchors": 3,
+    "total_anchors": 4
+  },
+  "per_anchor": [
+    {
+      "clip": "tr-10206-town",
+      "anchor": 17,
+      "coarse_l1": 0.0639592707157135,
+      "pred_l1": 0.06855468451976776,
+      "delta": 0.00459541380405426,
+      "wins": 0,
+      "seed_std": 5.3750027291243896e-05
+    },
+    {
+      "clip": "tr-10206-town",
+      "anchor": 75,
+      "coarse_l1": 0.10033009201288223,
+      "pred_l1": 0.08616480976343155,
+      "delta": -0.014165282249450684,
+      "wins": 8,
+      "seed_std": 0.0001670361089054495
+    },
+    {
+      "clip": "tr-10207-city",
+      "anchor": 24,
+      "coarse_l1": 0.10555332154035568,
+      "pred_l1": 0.09466675668954849,
+      "delta": -0.01088656485080719,
+      "wins": 8,
+      "seed_std": 0.00030815813806839287
+    },
+    {
+      "clip": "tr-10207-city",
+      "anchor": 75,
+      "coarse_l1": 0.11014461517333984,
+      "pred_l1": 0.09639758616685867,
+      "delta": -0.01374702900648117,
+      "wins": 8,
+      "seed_std": 6.555954314535484e-05
+    }
+  ],
+  "history": [
+    {
+      "step": 20,
+      "mean_pred": 0.267118476331234,
+      "wins": 0,
+      "anchors": 0
+    },
+    {
+      "step": 40,
+      "mean_pred": 0.19372912868857384,
+      "wins": 0,
+      "anchors": 0
+    },
+    {
+      "step": 60,
+      "mean_pred": 0.1262883748859167,
+      "wins": 0,
+      "anchors": 0
+    },
+    {
+      "step": 80,
+      "mean_pred": 0.1080553736537695,
+      "wins": 0,
+      "anchors": 0
+    },
+    {
+      "step": 100,
+      "mean_pred": 0.10033885762095451,
+      "wins": 5,
+      "anchors": 0
+    },
+    {
+      "step": 120,
+      "mean_pred": 0.09938707202672958,
+      "wins": 9,
+      "anchors": 1
+    },
+    {
+      "step": 140,
+      "mean_pred": 0.11024100333452225,
+      "wins": 0,
+      "anchors": 0
+    },
+    {
+      "step": 160,
+      "mean_pred": 0.1082226112484932,
+      "wins": 0,
+      "anchors": 0
+    },
+    {
+      "step": 180,
+      "mean_pred": 0.09976274706423283,
+      "wins": 10,
+      "anchors": 1
+    },
+    {
+      "step": 200,
+      "mean_pred": 0.104172483086586,
+      "wins": 6,
+      "anchors": 1
+    },
+    {
+      "step": 220,
+      "mean_pred": 0.10257302038371563,
+      "wins": 7,
+      "anchors": 1
+    },
+    {
+      "step": 240,
+      "mean_pred": 0.0928083099424839,
+      "wins": 22,
+      "anchors": 3
+    },
+    {
+      "step": 260,
+      "mean_pred": 0.09744427539408207,
+      "wins": 14,
+      "anchors": 2
+    },
+    {
+      "step": 280,
+      "mean_pred": 0.0925274919718504,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 300,
+      "mean_pred": 0.10208919458091259,
+      "wins": 6,
+      "anchors": 1
+    },
+    {
+      "step": 320,
+      "mean_pred": 0.09379664435982704,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 340,
+      "mean_pred": 0.09366317838430405,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 360,
+      "mean_pred": 0.09167216718196869,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 380,
+      "mean_pred": 0.09138264693319798,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 400,
+      "mean_pred": 0.09133743308484554,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 425,
+      "mean_pred": 0.10151743330061436,
+      "wins": 9,
+      "anchors": 1
+    },
+    {
+      "step": 450,
+      "mean_pred": 0.0986133012920618,
+      "wins": 15,
+      "anchors": 1
+    },
+    {
+      "step": 475,
+      "mean_pred": 0.10562771931290627,
+      "wins": 0,
+      "anchors": 0
+    },
+    {
+      "step": 500,
+      "mean_pred": 0.09725914150476456,
+      "wins": 14,
+      "anchors": 1
+    },
+    {
+      "step": 525,
+      "mean_pred": 0.09768245741724968,
+      "wins": 18,
+      "anchors": 1
+    },
+    {
+      "step": 550,
+      "mean_pred": 0.09447259455919266,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 575,
+      "mean_pred": 0.10310211591422558,
+      "wins": 5,
+      "anchors": 1
+    },
+    {
+      "step": 600,
+      "mean_pred": 0.09451850689947605,
+      "wins": 21,
+      "anchors": 3
+    },
+    {
+      "step": 625,
+      "mean_pred": 0.09242735244333744,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 650,
+      "mean_pred": 0.09153508022427559,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 675,
+      "mean_pred": 0.0940741803497076,
+      "wins": 21,
+      "anchors": 3
+    },
+    {
+      "step": 700,
+      "mean_pred": 0.09046812541782856,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 725,
+      "mean_pred": 0.09190208651125431,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 750,
+      "mean_pred": 0.09235537610948086,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 775,
+      "mean_pred": 0.09125474281609058,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 800,
+      "mean_pred": 0.09083784557878971,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 825,
+      "mean_pred": 0.09515302442014217,
+      "wins": 21,
+      "anchors": 3
+    },
+    {
+      "step": 850,
+      "mean_pred": 0.09286178275942802,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 875,
+      "mean_pred": 0.09625975042581558,
+      "wins": 15,
+      "anchors": 2
+    },
+    {
+      "step": 900,
+      "mean_pred": 0.09142284281551838,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 925,
+      "mean_pred": 0.0942255575209856,
+      "wins": 22,
+      "anchors": 3
+    },
+    {
+      "step": 950,
+      "mean_pred": 0.09355752542614937,
+      "wins": 21,
+      "anchors": 3
+    },
+    {
+      "step": 975,
+      "mean_pred": 0.09258018620312214,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 1000,
+      "mean_pred": 0.0922680702060461,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 1025,
+      "mean_pred": 0.09453847073018551,
+      "wins": 18,
+      "anchors": 2
+    },
+    {
+      "step": 1050,
+      "mean_pred": 0.09454013966023922,
+      "wins": 22,
+      "anchors": 3
+    },
+    {
+      "step": 1075,
+      "mean_pred": 0.0938172060996294,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 1100,
+      "mean_pred": 0.0938885509967804,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 1125,
+      "mean_pred": 0.091877281665802,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 1150,
+      "mean_pred": 0.09005514346063137,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 1175,
+      "mean_pred": 0.09372183494269848,
+      "wins": 21,
+      "anchors": 3
+    },
+    {
+      "step": 1200,
+      "mean_pred": 0.09071804396808147,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 1225,
+      "mean_pred": 0.08847192861139774,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1250,
+      "mean_pred": 0.08864320069551468,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1275,
+      "mean_pred": 0.08789733983576298,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1300,
+      "mean_pred": 0.08789775893092155,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1325,
+      "mean_pred": 0.09544269181787968,
+      "wins": 16,
+      "anchors": 2
+    },
+    {
+      "step": 1350,
+      "mean_pred": 0.09834806434810162,
+      "wins": 12,
+      "anchors": 1
+    },
+    {
+      "step": 1375,
+      "mean_pred": 0.09602662734687328,
+      "wins": 19,
+      "anchors": 3
+    },
+    {
+      "step": 1400,
+      "mean_pred": 0.09305092133581638,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1425,
+      "mean_pred": 0.09346812963485718,
+      "wins": 23,
+      "anchors": 3
+    },
+    {
+      "step": 1450,
+      "mean_pred": 0.0899022500962019,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1475,
+      "mean_pred": 0.09164510853588581,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1500,
+      "mean_pred": 0.09205937944352627,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1525,
+      "mean_pred": 0.09079504571855068,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1550,
+      "mean_pred": 0.08896946720778942,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1575,
+      "mean_pred": 0.0891784057021141,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1600,
+      "mean_pred": 0.08752132020890713,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1625,
+      "mean_pred": 0.08724776282906532,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1650,
+      "mean_pred": 0.08908320963382721,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1675,
+      "mean_pred": 0.08647282049059868,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1700,
+      "mean_pred": 0.08694377914071083,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1725,
+      "mean_pred": 0.08736061304807663,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1750,
+      "mean_pred": 0.08690468408167362,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1775,
+      "mean_pred": 0.08660652674734592,
+      "wins": 24,
+      "anchors": 3
+    },
+    {
+      "step": 1800,
+      "mean_pred": 0.08644595928490162,
+      "wins": 24,
+      "anchors": 3
+    }
+  ],
+  "strict_gate": {
+    "passed": false,
+    "reason": "average and 24/32 frames beat coarse, but easiest held-out anchor tr-10206-town f17 is worse on all 8 frames (+7.2% relative); generated images are very blurry at 96x160"
+  }
+}

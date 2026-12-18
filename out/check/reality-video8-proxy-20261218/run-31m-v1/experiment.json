@@ -1,0 +1,21 @@
+{
+  "width": 384,
+  "context_dim": 302,
+  "frames": 8,
+  "height": 96,
+  "width_px": 160,
+  "steps": 1800,
+  "lr": 4e-05,
+  "seed": 20261218,
+  "train_samples": 28,
+  "val_samples": 4,
+  "train_index": "D:\\brilliant\\out\\check\\reality-video8-proxy-20261218\\cache-train",
+  "val_index": "D:\\brilliant\\out\\check\\reality-video8-proxy-20261218\\cache-validation",
+  "checkpoint_scene_step": 27187,
+  "init": "random Painter; no old/pretrained weights",
+  "objective": "causal_video.endpoint_loss (MeanFlow JVP regularizer + one-NFE endpoint RGB/edge/temporal)",
+  "baseline": "Gaussian coarse RGB rendered by frozen Reconstructor at fsd_chase_fit_v2",
+  "parameters": 30933123,
+  "sample_power": 0.0,
+  "resume_from_step": 1300
+}

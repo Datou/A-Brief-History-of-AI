@@ -587,3 +587,9 @@ GS教师仍按片段拟合。最初16车型单帧抽查发现的Cruiser Motorcyc
 | 保持不动 | `mix=(2,1,1)`、orbit 全 el 视角域、`fit.py` 的 `--mask-*` / `--floater-fix` 默认关闭、`render.py --clean-speckle` 默认关闭、`filter_orbit` 默认不改原 `orbit.json` | 所有干预都是显式开关，全量 `batch.py` 流水线数值未变 |
 
 > **不要重做的事**：按 lidar support prune 白斑（不是浮块）、`legalize` 拉远抬高（负结果）、训练侧硬切/软降 `ld`（两轮判负）、用 conf 挖空 RGB target（硬边界）、把地面拆成 BEV 网格（用户否决）、删掉 orbit target（任务定义级错误）、再试「巨型扁片 / 半空浮块」尺度封顶与反向 `geo_check` 组合（前提已被梯度反传推翻）、继续调二值 `trans_mask` 覆盖率（P0 已证此框架不可兼得）。
+
+## 2026-12-18 · 8帧条件MeanFlow 31M代理（默认视角，门禁未通过）
+
+按主线把 `causal_video.py` 的条件像素 MeanFlow 从4帧扩到8帧，随机初始化 **31M参数**（Painter width384, 30,933,123 params），输出8帧×96×160、5Hz原生1.6s窗。冻结 `reality-causal-endpoint-v2` Gaussian产生coarse条件；目标为 `fsd_chase_fit_v2` yaw0 的8帧仿真真值（无自车、因果CAN轨迹）。训练7个训练clip×4锚点=28窗224帧，held-out 2验证clip×2锚点=4窗32帧，全部gated controlled-pass replay；只覆盖默认yaw0，不含57个清洁旋转视角。
+
+1800步最佳val：Gaussian coarse均值 **0.094997** → 生成 **0.086446**（Δ−0.008551，**−9.0%**），24/32帧、3/4锚点所有8帧改善，3seed seed_std≤0.00031。但最容易锚点`tr-10206-town f17` 0.06396→0.06855（8/8帧变差，+7.2%）；生成图明显糊，L1优势不代表视觉过关。**结论：平均正向但尚未稳定超过高斯条件，strict gate=false，不应直接放大到1B。** 下一步优先做防抹坏门控/残差约束、补清洁旋转8帧真值、提高分辨率与自回归。详细方法与图板：[reality-video8-proxy-20261218/REPORT.md](../../out/check/reality-video8-proxy-20261218/REPORT.md)。
