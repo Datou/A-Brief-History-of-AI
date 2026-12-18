@@ -1,0 +1,650 @@
+[
+  {
+    "yaw": -30.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 3602,
+    "visible": 3599,
+    "occluded": 0.000833,
+    "clear": true
+  },
+  {
+    "yaw": -30.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 3570,
+    "visible": 3566,
+    "occluded": 0.00112,
+    "clear": true
+  },
+  {
+    "yaw": -30.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 3456,
+    "visible": 3449,
+    "occluded": 0.002025,
+    "clear": true
+  },
+  {
+    "yaw": -30.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 3456,
+    "visible": 3449,
+    "occluded": 0.002025,
+    "clear": true
+  },
+  {
+    "yaw": -30.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 3601,
+    "visible": 3596,
+    "occluded": 0.001389,
+    "clear": true
+  },
+  {
+    "yaw": -30.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 3607,
+    "visible": 3600,
+    "occluded": 0.001941,
+    "clear": true
+  },
+  {
+    "yaw": -30.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 3481,
+    "visible": 3473,
+    "occluded": 0.002298,
+    "clear": true
+  },
+  {
+    "yaw": -30.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 3484,
+    "visible": 3474,
+    "occluded": 0.00287,
+    "clear": true
+  },
+  {
+    "yaw": -60.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 4549,
+    "visible": 4546,
+    "occluded": 0.000659,
+    "clear": true
+  },
+  {
+    "yaw": -60.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 4530,
+    "visible": 4525,
+    "occluded": 0.001104,
+    "clear": true
+  },
+  {
+    "yaw": -60.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 4428,
+    "visible": 4420,
+    "occluded": 0.001807,
+    "clear": true
+  },
+  {
+    "yaw": -60.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 4420,
+    "visible": 4410,
+    "occluded": 0.002262,
+    "clear": true
+  },
+  {
+    "yaw": -60.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 4529,
+    "visible": 4522,
+    "occluded": 0.001546,
+    "clear": true
+  },
+  {
+    "yaw": -60.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 4530,
+    "visible": 4524,
+    "occluded": 0.001325,
+    "clear": true
+  },
+  {
+    "yaw": -60.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 4237,
+    "visible": 4222,
+    "occluded": 0.00354,
+    "clear": true
+  },
+  {
+    "yaw": -60.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 4236,
+    "visible": 4223,
+    "occluded": 0.003069,
+    "clear": true
+  },
+  {
+    "yaw": -90.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 4791,
+    "visible": 4779,
+    "occluded": 0.002505,
+    "clear": true
+  },
+  {
+    "yaw": -90.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 4777,
+    "visible": 4768,
+    "occluded": 0.001884,
+    "clear": true
+  },
+  {
+    "yaw": -90.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 4662,
+    "visible": 4654,
+    "occluded": 0.001716,
+    "clear": true
+  },
+  {
+    "yaw": -90.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 4663,
+    "visible": 4654,
+    "occluded": 0.00193,
+    "clear": true
+  },
+  {
+    "yaw": -90.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 4728,
+    "visible": 4702,
+    "occluded": 0.005499,
+    "clear": true
+  },
+  {
+    "yaw": -90.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 4724,
+    "visible": 4708,
+    "occluded": 0.003387,
+    "clear": true
+  },
+  {
+    "yaw": -90.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 4358,
+    "visible": 4134,
+    "occluded": 0.0514,
+    "clear": false
+  },
+  {
+    "yaw": -90.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 4351,
+    "visible": 4337,
+    "occluded": 0.003218,
+    "clear": true
+  },
+  {
+    "yaw": -120.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 4693,
+    "visible": 4683,
+    "occluded": 0.002131,
+    "clear": true
+  },
+  {
+    "yaw": -120.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 4713,
+    "visible": 4703,
+    "occluded": 0.002122,
+    "clear": true
+  },
+  {
+    "yaw": -120.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 4646,
+    "visible": 4640,
+    "occluded": 0.001291,
+    "clear": true
+  },
+  {
+    "yaw": -120.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 4628,
+    "visible": 4627,
+    "occluded": 0.000216,
+    "clear": true
+  },
+  {
+    "yaw": -120.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 4669,
+    "visible": 4658,
+    "occluded": 0.002356,
+    "clear": true
+  },
+  {
+    "yaw": -120.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 4644,
+    "visible": 4637,
+    "occluded": 0.001507,
+    "clear": true
+  },
+  {
+    "yaw": -120.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 4336,
+    "visible": 4277,
+    "occluded": 0.013607,
+    "clear": false
+  },
+  {
+    "yaw": -120.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 4306,
+    "visible": 4161,
+    "occluded": 0.033674,
+    "clear": false
+  },
+  {
+    "yaw": 30.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 3715,
+    "visible": 2943,
+    "occluded": 0.207806,
+    "clear": false
+  },
+  {
+    "yaw": 30.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 3701,
+    "visible": 2863,
+    "occluded": 0.226425,
+    "clear": false
+  },
+  {
+    "yaw": 30.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 3916,
+    "visible": 3906,
+    "occluded": 0.002554,
+    "clear": true
+  },
+  {
+    "yaw": 30.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 3929,
+    "visible": 3921,
+    "occluded": 0.002036,
+    "clear": true
+  },
+  {
+    "yaw": 30.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 3763,
+    "visible": 0,
+    "occluded": 1.0,
+    "clear": false
+  },
+  {
+    "yaw": 30.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 3783,
+    "visible": 0,
+    "occluded": 1.0,
+    "clear": false
+  },
+  {
+    "yaw": 30.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 4068,
+    "visible": 0,
+    "occluded": 1.0,
+    "clear": false
+  },
+  {
+    "yaw": 30.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 4097,
+    "visible": 0,
+    "occluded": 1.0,
+    "clear": false
+  },
+  {
+    "yaw": 60.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 4598,
+    "visible": 4591,
+    "occluded": 0.001522,
+    "clear": true
+  },
+  {
+    "yaw": 60.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 4588,
+    "visible": 4579,
+    "occluded": 0.001962,
+    "clear": true
+  },
+  {
+    "yaw": 60.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 4777,
+    "visible": 4766,
+    "occluded": 0.002303,
+    "clear": true
+  },
+  {
+    "yaw": 60.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 4799,
+    "visible": 4785,
+    "occluded": 0.002917,
+    "clear": true
+  },
+  {
+    "yaw": 60.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 4663,
+    "visible": 4650,
+    "occluded": 0.002788,
+    "clear": true
+  },
+  {
+    "yaw": 60.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 4690,
+    "visible": 4682,
+    "occluded": 0.001706,
+    "clear": true
+  },
+  {
+    "yaw": 60.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 5118,
+    "visible": 5109,
+    "occluded": 0.001758,
+    "clear": true
+  },
+  {
+    "yaw": 60.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 5172,
+    "visible": 5159,
+    "occluded": 0.002514,
+    "clear": true
+  },
+  {
+    "yaw": 90.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 4796,
+    "visible": 4784,
+    "occluded": 0.002502,
+    "clear": true
+  },
+  {
+    "yaw": 90.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 4800,
+    "visible": 4789,
+    "occluded": 0.002292,
+    "clear": true
+  },
+  {
+    "yaw": 90.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 4902,
+    "visible": 562,
+    "occluded": 0.885353,
+    "clear": false
+  },
+  {
+    "yaw": 90.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 4905,
+    "visible": 28,
+    "occluded": 0.994292,
+    "clear": false
+  },
+  {
+    "yaw": 90.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 4802,
+    "visible": 4097,
+    "occluded": 0.146814,
+    "clear": false
+  },
+  {
+    "yaw": 90.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 4828,
+    "visible": 4816,
+    "occluded": 0.002486,
+    "clear": true
+  },
+  {
+    "yaw": 90.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 5255,
+    "visible": 4105,
+    "occluded": 0.218839,
+    "clear": false
+  },
+  {
+    "yaw": 90.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 5308,
+    "visible": 5302,
+    "occluded": 0.00113,
+    "clear": true
+  },
+  {
+    "yaw": 120.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 4672,
+    "visible": 4668,
+    "occluded": 0.000856,
+    "clear": true
+  },
+  {
+    "yaw": 120.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 4682,
+    "visible": 4678,
+    "occluded": 0.000854,
+    "clear": true
+  },
+  {
+    "yaw": 120.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 4665,
+    "visible": 0,
+    "occluded": 1.0,
+    "clear": false
+  },
+  {
+    "yaw": 120.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 4675,
+    "visible": 0,
+    "occluded": 1.0,
+    "clear": false
+  },
+  {
+    "yaw": 120.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 4692,
+    "visible": 4683,
+    "occluded": 0.001918,
+    "clear": true
+  },
+  {
+    "yaw": 120.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 4669,
+    "visible": 4660,
+    "occluded": 0.001928,
+    "clear": true
+  },
+  {
+    "yaw": 120.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 4884,
+    "visible": 4865,
+    "occluded": 0.00389,
+    "clear": true
+  },
+  {
+    "yaw": 120.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 4898,
+    "visible": 4893,
+    "occluded": 0.001021,
+    "clear": true
+  },
+  {
+    "yaw": 180.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00018",
+    "full": 2686,
+    "visible": 2677,
+    "occluded": 0.003351,
+    "clear": true
+  },
+  {
+    "yaw": 180.0,
+    "case": "tr-10206-town-f17",
+    "frame": "00021",
+    "full": 2694,
+    "visible": 2691,
+    "occluded": 0.001114,
+    "clear": true
+  },
+  {
+    "yaw": 180.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00076",
+    "full": 2782,
+    "visible": 2772,
+    "occluded": 0.003595,
+    "clear": true
+  },
+  {
+    "yaw": 180.0,
+    "case": "tr-10206-town-f75",
+    "frame": "00079",
+    "full": 2779,
+    "visible": 2776,
+    "occluded": 0.00108,
+    "clear": true
+  },
+  {
+    "yaw": 180.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00025",
+    "full": 2652,
+    "visible": 2650,
+    "occluded": 0.000754,
+    "clear": true
+  },
+  {
+    "yaw": 180.0,
+    "case": "tr-10207-city-f24",
+    "frame": "00028",
+    "full": 2661,
+    "visible": 2652,
+    "occluded": 0.003382,
+    "clear": true
+  },
+  {
+    "yaw": 180.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00076",
+    "full": 2791,
+    "visible": 2785,
+    "occluded": 0.00215,
+    "clear": true
+  },
+  {
+    "yaw": 180.0,
+    "case": "tr-10207-city-f75",
+    "frame": "00079",
+    "full": 2808,
+    "visible": 2796,
+    "occluded": 0.004274,
+    "clear": true
+  }
+]

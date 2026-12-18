@@ -1,16 +1,14 @@
-# 不让建筑遮挡自车：缩短旋转轨道半径的无遮挡侧视验证
+# 已否决的短半径侧视试验（r=9m / focal=300）：仅第1帧无遮挡，第2帧被灯杆遮挡37%
 
-2026-12-17（晚四）　[修改前后 2×2 对照（均含自车）](clear-yaw90-before-after.jpg) · [truth+ego 帧25](tr-10207-city-f24/truth-with-ego-00025.png) · [冻结高斯+自车资产 帧25](eval/tr-10207-city-f24/original-with-ego-00025.png) · [指标](metrics.json)
+2026-12-18 更正　[修改前后 2×2 对照](clear-yaw90-before-after.jpg) · [truth+ego 帧25](tr-10207-city-f24/truth-with-ego-00025.png) · [truth+ego 帧28（问题帧）](tr-10207-city-f24/truth-with-ego-00028.png) · [冻结高斯+自车帧25](eval/tr-10207-city-f24/original-with-ego-00025.png)
 
-**问题确认**：用户指出 `yaw=+90` 处的真值与高斯重建被建筑遮挡车辆。检查确认：旧 `fsd_orbit_v1` 用的是固定17.74 m低空圆轨道，城市 f24 的 yaw+90相机位置落到右侧建筑内/后，`truth-with-ego` 里右侧建筑遮住了自车一部分；该视角不适合作为"看清车辆重建"的对照。此前“自车可见>0.5%”的有效性过滤只保证有像素可见，不能保证无遮挡；含部分遮挡的旧表必须谨慎使用。
+**结论先说：这个尝试被否决，不能作为无遮挡的替代视角，`clearance_orbit_camera` 已从 `fsd_views.py` 删除。** 前面的 2×2 对照只看了 frame25；补做 `ego-full` 全轮廓审计后发现：
 
-## 改法：旋转时缩短轨道半径并匹配焦距
+- city f24 yaw+90，r=17.74 m 原机位：frame25 被建筑遮 **14.7%**，frame28 只遮0.25%（建筑移开）。
+- 晚四改用 r=9 m / focal300：frame25 遮挡仅0.15%（通过），但 **frame28 被一根路灯杆遮37.0%**（见 [帧28 truth](tr-10207-city-f24/truth-with-ego-00028.png)）；因此不合格。
+- r=8 m 与 r=7.5 m 只做单帧预览，没有完成两帧全轮廓验证，也不能声称可用。
+- 之前的 `clear-yaw90-before-after.jpg` 只有第一帧，是误导性的“成功”对照；保留作失败记录，不能作为通过的证据。
 
-对受阻的侧视改用 `fsd_views.clearance_orbit_camera`：yaw+90°，**后距/横向半径 9.0 m、高 5.53 m、下俯10°、焦距300 px@640×360**（W/H 同前）。距离缩小后为了仍把整车收进画面，焦距从482降到300（更广角）。测试了 city f24 yaw+90 的半径 17.74→…→7.5 m，最终用 r=9 m 的机位（墙面已退到自车右侧、车身轮廓完整在画面内；r=8/7.5还试过可用但非本报告）。关键：**这是改变相机位置后的新视角，不是把旧遮挡图擦掉**；也不等于 Tesla 官方轨道半径。
+**正确口径**：不再找某一个半径“看起来不挡”的替代机位；改为对每个候选机位/时刻做**全轮廓遮挡审计**：`render_ego_probe.mjs` 只渲染自车网格得到 `ego-full` 完整剪影，`truth-with-ego`−`truth` 得到实际可见自车，`occluded=1-|可见∩完整|/|完整|`；阈值≤1%才算清洁。城市 f24 yaw+90（原半径）和该 r9 试验都被剔除。审计结果、清洁帧数和修正后的冻结高斯基线见 [reality-orbit-20261217/REPORT.md](../reality-orbit-20261217/REPORT.md) 第7节与 [occlusion.json](../reality-orbit-20261217/occlusion.json)（72非零帧中57清洁）。
 
-- 用未改的仿真渲染器重渲该机位：2未来帧（25/28），pose误差≤4.1e-8、内参误差≤5.7e-14，源相机回放一致。
-- 冻结的 `Reconstructor`（同一 `reality-causal-endpoint-v2-20261211/latest.pt`）在该无遮挡新机位重渲：帧25全图L1 0.1601、帧28 0.0962（对照无自车 truth）；说明**换无遮挡机位是有代价的：侧视仍比默认尾追锚点（city0.1045）难，几何/外观错误明显；但自车完整可见，可以公平看车辆与周边重建**。
-- 显示图仍按同一规则合成已知自车资产（truth-with-ego与truth的差code5 mask），不把自车当模型重建能力；指标仍用不含自车的truth。
-- 实现：`fsd_views.clearance_orbit_camera`（CLEAR_BACK_M=9、CLEAR_FOCAL_PX=300）；本轮用过的 plan/output 在本目录。**全局的所有 yaw/所有锚点仍需逐视角做无遮挡可见性检查**（建筑、路灯杆、前车等都可能挡自车）；通过检查的才能进入多视角训练/验收。旧17.74 m圆轨道数据保留作遮挡负例/历史，不能当无遮挡基准。
-
-下一步：对每个候选旋转视角用自车完整可见性（建议用仅渲染ego的silhouette对比，或严格可见mask）筛选/自适应半径，只保留无遮挡视角构建正式 validation/training view bank；然后才把通过的视角监督接入训练。
+相关文件：本轮新增/删除的代码改动在 `capstone/reality-view/unified/fsd_views.py`（删除 clearance trial）、`evaluation/render_ego_probe.mjs`、`evaluation/orbit_visibility_audit.py`。本目录的渲染数据只保留为失败审计，不进入训练或验收口径。图中自车仍是已知资产合成，仅用于显示；指标按无自车 truth。
