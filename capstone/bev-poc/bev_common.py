@@ -134,30 +134,17 @@ def list_shards(root, require_complete=True, verbose=False):
     return out
 
 def direction_table(lidar):
-    """按 sensors.js 的 buildDirections 逐字复刻：elevation 从低到高，azimuth 0 = 正前方，向右为正。
-
-    两种网格：
-      · lidar 里有 `verticalFovDeg`（reality 采集写的）→ **单带**：channels 线均匀铺满该仰角范围。
-        例：[-22.5, 22.5] + 128 线 = 0.354°/线，对齐 Ouster OS1-128。
-      · 没有该字段（全部既有 BEV / 融合数据）→ 旧的 96 线 (-14,4) + 32 线 (-30,10) 两带，逐字节不变。
-    改这里的唯一真源是 capture-reality.js / sensors.js：仰角范围不要再在 Python 里手抄一份。
-    """
+    """按 sensors.js 的 buildDirections 逐字复刻：elevation 从低到高，azimuth 0 = 正前方，向右为正。"""
+    ch_core, ch_wide = lidar["core"], lidar["wide"]
     az = lidar["azimuths"]
-    a = 2 * np.pi * np.arange(az) / az
-    ca, sa = np.cos(a)[None, :], np.sin(a)[None, :]
-    vfov = lidar.get("verticalFovDeg")
-    if vfov:
-        bands = [(lidar["channels"], tuple(vfov))]
-    else:
-        bands = [(lidar["core"], (-14, 4))]
-        if lidar.get("wide", 0):
-            bands.append((lidar["wide"], (-30, 10)))
     tabs = []
-    for channels, (lo, hi) in bands:
+    for channels, (lo, hi) in ((ch_core, (-14, 4)), (ch_wide, (-30, 10))):
         el = np.deg2rad(lo + (hi - lo) * np.arange(channels) / max(1, channels - 1))
+        a = 2 * np.pi * np.arange(az) / az
         ce, se = np.cos(el)[:, None], np.sin(el)[:, None]
+        ca, sa = np.cos(a)[None, :], np.sin(a)[None, :]
         tabs.append(np.stack([ce * sa, ce * ca, np.broadcast_to(se, (channels, az))], axis=-1))
-    return np.concatenate(tabs, axis=0)          # [channels,az,3] 单位方向 (right, ahead, up)
+    return np.concatenate(tabs, axis=0)          # [128,1024,3] 单位方向 (right, ahead, up)
 
 _DIR32_CACHE = {}
 
@@ -717,21 +704,13 @@ def passage_tables(lidar, device):
     """与 sensors.js 的 decodeTables 逐位对齐：ce/se 每通道、ca/sa 每方位，先算 double 再存 float32，
     之后统一按 float64 使用（等价于 JS 把 Float32Array 元素提升成 double 参与运算）。"""
     dev_key = str(device)                     # torch.device('cpu') != "cpu"，缓存键必须归一化
-    key = (float(lidar["mountAhead"]), int(lidar["core"]), int(lidar["wide"]), int(lidar["azimuths"]),
-           tuple(lidar["verticalFovDeg"]) if lidar.get("verticalFovDeg") else None)
+    key = (float(lidar["mountAhead"]), int(lidar["core"]), int(lidar["wide"]), int(lidar["azimuths"]))
     c = _PASS_TAB_CACHE.get(key)
     if c is None or c[0] != dev_key:
         nch, az, core = int(lidar["channels"]), int(lidar["azimuths"]), int(lidar["core"])
         ce = np.empty(nch, np.float32); se = np.empty(nch, np.float32)
-        vfov = lidar.get("verticalFovDeg")
-        if vfov:                     # 单带（reality 采集）：与 direction_table 同一套约定
-            bands = [(0, nch, tuple(vfov))]
-        else:
-            bands = [(0, core, (-14, 4))]
-            if nch - core > 0:
-                bands.append((core, nch - core, (-30, 10)))
-        for off, chn, (lo, hi) in bands:
-            e = np.deg2rad(lo + (hi - lo) * np.arange(chn) / max(1, chn - 1))
+        for off, chn, (lo, hi) in ((0, core, (-14, 4)), (core, nch - core, (-30, 10))):
+            e = np.deg2rad(lo + (hi - lo) * np.arange(chn) / (chn - 1))
             ce[off:off + chn] = np.cos(e); se[off:off + chn] = np.sin(e)
         a = 2 * np.pi * np.arange(az) / az
         ca = np.cos(a).astype(np.float32); sa = np.sin(a).astype(np.float32)

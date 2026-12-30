@@ -35,12 +35,11 @@ function handle(url, body) {
     if (S && S.fd != null) closeSync(S.fd);
     mkdirSync(dir + "/images", { recursive: true });
     // 半截片段（上次中断）：ranges.bin 用 "w" 重新打开即截断，图片按帧号覆盖
-    S = { dir, meta: body.meta, audit: !!body.audit, coverage: body.coverage, coverageFrames: [], frames: [], auditFrames: [], gtViews: [], fd: openSync(dir + "/ranges.bin", "w") };
+    S = { dir, meta: body.meta, audit: !!body.audit, frames: [], auditFrames: [], fd: openSync(dir + "/ranges.bin", "w") };
     return { dir };
   }
   if (!S) throw new Error("没有 /start");
   if (url.startsWith("/frame")) {
-    if (S.coverage && !body.coverage) throw new Error("coverage frame missing");
     const rangeBuf = Buffer.from(body.range, "base64");
     if (rangeBuf.length !== RANGE_BYTES) throw new Error("距离图像长度 " + rangeBuf.length);
     const idx = S.frames.length, stem = String(idx).padStart(5, "0");
@@ -51,32 +50,14 @@ function handle(url, body) {
       return name;
     });
     S.frames.push({ t: body.t, can: body.can, imgs });
-    if (S.coverage) {
-      S.coverageFrames.push({ idx, t: body.t, ...body.coverage });
-    }
-    // GT 验收视角（产品视角 + 拖动范围抽样）：只有 audit 片段才写，训练代码不读
-    if (body.gt && body.gt.length) {
-      mkdirSync(S.dir + "/_gt", { recursive: true });
-      body.gt.forEach((g, k) => {
-        const name = `_gt/${String(idx).padStart(5, "0")}_${k}.jpg`;
-        writeFileSync(`${S.dir}/${name}`, Buffer.from(g.image, "base64"));
-        S.gtViews.push({ frame: idx, k, az: g.az, el: g.el, dist: g.dist, lookAhead: g.lookAhead, lookH: g.lookH, fov: g.fov, tag: g.tag ?? null, w: g.w, h: g.h, img: name });
-      });
-    }
     if (S.audit && body.audit) S.auditFrames.push({ idx, t: body.t, ...body.audit });
     return { idx };
   }
   if (url.startsWith("/done")) {
     closeSync(S.fd); S.fd = null;
-    if (S.coverage) writeFileSync(S.dir + "/_coverage.json", JSON.stringify({
-      version: 1, note: "Acquisition inventory only; simulator identities/poses forbidden as training inputs or supervision.",
-      catalog: S.coverage, frames: S.coverageFrames }));
     if (S.audit) writeFileSync(S.dir + "/_audit_labels.json", JSON.stringify({
       note: "仿真真值，仅用于自动标注验收（相当于人工标注验证集）。训练与教师重建代码禁止读取。",
       frames: S.auditFrames }));
-    if (S.gtViews.length) writeFileSync(S.dir + "/_gt.json", JSON.stringify({
-      note: "GT 验收视角：仿真在同一相机位姿下的渲染。只给验收/诊断用，禁止进训练。",
-      views: S.gtViews }));
     writeFileSync(S.dir + "/index.json", JSON.stringify({
       version: 1, kind: "clip", ...S.meta, crashed: body.crashed || null,
       rangeBytes: RANGE_BYTES, frames: S.frames }, null, 1));
