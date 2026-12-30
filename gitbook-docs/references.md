@@ -26,5 +26,6 @@
 - [Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)（第六单元）：通过初始化 agent、增量工作和跨上下文产物支持长任务。`r`n- [Harness design for long-running application development](https://www.anthropic.com/research/harness-design-long-running-apps)（第六单元）：规划器、生成器、评估器、上下文重置和浏览器评估组成的长任务 harness。`r`n- [Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/)（第六单元）：把代码仓库、日志、指标和完成条件组织成适合 Agent 工作的环境。`r`n- [Run long horizon tasks with Codex](https://developers.openai.com/blog/run-long-horizon-tasks-with-codex?site_locale=en)（第六单元）：结构化上下文、检查点和“什么算完成”的长任务实践。`r`n
 - [MuZero](https://deepmind.google/blog/article/muzero-mastering-go-chess-shogi-and-atari-without-rules)（第三单元）：学习内部世界模型并进行规划。
 - [Tesla Full Self-Driving (Supervised)](https://www.tesla.com/support/fsd)（第七单元）：特斯拉对 FSD 监督式驾驶能力和使用边界的官方说明。
+- [Reality View](https://github.com/Datou/Reality-View)（第七单元）：自动驾驶仿真、传感器重建和自动泊车演示。
 - [Lift, Splat, Shoot](https://arxiv.org/abs/2011.10566)（第七单元）：把多摄像头图像提升并投影到 BEV 空间的代表性方法。
 - [BEVFormer](https://arxiv.org/abs/2203.17270)（第七单元）：利用时空 Transformer 构建 BEV 表示的代表性工作。
