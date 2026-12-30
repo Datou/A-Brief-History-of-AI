@@ -202,9 +202,9 @@ def point_kinds(points,state):
     return kinds
 
 
-def prepare(stream,frame,holdout,actor_resolution=20):
-    """Input tensors only. No target RGB is opened by this function."""
-    assert frame>=1 and 0<=holdout<6
+def prepare(stream,frame,holdout,actor_resolution=20,*,external_view=False):
+    """An external virtual camera has no corresponding onboard RGB to hold out."""
+    assert frame>=1 and (holdout is None if external_view else 0<=holdout<6)
     state=stream.state(frame);ego=matrix(*state['pose']);actors=state['actors'];clip=stream.clip
     width,height=clip.calib[0]['w'],clip.calib[0]['h']
     transforms=np.stack([np.eye(4),ego,*[a['transform'] for a in actors]]).astype(np.float32)
@@ -262,6 +262,11 @@ def prepare(stream,frame,holdout,actor_resolution=20):
     key=quantized[:,0].astype(int)*1024+quantized[:,1].astype(int)*32+quantized[:,2]
     code=np.bincount(key,minlength=32768).argmax();sky=np.median(top[key==code],axis=0).astype(np.float32)/255.
     rays=np.flatnonzero(labels>0);rays=rays[np.linspace(0,len(rays)-1,min(len(rays),512)).astype(int)] if len(rays) else rays
+    ground_normal_local=np.array([-fit[0], -fit[1], 1.], np.float32)
+    ground_normal_local/=max(float(np.linalg.norm(ground_normal_local)), 1e-6)
+    ground_point_world=ego[:3,:3]@np.array([0.,0.,fit[2]],np.float32)+ego[:3,3]
+    ground_normal_world=ego[:3,:3]@ground_normal_local
+    ground_plane=np.r_[ground_normal_world, -float(ground_normal_world@ground_point_world)].astype(np.float32)
     data=dict(anchors=torch.from_numpy(np.concatenate(anchors)),query_group=torch.from_numpy(np.concatenate(groups)),
               query_kind=torch.from_numpy(kinds[np.concatenate(groups)]),query_code=torch.from_numpy(np.concatenate(codes)),
               base_scales=torch.from_numpy(np.concatenate(scales)),base_quats=torch.from_numpy(np.concatenate(quats)),
@@ -279,6 +284,7 @@ def prepare(stream,frame,holdout,actor_resolution=20):
               c2e=torch.tensor(np.stack([np.vstack([c['c2e'],[0,0,0,1]]) for c in clip.calib]),dtype=torch.float32),
               ray_origin=torch.from_numpy((np.array([0.,clip.lidar['mountAhead'],clip.lidar['mountHeight']])@ego[:3,:3].T+ego[:3,3]).astype(np.float32)),
               ray_kind=torch.from_numpy(labels[rays]),ray_sigma=torch.from_numpy((.025+.002*points[rays,3]).astype(np.float32)))
+    data['ground_plane']=torch.from_numpy(ground_plane)
     meta=dict(version=VERSION,frame=frame,holdout=holdout,source_inputs=source_inputs,pose='causal CAN only',
               actor_ids=[a['id'] for a in actors],actor_count=len(actors),road_queries=len(xy),far_road_queries=len(far),
               actors_provisional=sum(not a['reliable'] for a in actors),context_policy='current scan only',ground_plane=fit.tolist())

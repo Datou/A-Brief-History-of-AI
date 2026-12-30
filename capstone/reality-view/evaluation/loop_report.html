@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reality View · 闭环验证</title>
+<style>
+*{box-sizing:border-box}body{background:#111820;color:#eff5f6;max-width:1320px;font:16px/1.6 system-ui;margin:22px auto;padding:0 14px}
+header,nav,main,footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px}header{justify-content:space-between}
+h1{font-size:22px}nav{margin:10px 0 16px}a,output{color:#8ce6cd}
+select,button{font:inherit;background:#1c313f;color:#e9f3f4;padding:6px 11px;border-radius:6px;border:1px solid #395060;cursor:pointer}
+figure{margin:0;flex:1 1 490px}img{width:100%;display:block;aspect-ratio:16/9;background:#172533}figcaption,footer{color:#afc2d6;margin:6px 0}footer{margin-top:20px}
+</style><header><h1>Reality View　闭环驾驶验证</h1><div><a href="loop.mp4">连续回放</a>　<a href="scores.json">评分记录</a></div></header>
+<nav><select id="job" aria-label="场景"><option value="stop">前车静止</option><option value="restart">前车重新起步</option><option value="yield">行人横穿</option></select>
+<select id="t" aria-label="帧"></select><select id="angle" aria-label="角度"></select><button id="back">上一组</button><button id="next">下一组</button><output id="info"></output></nav>
+<details><summary>查看车速、油门和制动变化</summary>
+<div>绿色为车速（0 至 6 m/s），橙色为制动，蓝色为油门（0 至 1）。竖线为所选时刻。</div>
+<svg viewBox="0 0 1000 102" id="timeline" style="width:100%;background:#0a1119"></svg></details>
+<main><figure><figcaption>01　补全前</figcaption><img id="before"></figure>
+<figure><figcaption>02　补全后 · 评分画面</figcaption><img id="rv"></figure>
+<figure><figcaption>03　仿真真值 · 同一时刻和视角</figcaption><img id="rgb"></figure>
+<figure><figcaption>04　最终显示 · 追加 SUV 和悬浮轨迹</figcaption><img id="hud"></figure></main>
+<footer>每幅 640 × 360。白天直道仿真，轨迹显示未来 3 秒的局部计划，停车时可能完全收回。蓝条和自车均不参与评分。</footer>
+<script>
+const rows=/*ROWS*/,drive=/*DRIVE*/,el=s=>document.getElementById(s)
+for(const n of new Set(rows.map(r=>r.t)))el('t').add(new Option('第 '+n+' 帧',n))
+for(const n of new Set(rows.map(r=>r.yaw)))el('angle').add(new Option((n>0?'+':'')+n+'°',n))
+function choose(i){
+ const row=rows[(i+rows.length)%rows.length]
+ const values=drive[row.task],x=r=>5+990*(r.t-values[0].t)/(values.length-1)
+ el('timeline').innerHTML=[['speed',6,'#8ce6cd'],['throttle',1,'#44a3ff'],['brake',1,'#f5904a']].map(([k,f,c])=>
+  '<polyline fill="none" stroke="'+c+'" stroke-width="2" points="'+values.map(r=>x(r)+','+(97-92*r[k]/f)).join(' ')+'"/>').join('')+
+  '<path d="M'+x(row)+' 0v102" stroke="white"/>'
+ el('job').value=row.task;el('t').value=row.t;el('angle').value=row.yaw
+ el('info').value=row.seed+'　车速 '+row.speed+' m/s　计划前进 '+row.ahead+' m'
+ for(const k of ['before','rv','rgb','hud'])el(k).src=row.stem+'-'+k+'.png'
+ el('back').onclick=()=>choose(rows.indexOf(row)-1)
+ el('next').onclick=()=>choose(rows.indexOf(row)+1)
+}
+for(const key of ['job','t','angle'])el(key).onchange=()=>choose(rows.findIndex(r=>r.task===el('job').value&&r.t==el('t').value&&r.yaw==el('angle').value))
+choose(rows.findIndex(r=>r.t===Number(el('t').options[1].value)&&r.yaw===Number(el('angle').options[1].value)))
+</script></html>

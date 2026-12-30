@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reality View · 道路遮挡对比</title>
+<style>
+*{box-sizing:border-box}body{margin:5vh auto;padding:0 2vw;max-width:1350px;font:16px/1.6 system-ui;color:#e5edf3;background:#111921}
+header,nav,section,div{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}
+h1{font-size:23px}select,button{background:#233443;color:inherit;border:1px solid #496071;padding:8px;border-radius:6px;font:inherit;cursor:pointer}
+[aria-pressed=true]{background:#96e6cb;color:#15272f}section{margin:18px 0}input{flex:1;accent-color:#98ead2;cursor:pointer}
+figure{margin:0;flex:1 1 430px}figcaption{padding:8px 0;color:#c5d4e0}img{display:block;width:100%;aspect-ratio:16/9;background:#202930}
+a{color:#96e6cb}p,small{color:#a2b6c7}output{width:60px}nav{margin:12px 0}
+</style>
+<header><h1>Reality View　道路遮挡对比</h1><select id="clip" aria-label="选择场景"><option value="">截图场景 · 457905 · 第 36 帧</option></select></header>
+<small>同一份场景数据 · 每幅 640 × 360 · 白天仿真</small>
+<section id="orbit"><label for="yaw">旋转视角</label><input id="yaw" type="range" min="9" max="99" value="49"><output id="angle"></output><button id="reset">回到截图</button></section>
+<nav><button id="road">只隐藏遮挡建筑</button><button id="all">隐藏全部识别到的建筑</button></nav>
+<div><figure><figcaption>原方式 · 自车附近局部开洞</figcaption><img id="before" alt="局部开洞"></figure>
+<figure><figcaption id="caption"></figcaption><img id="after" alt="整片建筑消隐"></figure></div>
+<p>左侧固定为局部开洞。右侧保留相同的人车保护，重新渲染墙后能观测到的表面。空缺和残影仍可能存在。白色自车为显示模型。</p>
+<nav id="refs"><a id="truth" target="_blank">仿真原始真值 ↗</a><a id="reveal" target="_blank">仿真隐藏建筑后参考 ↗</a></nav>
+<script>
+const stems=/*STEMS*/, el=id=>document.getElementById(id)
+let mode='road'
+for(const stem of stems){
+ const [,id,t,y]=stem.match(/^(\d+)-(\d+)-(-?\d+)$/)
+ el('clip').add(new Option(id+' · 第 '+t+' 帧 · '+y+'°',stem))
+}
+function draw(){
+ const key=el('clip').value, yaw=el('yaw').value
+ el('orbit').style.display=key?'none':'flex'
+ el('angle').value='+'+yaw+'°'
+ const base=key?'../'+key:yaw
+ el('before').src=base+'/wall-local.png'
+ el('after').src=base+'/wall-'+mode+'.png'
+ for(const id of ['all','road'])el(id).setAttribute('aria-pressed',id===mode)
+ el('caption').textContent=el(mode).textContent
+ el('refs').style.display=key||yaw==='49'?'flex':'none'
+ if(key){
+  const [,id,t,y]=key.match(/^(\d+)-(\d+)-(-?\d+)$/)
+  el('truth').href='../'+id+'/'+y+'/truth-with-ego-'+t.padStart(5,'0')+'.png'
+  el('reveal').href='../layers/reveal/'+key+'-rgb.png'
+ }else{
+  el('truth').href='../../ped-holdout/49/truth-with-ego-00036.png'
+  el('reveal').href='../../layers/reveal/ped-holdout-36-49-rgb.png'
+ }
+}
+for(const id of ['road','all'])el(id).onclick=()=>{mode=id;draw()}
+el('reset').onclick=()=>{el('yaw').value=49;draw()}
+el('clip').onchange=el('yaw').oninput=draw
+draw()
+</script></html>

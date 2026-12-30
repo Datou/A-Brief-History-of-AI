@@ -39,7 +39,87 @@ def forward_warp(colors,world,owner,old_transforms,new_transforms,view,K,valid,h
 
 
 @torch.no_grad()
-def conditions(model,data,cam,frames=4,height=192,width=320,camera_override=None):
+def _sample_multiview(world, data, *, prefer_index=None):
+    """Select the sharpest valid RGB observation for each world point.
+
+    The old proxy used only one source camera.  This keeps the source images
+    causal, but lets the camera with the best forward-facing angle provide the
+    texture.  A hard confidence winner is intentional here because averaging
+    views with different occlusions produces the same blur seen in the proxy.
+    """
+    n = world.shape[0]
+    device = world.device
+    best_score = world.new_full((n,), -1.)
+    best_rgb = world.new_zeros((n, 3))
+    images = data['source_image']
+    source_views = data['source_view']
+    source_h, source_w = images.shape[1:3]
+    K = data['source_K'].to(device)
+    for i in range(len(images)):
+        view = source_views[i]
+        camera = world @ view[:3, :3].T + view[:3, 3]
+        z = camera[:, 2]
+        uv = camera @ K.T
+        uv = uv[:, :2] / z[:, None].clamp_min(1e-6)
+        ok = (z > .2) & (uv[:, 0] >= 0) & (uv[:, 0] < source_w) & \
+             (uv[:, 1] >= 0) & (uv[:, 1] < source_h)
+        if not ok.any():
+            continue
+        center = torch.linalg.inv(view)[:3, 3]
+        direction = F.normalize(world - center, dim=-1)
+        forward = torch.linalg.inv(view)[:3, 2]
+        facing = (direction * forward).sum(-1).clamp_min(0.)
+        distance = (world - center).norm(dim=-1).clamp_min(1.)
+        score = facing.square() / distance.sqrt()
+        if prefer_index is not None and i == prefer_index:
+            score = score + .08
+        score = torch.where(ok, score, score.new_full((), -1.))
+        grid = torch.stack((uv[:, 0] / max(source_w - 1, 1) * 2 - 1,
+                            uv[:, 1] / max(source_h - 1, 1) * 2 - 1), -1)
+        sampled = F.grid_sample(images[i].permute(2, 0, 1)[None].float() / 255.,
+                                grid[None, None], mode='bilinear',
+                                padding_mode='zeros', align_corners=True)[0, :, 0].T
+        take = score > best_score
+        best_score[take] = score[take]
+        best_rgb[take] = sampled[take]
+    return best_rgb, best_score > 0
+
+
+def _ground_texture(view, K, height, width, data, ground_weight):
+    """Project a target camera onto the fitted local LiDAR ground plane."""
+    plane = data.get('ground_plane')
+    if plane is None:
+        return None, None
+    plane = plane.to(view.device)
+    normal, offset = plane[:3], plane[3]
+    inv_view = torch.linalg.inv(view)
+    y, x = torch.meshgrid(torch.arange(height, device=view.device) + .5,
+                          torch.arange(width, device=view.device) + .5,
+                          indexing='ij')
+    rays = torch.stack(((x - K[0, 2]) / K[0, 0],
+                        (y - K[1, 2]) / K[1, 1],
+                        torch.ones_like(x)), -1)
+    directions = F.normalize(rays @ inv_view[:3, :3].T, dim=-1)
+    origin = inv_view[:3, 3]
+    denominator = directions @ normal
+    safe_denominator = torch.where(denominator.abs() < .02,
+                                   denominator.sign() * denominator.new_tensor(.02),
+                                   denominator)
+    distance = -(origin @ normal + offset) / safe_denominator
+    points = origin + distance[..., None] * directions
+    # The useful new evidence is the near-ego road strip.  Farther road pixels
+    # are already covered by the Gaussian surface and can be harmed by a
+    # grazing-angle planar projection.
+    valid = (denominator < -.02) & (distance > .2) & (distance < 35.)
+    valid &= (ground_weight > .15)
+    valid &= (y >= height * .72)
+    rgb, support = _sample_multiview(points.reshape(-1, 3), data)
+    valid = valid.reshape(-1) & support
+    return rgb.reshape(height, width, 3), valid.reshape(height, width, 1)
+
+
+def conditions(model,data,cam,frames=4,height=192,width=320,camera_override=None,
+               multi_view=False, ground_plane=False):
     g,aux=model(data);K=data['K'].clone();K[0]*=width/data['width'];K[1]*=height/data['height']
     c2e=data['c2e'][cam] if camera_override is None else camera_override[0]
     if camera_override is not None:
@@ -62,11 +142,25 @@ def conditions(model,data,cam,frames=4,height=192,width=320,camera_override=None
         inside=(local[:,0].abs()<data['dims'][group,0]/2+.1)&(local[:,1].abs()<data['dims'][group,1]/2+.1)&(local[:,2]>0)&(local[:,2]<data['dims'][group,2]+.2)
         distance=local[:,:2].square().sum(-1);take=inside&(distance<best);owner[take]=group;best[take]=distance[take]
     previous_rgb=F.interpolate(data['source_image'][old].permute(2,0,1)[None].float()/255,(height,width),mode='bilinear',align_corners=False)[0].permute(1,2,0).reshape(-1,3)
-    coarse=[];warps=[];masks=[];times=[]
+    if multi_view:
+        fused, support = _sample_multiview(world, data, prefer_index=old)
+        previous_rgb = torch.where(support[:, None], fused, previous_rgb)
+    coarse=[];warps=[];masks=[];times=[];protected=[]
     for step in range(1,frames+1):
         seconds=step*data['dt'];ego,transforms=future_transforms(data,seconds);view=(ego@c2e).inverse()
         future=dict(data,K=K,width=width,height=height,transform=transforms)
-        coarse.append(render(g,future,dict(view=view))[0])
+        coarse_rgb, _, _, ownership = render(g,future,dict(view=view))
+        # Keep a semantic safety map beside the RGB condition.  The painter
+        # may improve road/building appearance, but it must not redraw a
+        # measured or fitted traffic actor from pixel statistics alone.
+        actor_support = ownership[..., 1:4].sum(-1, keepdim=True).clamp(0., 1.)
+        if ground_plane:
+            ground_weight = ownership[..., 0].clamp(0., 1.)
+            texture, support = _ground_texture(view, K, height, width, data, ground_weight)
+            if texture is not None:
+                coarse_rgb = torch.where(support, .60 * texture + .40 * coarse_rgb, coarse_rgb)
+        coarse.append(coarse_rgb)
+        protected.append(actor_support)
         warp,mask=forward_warp(previous_rgb,world,owner,old_T,transforms,view,K,valid,height,width)
         warps.append(warp);masks.append(mask);times.append(seconds)
     rays=torch.stack([(x-K[0,2])/K[0,0],(y-K[1,2])/K[1,1],torch.ones_like(x)],-1)@c2e[:3,:3].T
@@ -76,7 +170,47 @@ def conditions(model,data,cam,frames=4,height=192,width=320,camera_override=None
     global_condition=torch.cat([aux['global_feature'],c2e[:3,:3].reshape(-1),c2e[:3,3]/20,data['can']/data['can'].new_tensor([20.,1.])])[None]
     return dict(coarse=torch.stack(coarse).permute(0,3,1,2)[None],warp=torch.stack(warps).permute(0,3,1,2)[None],
                 mask=torch.stack(masks).permute(0,3,1,2)[None],spatial=spatial,context=global_condition,
-                times=depth.new_tensor(times)[None])
+                times=depth.new_tensor(times)[None],
+                protected=torch.stack(protected).permute(0,3,1,2)[None])
+
+
+def inject_student_geometry(condition, student_rgb, student_confidence=None,
+                            blend=0.85):
+    """Use a causal geometry student's RGB surface as Painter's coarse prior.
+
+    The student is allowed to replace the rendered coarse surface only where
+    its confidence is high.  The remaining pixels stay on the original
+    renderer, which keeps this adapter compatible with existing Painter
+    checkpoints.  Depth and owner are retained on the condition for later
+    geometry-aware Painter variants.
+    """
+    coarse = condition['coarse']
+    if student_rgb.ndim == 4:
+        student_rgb = student_rgb[:, None]
+    student_rgb = F.interpolate(student_rgb.flatten(0, 1), size=coarse.shape[-2:],
+                                mode='bilinear', align_corners=False).view(
+                                    student_rgb.shape[0], student_rgb.shape[1],
+                                    student_rgb.shape[2], coarse.shape[-2], coarse.shape[-1])
+    if student_rgb.shape[1] == 1:
+        student_rgb = student_rgb.expand(-1, coarse.shape[1], -1, -1, -1)
+    if student_confidence is None:
+        weight = coarse.new_full((coarse.shape[0], coarse.shape[1], 1,
+                                  coarse.shape[-2], coarse.shape[-1]), blend)
+    else:
+        conf = student_confidence
+        if conf.ndim == 4:
+            conf = conf[:, None]
+        conf = F.interpolate(conf.flatten(0, 1), size=coarse.shape[-2:],
+                             mode='bilinear', align_corners=False).view(
+                                 conf.shape[0], conf.shape[1], conf.shape[2],
+                                 coarse.shape[-2], coarse.shape[-1])
+        if conf.shape[1] == 1:
+            conf = conf.expand(-1, coarse.shape[1], -1, -1, -1)
+        weight = (blend * conf).clamp(0, 1)
+    out = dict(condition)
+    out['coarse'] = (coarse * (1 - weight) + student_rgb * weight).clamp(0, 1)
+    out['student_confidence'] = weight
+    return out
 
 
 class Painter(nn.Module):
@@ -135,10 +269,29 @@ def meanflow_loss(model,condition,target,generator,kind=None):
 
 
 @torch.no_grad()
-def sample(model,condition,seed=0):
+def sample(model,condition,seed=0,steps=1,residual_weight=.25):
     generator=torch.Generator(device=condition['coarse'].device).manual_seed(seed)
     start=warm_start(condition,generator);b=len(start)
-    return (start-model(start,torch.zeros(b,device=start.device),torch.ones(b,device=start.device),condition)).clamp(0,1)
+    if steps <= 1:
+        endpoint=(start-model(start,torch.zeros(b,device=start.device),torch.ones(b,device=start.device),condition)).clamp(0,1)
+        delta=endpoint-condition['coarse']
+        protected=condition.get('protected')
+        if protected is not None:
+            delta=delta*(1-.92*protected)
+        return (condition['coarse'] + residual_weight * delta).clamp(0,1)
+    # MeanFlow is trained on z(t)=(1-t)*target+t*start.  Integrate the
+    # learned velocity from t=1 toward zero instead of repeatedly applying a
+    # full endpoint jump, which would over-correct and amplify texture noise.
+    z=start
+    for i in range(steps):
+        t_value=(steps-i)/steps
+        t=torch.full((b,),t_value,device=start.device)
+        velocity=model(z,torch.zeros_like(t),t,condition)
+        z=(z-velocity/steps).clamp(0,1)
+    delta=z-condition['coarse']; protected=condition.get('protected')
+    if protected is not None:
+        delta=delta*(1-.92*protected)
+    return (condition['coarse'] + residual_weight * delta).clamp(0,1)
 
 
 def geometry_view_condition(condition):

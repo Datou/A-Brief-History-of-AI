@@ -47,6 +47,7 @@ def orbit_camera(yaw_deg=0.0, back_m=BACK_M, up_m=UP_M, pitch_deg=PITCH_DEG,
     K = np.array([[focal_px, 0., width / 2], [0., focal_px, height / 2], [0., 0., 1.]], np.float32)
     spec = dict(base_spec)
     spec.update(preset="fsd_orbit_v1", yaw_deg=float(yaw_deg), orbit_radius_m=float(math.hypot(back_m, 0.0)),
+                position_ego_m=c2e[:3, 3].tolist(),
                 back_m=back_m, up_m=up_m, pitch_down_deg=pitch_deg, focal_px=focal_px,
                 fov_y_deg=2 * math.degrees(math.atan(height / 2 / focal_px)),
                 hfov_deg=2 * math.degrees(math.atan(width / 2 / focal_px)),

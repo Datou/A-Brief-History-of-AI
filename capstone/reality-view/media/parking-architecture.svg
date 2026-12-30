@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" role="img" aria-labelledby="title desc">
+<title id="title">Reality View 停车链路</title><desc id="desc">共享 FusionNet 感知特征分给驾驶控制和 RV 渲染。显示端按指定相机重投影，不向驾驶回传像素。</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path fill="#8196ad" d="M0 0L10 5 0 10Z"/></marker></defs>
+<style>text{font-family:"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#e9f2fc}.h{font-weight:600;font-size:22px}.s{font-size:16px;fill:#bbcada}.l{font-size:15px;letter-spacing:1px;font-weight:bold}.wire{fill:none;stroke:#8196ad;stroke-width:2;marker-end:url(#arr)}</style>
+<rect width="1120" height="780" rx="20" fill="#0e1827"/>
+<text x="42" y="51" font-size="30" font-weight="bold">Reality View　｜　泊车时的共享感知与渲染</text>
+<text x="1078" y="49" text-anchor="end" class="s">640 × 360　·　5 Hz 传感器</text>
+<rect x="42" y="80" width="306" height="104" rx="12" stroke="#3a536d" stroke-width="1.5" fill="#17273a"/><text x="195" y="113" text-anchor="middle" class="h">六路 RGB ＋ LiDAR</text><text x="195" y="140" text-anchor="middle" class="s">6 × 480 × 288　·　128 × 1024</text><text x="195" y="163" text-anchor="middle" class="s">CAN 车速、横摆角速度与标定</text>
+<rect x="400" y="80" width="314" height="104" rx="12" stroke="#5796df" stroke-width="1.5" fill="#192f49"/><text x="557" y="113" text-anchor="middle" class="h">FusionNet 共享骨干</text><text x="557" y="140" text-anchor="middle" class="s">相机投影 ＋ 雷达柱状特征</text><text x="557" y="163" text-anchor="middle" class="s">融合到俯视网格（BEV）</text>
+<rect x="766" y="80" width="312" height="104" rx="12" stroke="#5796df" stroke-width="1.5" fill="#192f49"/><text x="922" y="113" text-anchor="middle" class="h">因果时序融合</text><text x="922" y="140" text-anchor="middle" class="s">t−4、t−2、t 按 CAN 对齐</text><text x="922" y="163" text-anchor="middle" class="s">动态区优先采用当前观测</text>
+<path d="M348 132H399" class="wire"/>
+<path d="M714 132H765" class="wire"/>
+<text x="42" y="259" class="l" style="fill:#82dec0">01　驾驶控制</text><text x="466" y="259" class="l" style="fill:#8ac6ff">02　RV 显示　·　异步回放只保留最新待渲染包</text><path d="M922 184V212H218V230H297V278" class="wire"/>
+<path d="M922 212V278" class="wire"/>
+<rect x="42" y="280" width="350" height="85" rx="12" stroke="#438875" stroke-width="1.5" fill="#142e31"/><text x="217" y="313" text-anchor="middle" class="h">语义与占据预测</text><text x="217" y="340" text-anchor="middle" class="s">两个 256 × 256 平面</text>
+<rect x="42" y="405" width="350" height="106" rx="12" stroke="#438875" stroke-width="1.5" fill="#142e31"/><text x="217" y="438" text-anchor="middle" class="h">车位搜索与路径规划</text><text x="217" y="465" text-anchor="middle" class="s">结合实测白线、点云和 CAN</text><text x="217" y="488" text-anchor="middle" class="s">空位确认、倒车轨迹与避障检查</text>
+<rect x="42" y="553" width="350" height="93" rx="12" stroke="#438875" stroke-width="1.5" fill="#142e31"/><text x="217" y="586" text-anchor="middle" class="h">仿真器执行动作</text><text x="217" y="613" text-anchor="middle" class="s">转向、驱动、制动 → 下一帧传感器</text>
+<path d="M217 365V404" class="wire"/>
+<path d="M217 511V552" class="wire"/>
+<rect x="466" y="280" width="290" height="106" rx="12" stroke="#3a536d" stroke-width="1.5" fill="#17273a"/><text x="611" y="313" text-anchor="middle" class="h">三维场景记忆</text><text x="611" y="340" text-anchor="middle" class="s">车辆跟踪与参数化补全</text><text x="611" y="363" text-anchor="middle" class="s">地面纹理、高处表面累积</text>
+<rect x="786" y="280" width="292" height="106" rx="12" stroke="#3a536d" stroke-width="1.5" fill="#17273a"/><text x="932" y="313" text-anchor="middle" class="h">视角查询</text><text x="932" y="340" text-anchor="middle" class="s">虚拟相机位姿、逐像素射线</text><text x="932" y="363" text-anchor="middle" class="s">投影点云与共享特征</text>
+<path d="M922 212H610V228H747V279" class="wire"/>
+<rect x="466" y="430" width="612" height="105" rx="12" stroke="#5796df" stroke-width="1.5" fill="#192f49"/><text x="772" y="463" text-anchor="middle" class="h">RV 卷积解码器与深度合成</text><text x="772" y="490" text-anchor="middle" class="s">颜色混合、残差、辅助逆深度</text><text x="772" y="513" text-anchor="middle" class="s">结合实测表面、车辆网格和遮挡关系得到无界面画面</text>
+<path d="M610 386V429" class="wire"/>
+<path d="M932 386V429" class="wire"/>
+<rect x="466" y="575" width="612" height="90" rx="12" stroke="#5796df" stroke-width="1.5" fill="#192f49"/><text x="772" y="608" text-anchor="middle" class="h">最终显示层</text><text x="772" y="635" text-anchor="middle" class="s">自车模型　·　悬浮蓝色路径　·　半透明目标车位</text>
+<path d="M772 535V574" class="wire"/>
+<path d="M392 459H433V619H465" class="wire" stroke-dasharray="6 6"/>
+<path d="M392 323H465" class="wire" stroke-dasharray="6 6"/>
+<path stroke="#354457" d="M42 695H1078"/><text x="42" y="726" class="s">训练　冻结 FusionNet，用下一帧相机和 LiDAR 监督 RV 解码器。仿真真值仅用于离线评分。</text><text x="42" y="754" class="s">推理　两路共享感知，驾驶分支不读取 RV 图像。网页拖动只改变虚拟相机。</text></svg>

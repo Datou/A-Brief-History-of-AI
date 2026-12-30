@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RV · 分层消隐复核</title>
+<style>
+*{box-sizing:border-box}body{background:#101720;color:#e7eef7;max-width:1336px;margin:3vh auto;padding:0 24px;font:16px system-ui}
+h1{font-size:26px;margin:10px 0 8px}h2{font-size:22px}main{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+img{width:100%;display:block;aspect-ratio:16/9;background:#182334}figure{margin:0}button,select{background:#203347;color:white;border:1px solid #45657d;border-radius:7px;padding:8px 13px;font:inherit}
+button{cursor:pointer}button:hover{background:#33567a}input{width:100%;accent-color:#7be2d1;cursor:ew-resize}
+nav,header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:20px 0}header{justify-content:space-between}
+output{font:bold 22px monospace;color:#7be2d1;min-width:64px}
+p,figcaption{color:#b9c9dc;line-height:1.65}a{color:#7be2d1}figcaption{padding:8px 0}
+section{border-top:1px solid #3c5168;padding-top:10px;margin-top:30px}small{color:#81d9cd;letter-spacing:1px}
+@media(max-width:850px){main{grid-template-columns:1fr}body{padding:0 12px}}
+</style>
+<header><div><small>REALITY VIEW　/　640 × 360</small><h1>自车遮挡与分层消隐</h1></div>
+<div><a href="#people">查看人车复测 ↓</a>　<a href="../index.html">原始 RV 与真值</a></div></header>
+<p>拖动滑块观察灯杆。两侧共用同一帧场景特征，白车是固定显示模型。浏览器加载预先计算的 61 个角度。</p>
+<main><figure><figcaption>关闭消隐</figcaption><img id="off" alt="原始深度遮挡"></figure>
+<figure><figcaption>开启分层消隐 · 实验版</figcaption><img id="on" alt="分层消隐"></figure></main>
+<nav><output id="angle"></output><select id="light" aria-label="光照"><option value="night">夜晚</option><option value="day">白天</option></select>
+<button data-y="24">+24°　无遮挡</button><button data-y="37">+37°　路灯遮挡</button><button data-y="55">+55°　转过路灯</button></nav>
+<input id="yaw" type="range" min="8" max="68" value="37" aria-label="相机角度">
+<p>验证场景 318503 · 第 18 帧　<a id="lampref" href="../evaluation/blind-318503-town/night/37/truth-with-ego-00018.png">查看 +37° 同光照仿真真值</a></p>
+<section id="people">
+<h2>行人、车辆和摩托车</h2>
+<p>按场景、帧号和角度查看 96 组受控仿真。左侧只消隐挡住自车的部分。右侧默认隐藏全部建筑，方便核对墙后的人车，也可切回原始真值。仿真自车为绿色。</p>
+<nav><select id="scene" aria-label="场景"><option value="ped-holdout">新场景 457905</option><option value="ped-extra">回归 446804</option><option value="ped-check">回归 436702</option></select>
+<select id="time" aria-label="帧号"><option>18</option><option>36</option><option selected>55</option><option>71</option></select>
+<select id="pose" aria-label="视角"></select>
+<select id="mode" aria-label="对比项"><option value="reveal">仿真参考 · 隐藏建筑</option><option value="gt">仿真真值 · 原始遮挡</option><option value="off">RV · 关闭消隐</option></select>
+<button id="prev">上一角度</button><button id="next">下一角度</button></nav>
+<main><figure><figcaption>开启分层消隐</figcaption><img id="subject" alt="分层显示"></figure>
+<figure><figcaption id="caption">仿真真值</figcaption><img id="compare" alt="对照图"></figure></main>
+<p>受控行人使用站立姿势，新场景中位置随时间变化。路面缺失区域用相邻观测插值。<a href="../display.html">保守版复测</a>　<a href="compare-ped-extra-55.png">墙后行人四图对比</a>　<a href="audit.json">评分明细</a></p>
+</section>
+<script>
+const el=id=>document.getElementById(id),yaw=el('yaw'),light=el('light');
+function draw(){
+  el('angle').textContent='+'+yaw.value+'°';
+  for(const state of ['off','on'])el(state).src=light.value+'-'+state+'-'+yaw.value+'.png';
+  el('lampref').href='../evaluation/blind-318503-town/'+light.value+'/37/truth-with-ego-00018.png';
+}
+yaw.oninput=light.onchange=draw;
+document.querySelectorAll('button[data-y]').forEach(b=>b.onclick=()=>{yaw.value=b.dataset.y;draw()});
+const scene=el('scene'),time=el('time'),pose=el('pose'),mode=el('mode');
+const angles={'ped-holdout':[31,49,64,79,94,109,124,139],'ped-extra':[22,52,67,82,97,112,127,142],'ped-check':[15,45,60,75,90,105,120,135]};
+function match(){
+ const stem=[scene.value,time.value,pose.value].join('-');
+ el('subject').src=stem+'.png';
+ el('compare').src=mode.value==='reveal'?'reveal/'+stem+'-rgb.png':mode.value==='gt'?'../'+scene.value+'/'+pose.value+'/truth-with-ego-'+time.value.padStart(5,'0')+'.png':stem+'-off.png';
+ el('caption').textContent=mode.selectedOptions[0].textContent;
+}
+function options(){
+ const i=pose.selectedIndex;
+ pose.replaceChildren(...angles[scene.value].map(a=>new Option('+'+a+'°',a)));
+ pose.selectedIndex=i<0?3:i;match();
+}
+scene.onchange=options;
+mode.onchange=pose.onchange=time.onchange=match;
+el('next').onclick=()=>{pose.selectedIndex=(pose.selectedIndex+1)%8;match()};
+el('prev').onclick=()=>{pose.selectedIndex=(pose.selectedIndex+7)%8;match()};
+draw();options();
+</script></html>

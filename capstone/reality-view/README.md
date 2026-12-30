@@ -1,5 +1,11 @@
 # Reality View 复刻（6 路环视 + 128 线激光雷达 → 可拖动视角的生成式画面）
 
+**当前泊车版本**　[模型架构和数据流](RV_ARCHITECTURE.md) · [正常速度上下对照录像](media/parking-fv-rv-1x.mp4) · [复现步骤](evaluation/ENTRY_RV.md)
+
+![共享骨干、驾驶控制和泊车显示](media/parking-architecture.svg)
+
+## 早期实验记录
+
 > **2026-12-18 总进度报告**：[PROGRESS_REPORT_20261218.md](PROGRESS_REPORT_20261218.md) —— 截至当前的全部主要尝试、结果、已否决路线、卡点与下一步。
 
 目标：只用车上传感器，训练一个扩散模型重建道路场景，允许拖动改视角（对应 FSD V15 的 Reality View）。

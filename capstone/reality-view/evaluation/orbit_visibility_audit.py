@@ -20,6 +20,18 @@ ROOT = Path(__file__).resolve().parent.parents[2] / "out/check/reality-orbit-202
 CLEAR_THRESHOLD = 0.01
 
 
+def visibility(d, full_dir, fr, threshold=CLEAR_THRESHOLD):
+    tw = np.asarray(Image.open(d / f"truth-with-ego-{fr}.png").convert("RGB"))
+    tn = np.asarray(Image.open(d / f"truth-{fr}.png").convert("RGB"))
+    visible = np.any(tw != tn, axis=-1)
+    full = np.asarray(Image.open(full_dir / f"ego-full-{fr}.png").convert("RGB"))[..., 0] > 0
+    n = int(full.sum())
+    missing = n - int((full & visible).sum())
+    return dict(frame=fr, full=n, visible=int(visible.sum()),
+                occluded=round(missing / n, 6) if n else 1.,
+                clear=n > 0 and missing <= threshold * n)
+
+
 def audit(root=ROOT, threshold=CLEAR_THRESHOLD):
     rows = []
     for tagdir in sorted(root.glob("yaw_*")):
@@ -32,17 +44,8 @@ def audit(root=ROOT, threshold=CLEAR_THRESHOLD):
                 continue
             for p in sorted(d.glob("truth-0*.png")):
                 fr = p.stem.split("-")[-1]
-                tw = np.asarray(Image.open(d / f"truth-with-ego-{fr}.png").convert("RGB"))
-                tn = np.asarray(Image.open(d / f"truth-{fr}.png").convert("RGB"))
-                visible = np.any(tw != tn, axis=-1)
-                fullpath = root / "ego-check" / tag / d.name / f"ego-full-{fr}.png"
-                full = np.asarray(Image.open(fullpath).convert("RGB"))[..., 0] > 0
-                n = int(full.sum())
-                hit = int((full & visible).sum())
-                rows.append(dict(yaw=yaw, case=d.name, frame=fr, full=n,
-                                 visible=int(visible.sum()),
-                                 occluded=round(1 - hit / max(n, 1), 6),
-                                 clear=bool(1 - hit / max(n, 1) <= threshold)))
+                full_dir = root / "ego-check" / tag / d.name
+                rows.append(dict(yaw=yaw, case=d.name, **visibility(d, full_dir, fr, threshold)))
     return rows
 
 

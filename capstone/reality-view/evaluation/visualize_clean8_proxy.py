@@ -14,6 +14,7 @@ from train_clean8_proxy import load_cache, to_gpu
 
 ap = argparse.ArgumentParser(); ap.add_argument('--run', required=True); ap.add_argument('--val-cache', required=True)
 ap.add_argument('--out', required=True); ap.add_argument('--seed', type=int, default=0)
+ap.add_argument('--residual-weight', type=float, default=.5)
 a = ap.parse_args(); run = Path(a.run); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
 ck = torch.load(run / 'best.pt', map_location='cuda', weights_only=False)
 model = Painter(context_dim=302, width=ck['config']['width']).cuda().eval(); model.load_state_dict(ck['model'])
@@ -22,11 +23,11 @@ font = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 17)
 summary = []
 with torch.no_grad():
     for rec in val:
-        cond, target, kind = to_gpu(rec); pred = sample(model, cond, seed=a.seed)
+        cond, target, kind = to_gpu(rec); pred = sample(model, cond, seed=a.seed, residual_weight=a.residual_weight)
         truth = rec['target']; coarse = rec['condition']['coarse'][0]; gen = pred[0].cpu()
         t, c, g = (float((truth - x).abs().mean()) for x in (truth, coarse, gen))
-        entry = dict(clip=rec['meta']['clip'], anchor=rec['meta']['anchor'], coarse_l1=t if False else c,
-                     generated_l1=g, truth_abs_mean=t, delta=g - c, wins_frame=[
+        entry = dict(clip=rec['meta']['clip'], anchor=rec['meta']['anchor'], coarse_l1=c,
+                     generated_l1=g, target_abs_mean=float(truth.abs().mean()), delta=g - c, wins_frame=[
                          bool((gen[i] - truth[i]).abs().mean() < (coarse[i] - truth[i]).abs().mean())
                          for i in range(8)])
         summary.append(entry)

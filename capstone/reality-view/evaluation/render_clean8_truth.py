@@ -18,7 +18,7 @@ RV = ROOT / 'capstone/reality-view'
 sys.path.insert(0, str(RV / 'unified'))
 from causal_data import CausalClip, prepare
 from causal_video import future_transforms
-from fsd_chase import camera
+from fsd_views import orbit_camera
 
 LOGS = Path('E:/reality-data/rgb-reviewed-20261207')
 COVERAGE = Path('E:/reality-data/coverage-v2')
@@ -33,8 +33,8 @@ SETS = {
 }
 
 
-def make_plan(clip, anchor, stream, frames=8):
-    c2e, K, spec = camera()
+def make_plan(clip, anchor, stream, frames=8, yaw=0):
+    c2e, K, spec = orbit_camera(yaw)
     idx = json.loads((LOGS / clip / 'index.json').read_text())
     cov = json.loads((COVERAGE / clip / '_coverage.json').read_text())
     policy = cov['catalog'].get('policy')
@@ -55,7 +55,7 @@ def make_plan(clip, anchor, stream, frames=8):
                 clipSec=idx['clipSec'], hz=idx['hz'], initial_ego=audit[0]['ego'], first_t=audit[0]['t'],
                 calib=idx['calib'], ego_samples=[a['ego'] for a in audit[:anchor + frames + 1]],
                 width=640, height=360, anchor=anchor, holdout=anchor % 6, K=K.tolist(), camera=spec,
-                target_view='fsd_chase_fit_v2 clean target; truth has no own-ego, no future-ego leakage',
+                target_view=f"{spec['preset']} yaw={yaw}; no own-ego, no future-ego leakage",
                 frames=out)
 
 

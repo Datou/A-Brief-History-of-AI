@@ -65,8 +65,10 @@ DECODE_F32 = os.environ.get("BEV_DECODE_F32", "1") not in ("", "0", "false", "Fa
 PROFILE = os.environ.get("BEV_PROFILE", "") not in ("", "0", "false", "False")
 FP16 = os.environ.get("BEV_FP16", "").strip().lower()
 AZ_DOWN = int(os.environ.get("BEV_AZ", "0") or 0)
-if os.environ.get("BEV_THREADS"):
-    torch.set_num_threads(int(os.environ["BEV_THREADS"]))
+CPU_THREADS = int(os.environ.get("BEV_THREADS", "1"))
+if CPU_THREADS < 1:
+    raise ValueError("BEV_THREADS must be positive")
+torch.set_num_threads(CPU_THREADS)
 OCC_FAST = os.environ.get("BEV_OCC_FAST", "1") not in ("", "0", "false", "False")
 PILLAR_PTS = int(os.environ.get("BEV_PILLAR_PTS", "0") or 0) or 32
 PILLAR_MINPTS = int(os.environ.get("BEV_PILLAR_MINPTS", "0") or 0) or 1
@@ -123,6 +125,7 @@ OCC_HEAD = model.occ_head is not None             # 融合 ckpt 时指融合占�
 if FP16 == "half":
     model = model.half()                          # 整模型半精度（BN 走 running stats，eval 下安全）
 LOCK = threading.Lock()
+LIGHT_LOCK = threading.Lock()   # CPU light head must not queue behind GPU BEV forwards.
 
 # ---- 前融合路线：在线 BEV 只跑融合模型，输入必须是同一拍的相机 + 雷达 ----
 # 纯雷达 ckpt 默认**不做 BEV 推理**（/health、/light 照常；灯色是另一个模型）。A/B 对照要显式放行。
@@ -549,6 +552,7 @@ class H(BaseHTTPRequestHandler):
                     "dev": DEV, "has_camera": bool(HAS_CAM), "stream": stream,
                     # 前融合：面板按 camera（ckpt 训练时的相机内外参）采同拍相机帧；bev_disabled 非空 = 不推帧
                     "camera": ck.get("camera") if HAS_CAM else None,
+                    "cpu_threads": CPU_THREADS,
                     "bev_disabled": BEV_DISABLED, "max_skew_ms": MAX_SKEW_MS,
                     "light": ({"ckpt": LIGHT_CKPT, "labels": LIGHT_LABELS, "params": LIGHT_PARAMS,
                                "asset_mode": _light_ck.get("asset_mode", "legacy"), "crop": _light_ck.get("crop", 32)}
@@ -613,7 +617,7 @@ class H(BaseHTTPRequestHandler):
                 k = max(1, int(q.get("n", ["1"])[0]))
                 x = LC.crops_to_tensor(body, k)
                 t0 = time.time()
-                with LOCK:            # 与 /bev2 串行：CPU 推理也走 Python，别和 BEV 抢 GIL
+                with LIGHT_LOCK:      # serialize only CPU light requests, independently of GPU BEV
                     p = LC.infer_lights(light_net, x, "cpu")
                 out = p.astype("<f4").tobytes()
                 print(f"  /light n={k} {len(body)}B -> {len(out)}B  {(time.time()-t0)*1000:.1f} ms", flush=True)

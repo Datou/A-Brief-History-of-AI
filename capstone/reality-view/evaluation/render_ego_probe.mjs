@@ -15,7 +15,9 @@ try {
   const port=Number(args.port??5173);
   await page.goto(`http://127.0.0.1:${port}/capture.html`);
   const result=await page.evaluate(async plan=>{
-    const THREE=await import('/node_modules/three/build/three.module.js');
+    // Match DriveScene's Three instance (light uniform caches use numeric IDs).
+    const modulePath=(await (await fetch('/src/scene.js')).text()).match(/import \* as THREE from ["']([^"']+)/);
+    const THREE=await import(modulePath[1]);
     const {Simulation}=await import('/src/simulation.js');
     const {DriveScene}=await import('/src/scene.js');
     const {linearToDisplay}=await import('/src/sensors.js');
@@ -42,6 +44,25 @@ try {
     const scene=new DriveScene(document.createElement('canvas'),sim,document.createElement('div'));
     scene.resizeObserver.disconnect();scene.viewport={width:480,height:288};scene.renderer.setPixelRatio(1);scene.mode='hood';
     await scene.prepare();
+    // Relight in 3D before either sensor capture or reference rendering.
+    if(plan.lighting==='night'){
+      scene.scene.background=new THREE.Color('#12203b');
+      scene.scene.fog=new THREE.Fog('#152339',40,160);
+      scene.scene.environment=null;
+      scene.scene.traverse(o=>{
+        if(o.isHemisphereLight){o.intensity=.22;o.color.set('#8eacff');o.groundColor.set('#574b72');}
+        if(o.isDirectionalLight){o.intensity=.13;o.color.set('#97adf5');}
+      });
+      const base=plan.initial_ego, c=Math.cos(base.heading), s=Math.sin(base.heading);
+      for(const side of [-1,1])for(const y of [-22,5,32]){
+        const lamp=new THREE.PointLight('#ffbe76',54,19,1.65);
+        lamp.position.set(base.x+c*side*6+s*y,6,base.z+s*side*6-c*y);
+        scene.scene.add(lamp);
+      }
+      const beam=new THREE.SpotLight('#ffe6ba',75,37,.55,.6,1.1);
+      scene.scene.add(beam,beam.target);
+      scene.rvBeam=beam;
+    }
     for(let k=0;k<Math.round((plan.first_t-1/(plan.hz??10))/.05);k++)sim.step(.05);
     const renderer=scene.renderer;
     const target=(w,h)=>({w,h,rt:new THREE.WebGLRenderTarget(w,h),buf:new Uint8Array(w*h*4),canvas:Object.assign(document.createElement('canvas'),{width:w,height:h})});
@@ -86,6 +107,11 @@ try {
       }
       sim.time=f.t;
       Object.assign(sim.player,audit.ego,{speed:0});
+      if(scene.rvBeam){
+        const {x,z,heading:h}=audit.ego;
+        scene.rvBeam.position.set(x+2*Math.sin(h),.86,z-2*Math.cos(h));
+        scene.rvBeam.target.position.set(x+14*Math.sin(h),0,z-14*Math.cos(h));
+      }
       const truth=new Map(audit.traffic.map(x=>[x.id,x])),people=audit.pedestrians===null?null:new Map(audit.pedestrians.map(x=>[x.id,x]));
       for(const v of sim.traffic)if(truth.has(v.id))Object.assign(v,truth.get(v.id));
       for(const p of sim.pedestrians)if(people?.has(p.id)) {

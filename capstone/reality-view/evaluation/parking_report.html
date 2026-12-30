@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>停车场 · 闭环复核</title>
+<style>
+*{box-sizing:border-box}body{background:#10161e;color:#edf2f6;font:16px/1.55 system-ui;margin:24px auto;padding:0 16px;max-width:1320px}
+h1{font-size:26px;margin:0}p{color:#bfccdb}a{color:#78d6fd}button,select{background:#223043;color:inherit;border:1px solid #617187;border-radius:5px;padding:8px 14px;cursor:pointer;font:inherit}nav{display:flex;gap:10px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0;background:#1a2532}
+img,video{display:block;width:100%}figcaption,article{padding:10px 14px}b{color:#7de2d4}article{background:#172330}small{color:#a3b9c8}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+</style>
+<h1>自动泊车 · 传感器闭环</h1>
+<p>每张图为 640 × 360。点击图片查看原图。下方视频按仿真时间以 5 Hz 播放。 <a href="summary.json">数据</a> · <a href="parking.mp4">打开视频</a></p>
+<nav><select id="task" aria-label="场景"></select><button id="prev">上一帧</button><select id="frame" aria-label="帧"></select><button id="next">下一帧</button></nav>
+<p id="status"></p>
+<main>
+<figure id="oldPanel" hidden><figcaption>旧版 RV · 相同传感器输入</figcaption><a><img id="before" alt="原始方法"></a></figure>
+<figure><figcaption>RV 重建</figcaption><a><img id="rv" alt="RV"></a></figure>
+<figure><figcaption>仿真真值 · 相同时间与相机</figcaption><a><img id="rgb" alt="无自车参考"></a></figure>
+<figure><figcaption>最终显示 · 自车与悬浮意图条后叠加</figcaption><a><img id="hud" alt="最终显示"></a></figure>
+</main>
+<article><h2 id="outcome"></h2><p id="summary"></p><p id="timing"></p><small>仅用无自车的 RV 和同机位真值计算误差。按实测间距补齐部分白线，周车形状和颜色属于估计。实验使用白天仿真，物理时钟会等待计算完成。</small></article>
+<h2>连续回放</h2>
+<video controls preload="metadata" src="parking.mp4"></video>
+<script>
+const data=/*DATA*/;
+const by=id=>document.getElementById(id),job=by('task'),frame=by('frame');
+const labels={forward:'前进入库',reverse:'倒车入库',blocked:'车位被占',crossing:'车辆横穿',left:'左侧倒库',right:'右侧倒库',full:'车位全满'};
+const phases={align:'对齐',insert:'入库',braking:'制动',parked:'已停稳',obstacle:'障碍停车',no_clear_bay:'无可用车位',turn:'转向倒车',stage:'前往换挡点',search:'寻找车位',shift:'制动换挡'};
+const cm=n=>(100*Math.abs(n)).toFixed(1);
+for(const name in data.views)job.add(new Option(labels[name],name));
+function change(){
+ frame.replaceChildren();
+ for(const [i,row] of data.views[job.value].entries())frame.add(new Option('第 '+row.t+' 帧 · '+phases[row.phase],i));
+ const turn=data.views[job.value].findIndex(r=>r.phase==='turn' && Math.abs(r.speed)>1.3);
+ frame.selectedIndex=turn>=0?turn:frame.length-1;show();
+}
+function show(){
+ const key=job.value,row=data.views[key][frame.selectedIndex],run=data.runs[key];
+ const stem=key+'/'+String(row.t).padStart(3,'0');
+ for(const k of ['rv','rgb','hud'])by(k).parentElement.href=by(k).src=stem+'-'+k+'.png';
+ by('status').textContent='场景 '+run.seed+'　俯角 '+row.angle+'°　速度 '+row.speed.toFixed(2)+' m/s　全图 L1 '+row.full.toFixed(4)+(row.vehicle==null?'':'　周车 L1 '+row.vehicle.toFixed(4));
+ if(data.changes){
+   by('oldPanel').hidden=false;
+   by('before').parentElement.href=by('before').src=stem+'-before.png';
+   const [n,a,b]=row.regions.vehicle;
+   by('status').textContent='场景 '+run.seed+'　俯角 '+row.angle+'°　速度 '+row.speed.toFixed(2)+' m/s'+(n?'　周车 L1 '+(a/n).toFixed(4)+' → '+(b/n).toFixed(4):'');
+ }
+ by('outcome').textContent=labels[key]+' · '+(run.passed?'通过':'未通过');
+ const detail=run.last==='parked'?'横向偏差 '+cm(run.lateral)+' cm，纵向偏差 '+cm(run.along)+' cm，航向偏差 '+Math.abs(run.angle).toFixed(2)+'°。车身到车位边界的最小余量 '+cm(run.clearance)+' cm。':'自车净位移 '+run.travel.toFixed(2)+' m。';
+ by('summary').textContent='终态为'+phases[run.last]+'。'+detail+' 共执行 '+run.applied+' 次控制。'+(run.crash?'发生碰撞。':'仿真未记录碰撞。');
+ by('timing').textContent='此段并行运行仿真时，两分支串行计算耗时中位数和 P95 分别为 '+run.ms.ms.map(Math.round).join(' / ')+' ms。';
+}
+job.onchange=change;frame.onchange=show;
+function step(n){frame.selectedIndex=(frame.selectedIndex+n+frame.length)%frame.length;show()}
+by('prev').onclick=()=>step(-1);by('next').onclick=()=>step(1);change();
+</script></html>

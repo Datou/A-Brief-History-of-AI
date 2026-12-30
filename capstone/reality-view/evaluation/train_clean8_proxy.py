@@ -1,9 +1,12 @@
 """Tens-of-millions conditional pixel MeanFlow proxy for 8-frame target-view chunks.
 
-Train ONLY on the clean default target view (fsd_chase_fit_v2), with the frozen
+Train ONLY on the default target view (fsd_chase_fit_v2), with the frozen
 Reconstructor's causal Gaussian RGB as condition and simulator truth-without-ego
 as target. Baseline to beat is the Gaussian coarse image itself. This is a
 proxy/pilot, not the final 1B generator and not an autoregressive long rollout.
+
+Historical reproduction only: the original training cache includes four
+occluded windows. For audited runs use audit_clean8.py and train_clean8_gate.py.
 """
 import argparse, json, math, sys, time
 from pathlib import Path
@@ -23,33 +26,44 @@ def load_cache(root):
     recs = []
     for meta in idx['samples']:
         name = f"{meta['clip']}-f{meta['anchor']}"
-        r = torch.load(root / f'{name}.pt', map_location='cpu', weights_only=False)
+        r = torch.load(root / meta.get('file', f'{name}.pt'), map_location='cpu', weights_only=False)
         assert r['meta'] == meta
         recs.append(r)
     return recs, idx
 
 
-def to_gpu(rec):
+def to_gpu(rec, height=None, width=None):
     c = rec['condition']
     cond = {k: v.cuda(non_blocking=True) if torch.is_tensor(v) else v for k, v in c.items()}
     target = rec['target'].cuda(non_blocking=True)
     kind = rec['kind'].cuda(non_blocking=True)
     if target.ndim == 4:
         target = target[None]; kind = kind[None]
+    if height is not None and width is not None and (target.shape[-2], target.shape[-1]) != (height, width):
+        b, f, c, h0, w0 = target.shape
+        for key in ('coarse', 'warp', 'mask'):
+            x = cond[key]; bc, fc, cc, _, _ = x.shape
+            cond[key] = F.interpolate(x.reshape(bc * fc, cc, x.shape[-2], x.shape[-1]),
+                                      size=(height, width), mode='bilinear', align_corners=False).reshape(bc, fc, cc, height, width)
+        x = cond['spatial']; cond['spatial'] = F.interpolate(x, size=(height, width), mode='bilinear', align_corners=False)
+        target = F.interpolate(target.reshape(b * f, c, h0, w0), size=(height, width),
+                               mode='bilinear', align_corners=False).reshape(b, f, c, height, width)
+        kind = F.interpolate(kind.float().reshape(b * f, 1, h0, w0), size=(height, width),
+                             mode='nearest').reshape(b, f, height, width).long()
     return cond, target, kind
 
 
 @torch.no_grad()
-def evaluate(model, records, seeds=(0, 1, 2)):
+def evaluate(model, records, seeds=(0, 1, 2), height=None, width=None, sample_steps=1):
     was = model.training; model.eval()
     rows = []
     for rec in records:
-        cond, target, kind = to_gpu(rec)
+        cond, target, kind = to_gpu(rec, height, width)
         coarse = cond['coarse']  # [1,F,3,H,W]; target [1,F,3,H,W]
         cframe = (coarse[0] - target[0]).abs().mean(1).mean((1, 2)).cpu()
         per_seed = []
         for seed in seeds:
-            pred = sample(model, cond, seed=seed)
+            pred = sample(model, cond, seed=seed, steps=sample_steps)
             per_seed.append((pred[0] - target[0]).abs().mean(1).mean((1, 2)).cpu())
         per_seed = torch.stack(per_seed)
         pred_mean_frame = per_seed.mean(0)
@@ -84,12 +98,22 @@ def main():
     ap.add_argument('--resume', action='store_true')
     ap.add_argument('--sample-power', type=float, default=0.0,
                     help='optional difficulty weighting: p(sample) proportional to 1/coarse_l1**power')
+    ap.add_argument('--height', type=int, default=96)
+    ap.add_argument('--width-px', type=int, default=160)
+    ap.add_argument('--sample-steps', type=int, default=1)
+    ap.add_argument('--gate', type=Path, default=None,
+                    help='require a passed reconstruction_gate.json before training')
     a = ap.parse_args()
+    if a.gate is not None:
+        gate = json.loads(a.gate.read_text())
+        if not gate.get('passed', False):
+            raise RuntimeError(f'reconstruction gate failed: {a.gate}')
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4); torch.manual_seed(a.seed)
     train, tr_idx = load_cache(a.train_cache); val, va_idx = load_cache(a.val_cache)
-    cfg = dict(width=a.width, context_dim=302, frames=8, height=96, width_px=160,
+    cfg = dict(width=a.width, context_dim=302, frames=8,
                steps=a.steps, lr=a.lr, seed=a.seed, train_samples=len(train), val_samples=len(val),
+               height_px=a.height, width_px=a.width_px, sample_steps=a.sample_steps,
                train_index=str(Path(a.train_cache).resolve()), val_index=str(Path(a.val_cache).resolve()),
                checkpoint_scene_step=tr_idx['model_step'], init='random Painter; no old/pretrained weights',
                objective='causal_video.endpoint_loss (MeanFlow JVP regularizer + one-NFE endpoint RGB/edge/temporal)',
@@ -121,7 +145,7 @@ def main():
     else:
         (out / 'experiment.json').write_text(json.dumps(cfg, indent=2))
     if not (out / 'eval-init.json').exists():
-        ev0 = evaluate(model, val); (out / 'eval-init.json').write_text(json.dumps(ev0, indent=2))
+        ev0 = evaluate(model, val, height=a.height, width=a.width_px, sample_steps=a.sample_steps); (out / 'eval-init.json').write_text(json.dumps(ev0, indent=2))
         print('INIT', {k: ev0[k] for k in ('mean_coarse', 'mean_pred', 'mean_delta', 'wins', 'frames', 'anchor_wins')}, flush=True)
 
     logp = out / 'train_log.jsonl'
@@ -135,7 +159,7 @@ def main():
                 rec = train[pick]
             else:
                 rec = train[torch.randint(len(train), (1,)).item()]
-            cond, target, kind = to_gpu(rec)
+            cond, target, kind = to_gpu(rec, a.height, a.width_px)
             opt.zero_grad(set_to_none=True)
             g = torch.Generator(device='cuda').manual_seed(1000003 + step)
             loss, values = endpoint_loss(model, cond, target, g, kind=kind)
@@ -149,7 +173,7 @@ def main():
                 print('STEP', step + 1, 'loss', round(float(loss.detach()), 4), 'endpoint_l1', round(values.get('endpoint_l1', float('nan')), 4),
                       'coarse?', round(rec['meta']['coarse_l1'], 4), 'sec', round(time.time() - t0, 1), flush=True)
             if (step + 1) % a.eval_every == 0 or step + 1 == a.steps:
-                ev = evaluate(model, val)
+                ev = evaluate(model, val, height=a.height, width=a.width_px, sample_steps=a.sample_steps)
                 last_eval = ev
                 (out / f'eval-step{step+1:05d}.json').write_text(json.dumps(ev, indent=2))
                 print('EVAL', step + 1, 'coarse', round(ev['mean_coarse'], 4), 'pred', round(ev['mean_pred'], 4),
@@ -167,7 +191,7 @@ def main():
             elif (step + 1) % a.save_every == 0:
                 torch.save(dict(config=cfg, step=step + 1, model=model.state_dict(), optimizer=opt.state_dict(),
                                 seconds=time.time() - t0), out / 'latest.pt')
-    if last_eval is None: last_eval = evaluate(model, val)
+    if last_eval is None: last_eval = evaluate(model, val, height=a.height, width=a.width_px, sample_steps=a.sample_steps)
     (out / 'summary.json').write_text(json.dumps(dict(config=cfg, eval=last_eval, seconds=time.time() - t0), indent=2))
     print('DONE', json.dumps({k: last_eval[k] for k in ('mean_coarse', 'mean_pred', 'mean_delta', 'wins', 'frames', 'anchor_wins')}), flush=True)
 
